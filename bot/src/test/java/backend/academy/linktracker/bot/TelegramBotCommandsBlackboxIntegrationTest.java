@@ -36,6 +36,17 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     @BeforeEach
     void setUp() {
         reset();
+        stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
+                .atPriority(10)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                    {
+                      "ok": true,
+                      "result": []
+                    }
+                    """)));
         stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
                 .willReturn(aResponse()
                         .withStatus(200)
