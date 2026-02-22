@@ -30,7 +30,7 @@ class TelegramLongPollingListenerTest {
         TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
         UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
         TelegramLongPollingListener listener = new TelegramLongPollingListener(
-            telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
+                telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
 
         Update update = mock(Update.class);
         Mockito.when(update.updateId()).thenReturn(100);
@@ -47,7 +47,7 @@ class TelegramLongPollingListenerTest {
         TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
         UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
         TelegramLongPollingListener listener = new TelegramLongPollingListener(
-            telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
+                telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
 
         Update update = mock(Update.class);
         Mockito.when(update.updateId()).thenReturn(200);
@@ -64,7 +64,7 @@ class TelegramLongPollingListenerTest {
         TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
         UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
         TelegramLongPollingListener listener = new TelegramLongPollingListener(
-            telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
+                telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
 
         Mockito.when(offsetRepository.getOffset()).thenReturn(15);
         AtomicInteger calls = new AtomicInteger(0);
@@ -87,7 +87,7 @@ class TelegramLongPollingListenerTest {
         TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
         UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
         TelegramLongPollingListener listener = new TelegramLongPollingListener(
-            telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
+                telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
 
         Mockito.when(offsetRepository.getOffset()).thenReturn(0);
         CountDownLatch latch = new CountDownLatch(1);

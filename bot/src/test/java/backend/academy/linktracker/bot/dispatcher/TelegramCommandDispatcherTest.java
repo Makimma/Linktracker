@@ -29,7 +29,8 @@ class TelegramCommandDispatcherTest {
         Update update = textUpdate("/start first second", 42L, null);
         dispatcher.dispatch(update);
 
-        verify(start).handle(argThat(ctx -> ctx.chatId().equals(42L) && ctx.args().equals("first second")));
+        verify(start)
+                .handle(argThat(ctx -> ctx.chatId().equals(42L) && ctx.args().equals("first second")));
         verify(unknown, never()).handle(any(CommandContext.class));
     }
 
@@ -42,7 +43,8 @@ class TelegramCommandDispatcherTest {
         Update update = textUpdate("/help@TestBot arg1 arg2", 77L, null);
         dispatcher.dispatch(update);
 
-        verify(help).handle(argThat(ctx -> ctx.chatId().equals(77L) && ctx.args().equals("arg1 arg2")));
+        verify(help)
+                .handle(argThat(ctx -> ctx.chatId().equals(77L) && ctx.args().equals("arg1 arg2")));
         verify(unknown, never()).handle(any(CommandContext.class));
     }
 
@@ -60,7 +62,8 @@ class TelegramCommandDispatcherTest {
         Update update = textUpdate("/help@TestBot arg", 12L, new MessageEntity[] {commandEntity});
         dispatcher.dispatch(update);
 
-        verify(help).handle(argThat(ctx -> ctx.chatId().equals(12L) && ctx.args().equals("arg")));
+        verify(help)
+                .handle(argThat(ctx -> ctx.chatId().equals(12L) && ctx.args().equals("arg")));
         verify(unknown, never()).handle(any(CommandContext.class));
     }
 
@@ -73,7 +76,8 @@ class TelegramCommandDispatcherTest {
         Update update = textUpdate("/missing anything", 100L, null);
         dispatcher.dispatch(update);
 
-        verify(unknown).handle(argThat(ctx -> ctx.chatId().equals(100L) && ctx.args().equals("anything")));
+        verify(unknown)
+                .handle(argThat(ctx -> ctx.chatId().equals(100L) && ctx.args().equals("anything")));
         verify(start, never()).handle(any(CommandContext.class));
     }
 
@@ -91,7 +95,8 @@ class TelegramCommandDispatcherTest {
         Update update = textUpdate("/start text", 200L, new MessageEntity[] {boldEntity});
         dispatcher.dispatch(update);
 
-        verify(unknown).handle(argThat(ctx -> ctx.chatId().equals(200L) && ctx.args().isEmpty()));
+        verify(unknown)
+                .handle(argThat(ctx -> ctx.chatId().equals(200L) && ctx.args().isEmpty()));
         verify(start, never()).handle(any(CommandContext.class));
     }
 
@@ -135,8 +140,8 @@ class TelegramCommandDispatcherTest {
         UnknownCommand unknown = unknown();
 
         assertThatThrownBy(() -> new TelegramCommandDispatcher(List.of(first, second, unknown), unknown))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("Duplicate command name: /start");
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Duplicate command name: /start");
     }
 
     private static Command command(String name) {

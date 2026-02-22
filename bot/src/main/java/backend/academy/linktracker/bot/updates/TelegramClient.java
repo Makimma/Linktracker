@@ -10,9 +10,9 @@ import com.pengrad.telegrambot.request.GetUpdates;
 import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.request.SetMyCommands;
 import com.pengrad.telegrambot.response.BaseResponse;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
-import java.util.List;
 
 @Component
 @AllArgsConstructor
@@ -22,12 +22,11 @@ public class TelegramClient {
     private final TelegramProperties properties;
 
     public List<Update> getUpdates(int offset) {
-        return executeOrThrow(
-            new GetUpdates()
-                .limit(properties.getUpdatesLimit())
-                .offset(offset)
-                .timeout((int) properties.getUpdatesTimeout().toSeconds()))
-            .updates();
+        return executeOrThrow(new GetUpdates()
+                        .limit(properties.getUpdatesLimit())
+                        .offset(offset)
+                        .timeout((int) properties.getUpdatesTimeout().toSeconds()))
+                .updates();
     }
 
     public Message sendMessage(Long chatId, String text) {
@@ -35,7 +34,8 @@ public class TelegramClient {
     }
 
     public Boolean setMyCommands(List<BotCommand> botCommands) {
-        return executeOrThrow(new SetMyCommands(botCommands.toArray(new BotCommand[0]))).isOk();
+        return executeOrThrow(new SetMyCommands(botCommands.toArray(new BotCommand[0])))
+                .isOk();
     }
 
     private <R extends BaseResponse> R executeOrThrow(BaseRequest<?, R> baseRequest) {

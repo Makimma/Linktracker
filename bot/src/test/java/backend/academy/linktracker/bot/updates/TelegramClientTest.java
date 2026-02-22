@@ -77,7 +77,8 @@ class TelegramClientTest {
     void setMyCommandsReturnsIsOk() {
         BaseResponse response = Mockito.mock(BaseResponse.class);
         Mockito.when(response.isOk()).thenReturn(true);
-        Mockito.when(telegramBot.execute(any(com.pengrad.telegrambot.request.SetMyCommands.class))).thenReturn(response);
+        Mockito.when(telegramBot.execute(any(com.pengrad.telegrambot.request.SetMyCommands.class)))
+                .thenReturn(response);
 
         Boolean result = telegramClient.setMyCommands(List.of(new BotCommand("/start", "Start")));
 
@@ -92,7 +93,7 @@ class TelegramClientTest {
         Mockito.when(telegramBot.execute(any(SendMessage.class))).thenReturn(response);
 
         assertThatThrownBy(() -> telegramClient.sendMessage(1L, "test"))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("Bad Request");
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Bad Request");
     }
 }

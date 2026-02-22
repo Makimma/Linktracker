@@ -22,6 +22,7 @@ public class StartCommand implements Command {
 
     @Override
     public void handle(CommandContext commandContext) {
-        telegramClient.sendMessage(commandContext.chatId(), "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
+        telegramClient.sendMessage(
+                commandContext.chatId(), "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
     }
 }

@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.repository;
 
-import org.springframework.stereotype.Component;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.stereotype.Component;
 
 @Component
 public class InMemoryUpdateOffsetRepository implements UpdateOffsetRepository {

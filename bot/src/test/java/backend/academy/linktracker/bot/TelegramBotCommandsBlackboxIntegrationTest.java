@@ -37,10 +37,10 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     void setUp() {
         reset();
         stubFor(post(urlMatching("/bot[^/]+/sendMessage"))
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                     {
                       "ok": true,
                       "result": {
@@ -63,10 +63,11 @@ class TelegramBotCommandsBlackboxIntegrationTest {
 
         String text = waitAndExtractSentText(chatId);
 
-        assertThat(text)
-            .isEqualTo("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
-        verify(1, postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-            .withRequestBody(containing("chat_id=" + chatId)));
+        assertThat(text).isEqualTo("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
+        verify(
+                1,
+                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                        .withRequestBody(containing("chat_id=" + chatId)));
     }
 
     @Test
@@ -77,8 +78,10 @@ class TelegramBotCommandsBlackboxIntegrationTest {
         String text = waitAndExtractSentText(chatId);
 
         assertThat(text).contains("/help").contains("/start");
-        verify(1, postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-            .withRequestBody(containing("chat_id=" + chatId)));
+        verify(
+                1,
+                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                        .withRequestBody(containing("chat_id=" + chatId)));
     }
 
     @Test
@@ -89,20 +92,22 @@ class TelegramBotCommandsBlackboxIntegrationTest {
         String text = waitAndExtractSentText(chatId);
 
         assertThat(text)
-            .isEqualTo("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд");
-        verify(1, postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-            .withRequestBody(containing("chat_id=" + chatId)));
+                .isEqualTo("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд");
+        verify(
+                1,
+                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                        .withRequestBody(containing("chat_id=" + chatId)));
     }
 
     private static void stubSingleUpdate(int updateId, long chatId, String messageText) {
         String scenario = "command-" + updateId;
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario(scenario)
-            .whenScenarioStateIs(STARTED)
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario(scenario)
+                .whenScenarioStateIs(STARTED)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                     {
                       "ok": true,
                       "result": [
@@ -121,15 +126,15 @@ class TelegramBotCommandsBlackboxIntegrationTest {
                       ]
                     }
                     """.formatted(updateId, chatId, messageText)))
-            .willSetStateTo("sent"));
+                .willSetStateTo("sent"));
 
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
-            .inScenario(scenario)
-            .whenScenarioStateIs("sent")
-            .willReturn(aResponse()
-                .withStatus(200)
-                .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .withBody("""
+                .inScenario(scenario)
+                .whenScenarioStateIs("sent")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
                     {
                       "ok": true,
                       "result": []
@@ -138,22 +143,22 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     }
 
     private static String waitAndExtractSentText(long chatId) {
-        await()
-            .atMost(Duration.ofSeconds(10))
-            .untilAsserted(() -> assertThat(findAll(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                .withRequestBody(containing("chat_id=" + chatId)))).isNotEmpty());
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(findAll(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                                .withRequestBody(containing("chat_id=" + chatId))))
+                        .isNotEmpty());
 
         List<String> decodedBodies = findAll(postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-            .withRequestBody(containing("chat_id=" + chatId)))
-            .stream()
-            .map(request -> URLDecoder.decode(request.getBodyAsString(), StandardCharsets.UTF_8))
-            .toList();
+                        .withRequestBody(containing("chat_id=" + chatId)))
+                .stream()
+                .map(request -> URLDecoder.decode(request.getBodyAsString(), StandardCharsets.UTF_8))
+                .toList();
 
         String firstBody = decodedBodies.getFirst();
         return Arrays.stream(firstBody.split("&"))
-            .filter(pair -> pair.startsWith("text="))
-            .map(pair -> pair.substring("text=".length()))
-            .findFirst()
-            .orElseThrow();
+                .filter(pair -> pair.startsWith("text="))
+                .map(pair -> pair.substring("text=".length()))
+                .findFirst()
+                .orElseThrow();
     }
 }

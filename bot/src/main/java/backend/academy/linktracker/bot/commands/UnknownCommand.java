@@ -22,6 +22,8 @@ public class UnknownCommand implements Command {
 
     @Override
     public void handle(CommandContext commandContext) {
-        telegramClient.sendMessage(commandContext.chatId(), "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд");
+        telegramClient.sendMessage(
+                commandContext.chatId(),
+                "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд");
     }
 }

@@ -34,13 +34,12 @@ class HelpCommandTest {
         assertThat(lines).hasSize(2);
         assertThat(lines[0]).startsWith("/help");
         assertThat(lines[1]).startsWith("/start");
-        assertThat(Arrays.stream(lines).noneMatch(line -> line.contains("__unknown__"))).isTrue();
+        assertThat(Arrays.stream(lines).noneMatch(line -> line.contains("__unknown__")))
+                .isTrue();
     }
 
     private record StubCommand(String name, String description) implements Command {
         @Override
-        public void handle(CommandContext commandContext) {
-
-        }
+        public void handle(CommandContext commandContext) {}
     }
 }

@@ -7,14 +7,13 @@ import backend.academy.linktracker.bot.updates.TelegramClient;
 import com.pengrad.telegrambot.model.Update;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
-import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
@@ -31,15 +30,13 @@ public class TelegramLongPollingListener {
     @PostConstruct
     public void start() {
         executor.submit(this::poll);
-        log.atInfo()
-            .log("Telegram long polling listener started");
+        log.atInfo().log("Telegram long polling listener started");
     }
 
     @PreDestroy
     public void stop() {
         executor.shutdownNow();
-        log.atInfo()
-            .log("Telegram long polling listener stopped");
+        log.atInfo().log("Telegram long polling listener stopped");
     }
 
     private void poll() {
@@ -47,9 +44,7 @@ public class TelegramLongPollingListener {
             try {
                 int offset = offsetRepository.getOffset();
 
-                log.atDebug()
-                    .addKeyValue("offset", offset)
-                    .log("Polling updates");
+                log.atDebug().addKeyValue("offset", offset).log("Polling updates");
 
                 List<Update> updates = telegramClient.getUpdates(offset);
 
@@ -60,15 +55,14 @@ public class TelegramLongPollingListener {
             } catch (Exception ex) {
                 if (Thread.currentThread().isInterrupted()) {
                     Thread.currentThread().interrupt();
-                    log.atInfo()
-                        .log("Polling interrupted; stopping");
+                    log.atInfo().log("Polling interrupted; stopping");
                     break;
                 }
                 log.atError()
-                    .addKeyValue("offset", offsetRepository.getOffset())
-                    .addKeyValue("errorMessage", ex.getMessage())
-                    .setCause(ex)
-                    .log("Error during polling");
+                        .addKeyValue("offset", offsetRepository.getOffset())
+                        .addKeyValue("errorMessage", ex.getMessage())
+                        .setCause(ex)
+                        .log("Error during polling");
                 sleep(properties.getUpdateListenerSleep());
             }
         }
@@ -76,25 +70,21 @@ public class TelegramLongPollingListener {
 
     private void processUpdate(Update update) {
         try {
-            log.atDebug()
-                .addKeyValue("updateId", update.updateId())
-                .log("Processing update");
+            log.atDebug().addKeyValue("updateId", update.updateId()).log("Processing update");
 
             updateDispatcher.dispatch(update);
 
             int newOffset = update.updateId() + 1;
             offsetRepository.saveOffset(newOffset);
 
-            log.atDebug()
-                .addKeyValue("newOffset", newOffset)
-                .log("Offset updated");
+            log.atDebug().addKeyValue("newOffset", newOffset).log("Offset updated");
 
         } catch (Exception ex) {
             log.atError()
-                .addKeyValue("updateId", update.updateId())
-                .addKeyValue("errorMessage", ex.getMessage())
-                .setCause(ex)
-                .log("Update processing error");
+                    .addKeyValue("updateId", update.updateId())
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("Update processing error");
         }
     }
 

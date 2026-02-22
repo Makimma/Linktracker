@@ -11,7 +11,9 @@ public class TelegramUpdateDispatcher {
     private final TelegramCommandDispatcher telegramCommandDispatcher;
 
     public void dispatch(Update update) {
-        if (update.message() != null && update.message().text() != null && !update.message().text().isBlank()) {
+        if (update.message() != null
+                && update.message().text() != null
+                && !update.message().text().isBlank()) {
             telegramCommandDispatcher.dispatch(update);
         }
     }

@@ -6,14 +6,14 @@ import backend.academy.linktracker.bot.commands.UnknownCommand;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.MessageEntity;
 import com.pengrad.telegrambot.model.Update;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
@@ -23,14 +23,11 @@ public class TelegramCommandDispatcher {
     private final UnknownCommand unknownCommand;
 
     public TelegramCommandDispatcher(List<Command> commands, UnknownCommand unknownCommand) {
-        this.commandMap = commands.stream().filter(command -> command != unknownCommand)
-            .collect(Collectors.toUnmodifiableMap(
-                Command::name,
-                Function.identity(),
-                (a, b) -> {
+        this.commandMap = commands.stream()
+                .filter(command -> command != unknownCommand)
+                .collect(Collectors.toUnmodifiableMap(Command::name, Function.identity(), (a, b) -> {
                     throw new IllegalStateException("Duplicate command name: " + a.name());
-                }
-                ));
+                }));
         this.unknownCommand = unknownCommand;
     }
 
@@ -57,39 +54,42 @@ public class TelegramCommandDispatcher {
             String rawToken = firstToken(text);
             String token = stripBotName(rawToken);
 
-            //Args should be sliced by the original token length
-            String args = text.length() > rawToken.length() ? text.substring(rawToken.length()).trim() : "";
+            // Args should be sliced by the original token length
+            String args = text.length() > rawToken.length()
+                    ? text.substring(rawToken.length()).trim()
+                    : "";
 
             log.atDebug()
-                .addKeyValue("command", token)
-                .addKeyValue("hasArgs", !args.isBlank())
-                .addKeyValue("chatId", message.chat().id())
-                .log("Parsed command (no entities)");
+                    .addKeyValue("command", token)
+                    .addKeyValue("hasArgs", !args.isBlank())
+                    .addKeyValue("chatId", message.chat().id())
+                    .log("Parsed command (no entities)");
             return new ParsedCommand(token, args);
         }
 
         Optional<MessageEntity> commandEntity = Arrays.stream(entities)
-            .filter(e -> e.type() == MessageEntity.Type.bot_command && e.offset() == 0)
-            .findFirst();
+                .filter(e -> e.type() == MessageEntity.Type.bot_command && e.offset() == 0)
+                .findFirst();
 
         if (commandEntity.isEmpty()) {
-            //Message starts with '/', but telegram didnt mark a bot command at offset 0
+            // Message starts with '/', but telegram didnt mark a bot command at offset 0
             log.atDebug()
-                .addKeyValue("chatId", message.chat().id())
-                .addKeyValue("textStartsWithSlash", text.startsWith("/"))
-                .addKeyValue("entitiesCount", entities.length)
-                .log("Command entity not found; fallback to unknown");
+                    .addKeyValue("chatId", message.chat().id())
+                    .addKeyValue("textStartsWithSlash", text.startsWith("/"))
+                    .addKeyValue("entitiesCount", entities.length)
+                    .log("Command entity not found; fallback to unknown");
             return new ParsedCommand(unknownCommand.name(), "");
         }
 
-        int end = Math.min(text.length(), commandEntity.get().offset() + commandEntity.get().length());
+        MessageEntity entity = commandEntity.orElseThrow();
+        int end = Math.min(text.length(), entity.offset() + entity.length());
         String token = stripBotName(text.substring(0, end));
         String args = text.length() > end ? text.substring(end).trim() : "";
 
         log.atDebug()
-            .addKeyValue("command", token)
-            .addKeyValue("hasArgs", !args.isBlank())
-            .log("Parsed command");
+                .addKeyValue("command", token)
+                .addKeyValue("hasArgs", !args.isBlank())
+                .log("Parsed command");
         return new ParsedCommand(token, args);
     }
 
