@@ -89,6 +89,7 @@ public class TelegramCommandDispatcher {
         log.atDebug()
                 .addKeyValue("command", token)
                 .addKeyValue("hasArgs", !args.isBlank())
+                .addKeyValue("chatId", message.chat().id())
                 .log("Parsed command");
         return new ParsedCommand(token, args);
     }

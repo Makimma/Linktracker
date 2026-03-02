@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.bot.dispatcher.TelegramUpdateDispatcher;
@@ -42,7 +42,7 @@ class TelegramLongPollingListenerTest {
     }
 
     @Test
-    void processUpdateDoesNotSaveOffsetWhenDispatcherFails() {
+    void processUpdateSavesOffsetWhenDispatcherFailsAfterRetries() {
         TelegramClient telegramClient = mock(TelegramClient.class);
         TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
         UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
@@ -55,11 +55,12 @@ class TelegramLongPollingListenerTest {
 
         ReflectionTestUtils.invokeMethod(listener, "processUpdate", update);
 
-        verify(offsetRepository, never()).saveOffset(Mockito.anyInt());
+        verify(dispatcher, times(3)).dispatch(update);
+        verify(offsetRepository).saveOffset(201);
     }
 
     @Test
-    void pollRetriesAfterException() {
+    void pollRetriesAfterException() throws InterruptedException {
         TelegramClient telegramClient = mock(TelegramClient.class);
         TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
         UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
@@ -67,16 +68,24 @@ class TelegramLongPollingListenerTest {
                 telegramClient, dispatcher, offsetRepository, properties(Duration.ofMillis(1)));
 
         Mockito.when(offsetRepository.getOffset()).thenReturn(15);
+
         AtomicInteger calls = new AtomicInteger(0);
+        CountDownLatch retryObserved = new CountDownLatch(1);
+
         Mockito.when(telegramClient.getUpdates(anyInt())).thenAnswer(invocation -> {
-            if (calls.getAndIncrement() == 0) {
+            if (calls.incrementAndGet() == 1) {
                 throw new RuntimeException("temporary error");
             }
-            Thread.currentThread().interrupt();
+            retryObserved.countDown();
             return List.of();
         });
 
-        ReflectionTestUtils.invokeMethod(listener, "poll");
+        try {
+            listener.start();
+            assertThat(retryObserved.await(1, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            listener.stop();
+        }
 
         assertThat(calls.get()).isGreaterThanOrEqualTo(2);
     }

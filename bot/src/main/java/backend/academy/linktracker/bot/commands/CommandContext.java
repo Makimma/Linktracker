@@ -4,7 +4,7 @@ import java.util.Objects;
 
 public record CommandContext(Long chatId, String args) {
     public CommandContext {
-        Objects.requireNonNull(chatId, "chatId");
+        Objects.requireNonNull(chatId, "CommandContext.chatId must not be null");
         args = (args == null) ? "" : args;
     }
 }

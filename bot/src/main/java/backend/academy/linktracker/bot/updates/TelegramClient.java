@@ -29,8 +29,8 @@ public class TelegramClient {
                 .updates();
     }
 
-    public Message sendMessage(Long chatId, String text) {
-        return executeOrThrow(new SendMessage(chatId.toString(), text)).message();
+    public Message sendMessage(long chatId, String text) {
+        return executeOrThrow(new SendMessage(chatId, text)).message();
     }
 
     public Boolean setMyCommands(List<BotCommand> botCommands) {

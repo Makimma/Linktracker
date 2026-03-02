@@ -26,14 +26,14 @@ public class HelpCommand implements Command {
     }
 
     @Override
-    public void handle(CommandContext ctx) {
-        // Build the list from registered commands to keep /help in sync with actual bot features
+    public void handle(CommandContext commandContext) {
+        // Include this command explicitly because provider.stream() may omit it in the current context.
         String message = Stream.concat(Stream.of(this), commandProvider.stream().filter(c -> c != this))
                 .filter(cmd -> !(cmd instanceof UnknownCommand))
                 .sorted(Comparator.comparing(Command::name))
                 .map(cmd -> cmd.name() + " — " + cmd.description())
                 .collect(Collectors.joining("\n"));
 
-        telegramClient.sendMessage(ctx.chatId(), message);
+        telegramClient.sendMessage(commandContext.chatId(), message);
     }
 }
