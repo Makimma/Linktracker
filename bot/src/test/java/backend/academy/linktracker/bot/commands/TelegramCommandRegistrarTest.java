@@ -34,10 +34,4 @@ class TelegramCommandRegistrarTest {
         verify(telegramClient).setMyCommands(commandsCaptor.capture());
         assertThat(commandsCaptor.getValue()).extracting(BotCommand::command).containsExactly("/help", "/start");
     }
-
-    private record StubCommand(String name, String description) implements Command {
-
-        @Override
-        public void handle(CommandContext commandContext) {}
-    }
 }
