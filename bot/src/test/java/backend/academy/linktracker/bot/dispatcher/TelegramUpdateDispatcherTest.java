@@ -3,50 +3,61 @@ package backend.academy.linktracker.bot.dispatcher;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 class TelegramUpdateDispatcherTest {
 
-    @Test
-    void forwardsOnlyNonBlankTextMessages() {
-        TelegramCommandDispatcher commandDispatcher = mock(TelegramCommandDispatcher.class);
-        TelegramUpdateDispatcher updateDispatcher = new TelegramUpdateDispatcher(commandDispatcher);
+    private UpdateHandler first;
+    private UpdateHandler second;
+    private TelegramUpdateDispatcher updateDispatcher;
+    private Update update;
 
-        Update update = updateWithText("/start");
+    @BeforeEach
+    void setUp() {
+        first = mock(UpdateHandler.class);
+        second = mock(UpdateHandler.class);
+        updateDispatcher = new TelegramUpdateDispatcher(List.of(first, second));
+        update = mock(Update.class);
+    }
+
+    @Test
+    void usesFirstMatchingHandler() {
+        when(first.supports(update)).thenReturn(true);
+        when(second.supports(update)).thenReturn(true);
+
         updateDispatcher.dispatch(update);
 
-        verify(commandDispatcher).dispatch(update);
+        verify(first).supports(update);
+        verify(first).handle(update);
+        verify(second, never()).handle(update);
     }
 
     @Test
-    void ignoresNullOrBlankMessages() {
-        TelegramCommandDispatcher commandDispatcher = mock(TelegramCommandDispatcher.class);
-        TelegramUpdateDispatcher updateDispatcher = new TelegramUpdateDispatcher(commandDispatcher);
+    void triesNextHandlerWhenCurrentDoesNotSupport() {
+        when(first.supports(update)).thenReturn(false);
+        when(second.supports(update)).thenReturn(true);
 
-        Update noMessage = mock(Update.class);
-        Update blankText = updateWithText("  ");
-        Update nullText = updateWithText(null);
+        updateDispatcher.dispatch(update);
 
-        updateDispatcher.dispatch(noMessage);
-        updateDispatcher.dispatch(blankText);
-        updateDispatcher.dispatch(nullText);
-
-        verify(commandDispatcher, never()).dispatch(noMessage);
-        verify(commandDispatcher, never()).dispatch(blankText);
-        verify(commandDispatcher, never()).dispatch(nullText);
+        verify(first).supports(update);
+        verify(second).supports(update);
+        verify(second).handle(update);
+        verify(first, never()).handle(update);
     }
 
-    private static Update updateWithText(String text) {
-        Update update = mock(Update.class);
-        Message message = mock(Message.class);
+    @Test
+    void doesNothingWhenNoHandlersSupportUpdate() {
+        when(first.supports(update)).thenReturn(false);
+        when(second.supports(update)).thenReturn(false);
 
-        Mockito.when(update.message()).thenReturn(message);
-        Mockito.when(message.text()).thenReturn(text);
+        updateDispatcher.dispatch(update);
 
-        return update;
+        verify(first, never()).handle(update);
+        verify(second, never()).handle(update);
     }
 }
