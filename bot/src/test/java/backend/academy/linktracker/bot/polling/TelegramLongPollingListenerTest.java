@@ -20,23 +20,35 @@ import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.GetUpdates;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class TelegramLongPollingListenerTest {
 
+    private TelegramBot telegramBot;
+    private TelegramUpdateDispatcher dispatcher;
+    private UpdateOffsetRepository offsetRepository;
+    private TelegramLongPollingListener listener;
+
+    @BeforeEach
+    void setUp() {
+        telegramBot = mock(TelegramBot.class);
+        dispatcher = mock(TelegramUpdateDispatcher.class);
+        offsetRepository = mock(UpdateOffsetRepository.class);
+        when(offsetRepository.getOffset()).thenReturn(0);
+        listener = newListener(properties(Duration.ofMillis(1), 100, Duration.ofSeconds(20)));
+    }
+
     @Test
     void startRegistersUpdatesListenerWithConfiguredRequest() {
-        TelegramBot telegramBot = mock(TelegramBot.class);
-        TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
-        UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
-        TelegramProperties properties = properties(Duration.ofMillis(1), 50, Duration.ofSeconds(15));
-        TelegramLongPollingListener listener =
-                new TelegramLongPollingListener(telegramBot, dispatcher, offsetRepository, properties);
+        TelegramLongPollingListener customListener =
+                newListener(properties(Duration.ofMillis(1), 50, Duration.ofSeconds(15)));
 
-        when(offsetRepository.getOffset()).thenReturn(42);
+        int initialOffset = 42;
+        when(offsetRepository.getOffset()).thenReturn(initialOffset);
 
-        listener.start();
+        customListener.start();
 
         ArgumentCaptor<UpdatesListener> updatesListenerCaptor = ArgumentCaptor.forClass(UpdatesListener.class);
         ArgumentCaptor<ExceptionHandler> exceptionHandlerCaptor = ArgumentCaptor.forClass(ExceptionHandler.class);
@@ -48,19 +60,13 @@ class TelegramLongPollingListenerTest {
         GetUpdates getUpdates = getUpdatesCaptor.getValue();
         assertThat(getUpdates.getLimit()).isEqualTo(50);
         assertThat(getUpdates.getTimeoutSeconds()).isEqualTo(15);
-        assertThat(getUpdates.getParameters()).containsEntry("offset", 42);
+        assertThat(getUpdates.getParameters()).containsEntry("offset", initialOffset);
         assertThat(updatesListenerCaptor.getValue()).isNotNull();
         assertThat(exceptionHandlerCaptor.getValue()).isNotNull();
     }
 
     @Test
     void stopRemovesUpdatesListener() {
-        TelegramBot telegramBot = mock(TelegramBot.class);
-        TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
-        UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
-        TelegramLongPollingListener listener = new TelegramLongPollingListener(
-                telegramBot, dispatcher, offsetRepository, properties(Duration.ZERO, 1, Duration.ZERO));
-
         listener.stop();
 
         verify(telegramBot).removeGetUpdatesListener();
@@ -68,76 +74,46 @@ class TelegramLongPollingListenerTest {
 
     @Test
     void updatesListenerDispatchesUpdatesAndSavesOffsets() {
-        TelegramBot telegramBot = mock(TelegramBot.class);
-        TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
-        UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
-        TelegramLongPollingListener listener = new TelegramLongPollingListener(
-                telegramBot,
-                dispatcher,
-                offsetRepository,
-                properties(Duration.ofMillis(1), 100, Duration.ofSeconds(20)));
-
-        when(offsetRepository.getOffset()).thenReturn(0);
-
         listener.start();
-        UpdatesListener updatesListener = captureUpdatesListener(telegramBot);
+        UpdatesListener updatesListener = captureUpdatesListener();
 
         Update firstUpdate = mock(Update.class);
-        when(firstUpdate.updateId()).thenReturn(100);
+        int firstUpdateId = 100;
+        when(firstUpdate.updateId()).thenReturn(firstUpdateId);
         Update secondUpdate = mock(Update.class);
-        when(secondUpdate.updateId()).thenReturn(101);
+        int secondUpdateId = 101;
+        when(secondUpdate.updateId()).thenReturn(secondUpdateId);
 
         int confirmation = updatesListener.process(List.of(firstUpdate, secondUpdate));
 
         verify(dispatcher).dispatch(firstUpdate);
         verify(dispatcher).dispatch(secondUpdate);
-        verify(offsetRepository).saveOffset(101);
-        verify(offsetRepository).saveOffset(102);
-        assertThat(confirmation).isEqualTo(101);
+        verify(offsetRepository).saveOffset(firstUpdateId + 1);
+        verify(offsetRepository).saveOffset(secondUpdateId + 1);
+        assertThat(confirmation).isEqualTo(secondUpdateId);
     }
 
     @Test
     void updatesListenerRetriesAndSkipsFailedUpdate() {
-        TelegramBot telegramBot = mock(TelegramBot.class);
-        TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
-        UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
-        TelegramLongPollingListener listener = new TelegramLongPollingListener(
-                telegramBot,
-                dispatcher,
-                offsetRepository,
-                properties(Duration.ofMillis(1), 100, Duration.ofSeconds(20)));
-
-        when(offsetRepository.getOffset()).thenReturn(0);
-
         listener.start();
-        UpdatesListener updatesListener = captureUpdatesListener(telegramBot);
+        UpdatesListener updatesListener = captureUpdatesListener();
 
         Update update = mock(Update.class);
-        when(update.updateId()).thenReturn(200);
+        int currentUpdateId = 200;
+        when(update.updateId()).thenReturn(currentUpdateId);
         doThrow(new RuntimeException("boom")).when(dispatcher).dispatch(update);
 
         int confirmation = updatesListener.process(List.of(update));
 
         verify(dispatcher, times(3)).dispatch(update);
-        verify(offsetRepository).saveOffset(201);
-        assertThat(confirmation).isEqualTo(200);
+        verify(offsetRepository).saveOffset(currentUpdateId + 1);
+        assertThat(confirmation).isEqualTo(currentUpdateId);
     }
 
     @Test
     void updatesListenerReturnsNoneForEmptyBatch() {
-        TelegramBot telegramBot = mock(TelegramBot.class);
-        TelegramUpdateDispatcher dispatcher = mock(TelegramUpdateDispatcher.class);
-        UpdateOffsetRepository offsetRepository = mock(UpdateOffsetRepository.class);
-        TelegramLongPollingListener listener = new TelegramLongPollingListener(
-                telegramBot,
-                dispatcher,
-                offsetRepository,
-                properties(Duration.ofMillis(1), 100, Duration.ofSeconds(20)));
-
-        when(offsetRepository.getOffset()).thenReturn(0);
-
         listener.start();
-        UpdatesListener updatesListener = captureUpdatesListener(telegramBot);
+        UpdatesListener updatesListener = captureUpdatesListener();
 
         int confirmation = updatesListener.process(List.of());
 
@@ -146,12 +122,16 @@ class TelegramLongPollingListenerTest {
         assertThat(confirmation).isEqualTo(UpdatesListener.CONFIRMED_UPDATES_NONE);
     }
 
-    private static UpdatesListener captureUpdatesListener(TelegramBot telegramBot) {
+    private UpdatesListener captureUpdatesListener() {
         ArgumentCaptor<UpdatesListener> updatesListenerCaptor = ArgumentCaptor.forClass(UpdatesListener.class);
         verify(telegramBot)
                 .setUpdatesListener(
                         updatesListenerCaptor.capture(), any(ExceptionHandler.class), any(GetUpdates.class));
         return updatesListenerCaptor.getValue();
+    }
+
+    private TelegramLongPollingListener newListener(TelegramProperties properties) {
+        return new TelegramLongPollingListener(telegramBot, dispatcher, offsetRepository, properties);
     }
 
     private static TelegramProperties properties(Duration sleepDuration, int updatesLimit, Duration updatesTimeout) {
