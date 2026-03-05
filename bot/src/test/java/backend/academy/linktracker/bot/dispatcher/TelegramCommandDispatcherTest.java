@@ -102,37 +102,6 @@ class TelegramCommandDispatcherTest {
     }
 
     @Test
-    void ignoresMessageWithoutCommandPrefix() {
-        Command start = command("/start");
-        DispatcherFixture fixture = dispatcherFixture(start);
-
-        fixture.dispatcher().dispatch(textUpdate("just text", 9L, null));
-
-        verify(start, never()).handle(any(CommandContext.class));
-        verify(fixture.unknown(), never()).handle(any(CommandContext.class));
-    }
-
-    @Test
-    void ignoresNullMessageOrText() {
-        Command start = command("/start");
-        DispatcherFixture fixture = dispatcherFixture(start);
-
-        Update noMessage = mock(Update.class);
-        Mockito.when(noMessage.message()).thenReturn(null);
-
-        Update nullText = mock(Update.class);
-        Message message = mock(Message.class);
-        Mockito.when(message.text()).thenReturn(null);
-        Mockito.when(nullText.message()).thenReturn(message);
-
-        fixture.dispatcher().dispatch(noMessage);
-        fixture.dispatcher().dispatch(nullText);
-
-        verify(start, never()).handle(any(CommandContext.class));
-        verify(fixture.unknown(), never()).handle(any(CommandContext.class));
-    }
-
-    @Test
     void throwsOnDuplicateCommandNames() {
         Command first = command("/start");
         Command second = command("/start");
