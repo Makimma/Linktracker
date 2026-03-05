@@ -3,13 +3,14 @@ package backend.academy.linktracker.bot.polling;
 import backend.academy.linktracker.bot.dispatcher.TelegramUpdateDispatcher;
 import backend.academy.linktracker.bot.properties.TelegramProperties;
 import backend.academy.linktracker.bot.repository.UpdateOffsetRepository;
-import backend.academy.linktracker.bot.updates.TelegramClient;
+import com.pengrad.telegrambot.TelegramBot;
+import com.pengrad.telegrambot.TelegramException;
+import com.pengrad.telegrambot.UpdatesListener;
 import com.pengrad.telegrambot.model.Update;
+import com.pengrad.telegrambot.request.GetUpdates;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -22,76 +23,68 @@ public class TelegramLongPollingListener {
 
     private static final int MAX_UPDATE_PROCESSING_RETRIES = 3;
 
-    private final TelegramClient telegramClient;
+    private final TelegramBot telegramBot;
     private final TelegramUpdateDispatcher updateDispatcher;
     private final UpdateOffsetRepository offsetRepository;
     private final TelegramProperties properties;
-    private final ExecutorService executor;
 
     @Autowired
     public TelegramLongPollingListener(
-            TelegramClient telegramClient,
+            TelegramBot telegramBot,
             TelegramUpdateDispatcher updateDispatcher,
             UpdateOffsetRepository offsetRepository,
             TelegramProperties properties) {
-        this(telegramClient, updateDispatcher, offsetRepository, properties, Executors.newSingleThreadExecutor());
-    }
-
-    TelegramLongPollingListener(
-            TelegramClient telegramClient,
-            TelegramUpdateDispatcher updateDispatcher,
-            UpdateOffsetRepository offsetRepository,
-            TelegramProperties properties,
-            ExecutorService executor) {
-        this.telegramClient = telegramClient;
+        this.telegramBot = telegramBot;
         this.updateDispatcher = updateDispatcher;
         this.offsetRepository = offsetRepository;
         this.properties = properties;
-        this.executor = executor;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
-        executor.submit(this::poll);
-        log.atInfo().log("Telegram long polling listener started");
+        int offset = offsetRepository.getOffset();
+        GetUpdates getUpdatesRequest = new GetUpdates()
+                .offset(offset)
+                .limit(properties.getUpdatesLimit())
+                .timeout((int) properties.getUpdatesTimeout().toSeconds());
+
+        telegramBot.setUpdatesListener(this::processUpdates, this::handlePollingException, getUpdatesRequest);
+
+        log.atInfo()
+                .addKeyValue("offset", offset)
+                .addKeyValue("limit", properties.getUpdatesLimit())
+                .addKeyValue("timeoutSeconds", properties.getUpdatesTimeout().toSeconds())
+                .log("Telegram updates listener started");
     }
 
     @PreDestroy
     public void stop() {
-        executor.shutdownNow();
-        log.atInfo().log("Telegram long polling listener stopped");
+        telegramBot.removeGetUpdatesListener();
+        log.atInfo().log("Telegram updates listener stopped");
     }
 
-    private void poll() {
-        try {
-            while (!Thread.currentThread().isInterrupted()) {
-                try {
-                    int offset = offsetRepository.getOffset();
-
-                    log.atDebug().addKeyValue("offset", offset).log("Polling updates");
-
-                    List<Update> updates = telegramClient.getUpdates(offset);
-                    for (Update update : updates) {
-                        processUpdate(update);
-                    }
-                } catch (InterruptedException ex) {
-                    throw ex;
-                } catch (Exception ex) {
-                    log.atError()
-                            .addKeyValue("offset", offsetRepository.getOffset())
-                            .addKeyValue("errorMessage", ex.getMessage())
-                            .setCause(ex)
-                            .log("Error during polling");
-                    sleep(properties.getUpdateListenerSleep());
-                }
-            }
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            log.atInfo().log("Polling interrupted; stopping");
+    private int processUpdates(List<Update> updates) {
+        if (updates == null || updates.isEmpty()) {
+            return UpdatesListener.CONFIRMED_UPDATES_NONE;
         }
+
+        int lastConfirmedUpdateId = UpdatesListener.CONFIRMED_UPDATES_NONE;
+        for (Update update : updates) {
+            processUpdate(update);
+            lastConfirmedUpdateId = update.updateId();
+        }
+        return lastConfirmedUpdateId;
     }
 
-    private void processUpdate(Update update) throws InterruptedException {
+    private void handlePollingException(TelegramException ex) {
+        log.atError()
+                .addKeyValue("offset", offsetRepository.getOffset())
+                .addKeyValue("errorMessage", ex.getMessage())
+                .setCause(ex)
+                .log("Error during polling");
+    }
+
+    private void processUpdate(Update update) {
         int updateId = update.updateId();
         Long chatId = extractChatId(update);
 
@@ -150,7 +143,11 @@ public class TelegramLongPollingListener {
         return update.message().chat().id();
     }
 
-    private void sleep(Duration duration) throws InterruptedException {
-        Thread.sleep(duration.toMillis());
+    private void sleep(Duration duration) {
+        try {
+            Thread.sleep(duration.toMillis());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

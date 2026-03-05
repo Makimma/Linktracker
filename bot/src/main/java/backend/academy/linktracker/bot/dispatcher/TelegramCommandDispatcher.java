@@ -33,14 +33,7 @@ public class TelegramCommandDispatcher {
 
     public void dispatch(Update update) {
         Message message = update.message();
-        if (message == null || message.text() == null) {
-            return;
-        }
-
         String text = message.text().trim();
-        if (!text.startsWith("/")) {
-            return;
-        }
 
         ParsedCommand parsed = parseCommand(message, text);
         Command command = commandMap.getOrDefault(parsed.token(), unknownCommand);

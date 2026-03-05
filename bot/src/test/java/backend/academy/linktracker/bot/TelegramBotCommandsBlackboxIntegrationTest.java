@@ -75,10 +75,7 @@ class TelegramBotCommandsBlackboxIntegrationTest {
         String text = waitAndExtractSentText(chatId);
 
         assertThat(text).isEqualTo("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
-        verify(
-                1,
-                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                        .withRequestBody(containing("chat_id=" + chatId)));
+        verifySingleSendMessage(chatId);
     }
 
     @Test
@@ -89,10 +86,7 @@ class TelegramBotCommandsBlackboxIntegrationTest {
         String text = waitAndExtractSentText(chatId);
 
         assertThat(text).contains("/help").contains("/start");
-        verify(
-                1,
-                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                        .withRequestBody(containing("chat_id=" + chatId)));
+        verifySingleSendMessage(chatId);
     }
 
     @Test
@@ -104,10 +98,7 @@ class TelegramBotCommandsBlackboxIntegrationTest {
 
         assertThat(text)
                 .isEqualTo("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд");
-        verify(
-                1,
-                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
-                        .withRequestBody(containing("chat_id=" + chatId)));
+        verifySingleSendMessage(chatId);
     }
 
     private static void stubSingleUpdate(int updateId, long chatId, String messageText) {
@@ -171,5 +162,12 @@ class TelegramBotCommandsBlackboxIntegrationTest {
                 .map(pair -> pair.substring("text=".length()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    private static void verifySingleSendMessage(long chatId) {
+        verify(
+                1,
+                postRequestedFor(urlMatching("/bot[^/]+/sendMessage"))
+                        .withRequestBody(containing("chat_id=" + chatId)));
     }
 }

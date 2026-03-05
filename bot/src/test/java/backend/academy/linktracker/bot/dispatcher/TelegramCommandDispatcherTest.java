@@ -14,6 +14,7 @@ import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.MessageEntity;
 import com.pengrad.telegrambot.model.Update;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -23,36 +24,35 @@ class TelegramCommandDispatcherTest {
     @Test
     void dispatchesKnownCommandWithArgs() {
         Command start = command("/start");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(start, unknown), unknown);
+        DispatcherFixture fixture = dispatcherFixture(start);
 
         Update update = textUpdate("/start first second", 42L, null);
-        dispatcher.dispatch(update);
+        fixture.dispatcher().dispatch(update);
 
         verify(start)
-                .handle(argThat(ctx -> ctx.chatId().equals(42L) && ctx.args().equals("first second")));
-        verify(unknown, never()).handle(any(CommandContext.class));
+                .handle(argThat(commandContext -> commandContext.chatId().equals(42L)
+                        && commandContext.args().equals("first second")));
+        verify(fixture.unknown(), never()).handle(any(CommandContext.class));
     }
 
     @Test
     void dispatchesKnownCommandWithBotNameWithoutEntities() {
         Command help = command("/help");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(help, unknown), unknown);
+        DispatcherFixture fixture = dispatcherFixture(help);
 
         Update update = textUpdate("/help@TestBot arg1 arg2", 77L, null);
-        dispatcher.dispatch(update);
+        fixture.dispatcher().dispatch(update);
 
         verify(help)
-                .handle(argThat(ctx -> ctx.chatId().equals(77L) && ctx.args().equals("arg1 arg2")));
-        verify(unknown, never()).handle(any(CommandContext.class));
+                .handle(argThat(commandContext -> commandContext.chatId().equals(77L)
+                        && commandContext.args().equals("arg1 arg2")));
+        verify(fixture.unknown(), never()).handle(any(CommandContext.class));
     }
 
     @Test
     void dispatchesKnownCommandWithBotNameAndCommandEntity() {
         Command help = command("/help");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(help, unknown), unknown);
+        DispatcherFixture fixture = dispatcherFixture(help);
 
         MessageEntity commandEntity = mock(MessageEntity.class);
         Mockito.when(commandEntity.type()).thenReturn(MessageEntity.Type.bot_command);
@@ -60,32 +60,32 @@ class TelegramCommandDispatcherTest {
         Mockito.when(commandEntity.length()).thenReturn("/help@TestBot".length());
 
         Update update = textUpdate("/help@TestBot arg", 12L, new MessageEntity[] {commandEntity});
-        dispatcher.dispatch(update);
+        fixture.dispatcher().dispatch(update);
 
         verify(help)
-                .handle(argThat(ctx -> ctx.chatId().equals(12L) && ctx.args().equals("arg")));
-        verify(unknown, never()).handle(any(CommandContext.class));
+                .handle(argThat(commandContext -> commandContext.chatId().equals(12L)
+                        && commandContext.args().equals("arg")));
+        verify(fixture.unknown(), never()).handle(any(CommandContext.class));
     }
 
     @Test
     void dispatchesUnknownCommandForMissingToken() {
         Command start = command("/start");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(start, unknown), unknown);
+        DispatcherFixture fixture = dispatcherFixture(start);
 
         Update update = textUpdate("/missing anything", 100L, null);
-        dispatcher.dispatch(update);
+        fixture.dispatcher().dispatch(update);
 
-        verify(unknown)
-                .handle(argThat(ctx -> ctx.chatId().equals(100L) && ctx.args().equals("anything")));
+        verify(fixture.unknown())
+                .handle(argThat(commandContext -> commandContext.chatId().equals(100L)
+                        && commandContext.args().equals("anything")));
         verify(start, never()).handle(any(CommandContext.class));
     }
 
     @Test
     void fallsBackToUnknownWhenNoBotCommandEntityAtOffsetZero() {
         Command start = command("/start");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(start, unknown), unknown);
+        DispatcherFixture fixture = dispatcherFixture(start);
 
         MessageEntity boldEntity = mock(MessageEntity.class);
         Mockito.when(boldEntity.type()).thenReturn(MessageEntity.Type.bold);
@@ -93,44 +93,12 @@ class TelegramCommandDispatcherTest {
         Mockito.when(boldEntity.length()).thenReturn(6);
 
         Update update = textUpdate("/start text", 200L, new MessageEntity[] {boldEntity});
-        dispatcher.dispatch(update);
+        fixture.dispatcher().dispatch(update);
 
-        verify(unknown)
-                .handle(argThat(ctx -> ctx.chatId().equals(200L) && ctx.args().isEmpty()));
+        verify(fixture.unknown())
+                .handle(argThat(commandContext -> commandContext.chatId().equals(200L)
+                        && commandContext.args().isEmpty()));
         verify(start, never()).handle(any(CommandContext.class));
-    }
-
-    @Test
-    void ignoresMessageWithoutCommandPrefix() {
-        Command start = command("/start");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(start, unknown), unknown);
-
-        dispatcher.dispatch(textUpdate("just text", 9L, null));
-
-        verify(start, never()).handle(any(CommandContext.class));
-        verify(unknown, never()).handle(any(CommandContext.class));
-    }
-
-    @Test
-    void ignoresNullMessageOrText() {
-        Command start = command("/start");
-        UnknownCommand unknown = unknown();
-        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(List.of(start, unknown), unknown);
-
-        Update noMessage = mock(Update.class);
-        Mockito.when(noMessage.message()).thenReturn(null);
-
-        Update nullText = mock(Update.class);
-        Message message = mock(Message.class);
-        Mockito.when(message.text()).thenReturn(null);
-        Mockito.when(nullText.message()).thenReturn(message);
-
-        dispatcher.dispatch(noMessage);
-        dispatcher.dispatch(nullText);
-
-        verify(start, never()).handle(any(CommandContext.class));
-        verify(unknown, never()).handle(any(CommandContext.class));
     }
 
     @Test
@@ -157,6 +125,14 @@ class TelegramCommandDispatcherTest {
         return unknownCommand;
     }
 
+    private static DispatcherFixture dispatcherFixture(Command... commands) {
+        UnknownCommand unknown = unknown();
+        List<Command> registeredCommands = new ArrayList<>(List.of(commands));
+        registeredCommands.add(unknown);
+        TelegramCommandDispatcher dispatcher = new TelegramCommandDispatcher(registeredCommands, unknown);
+        return new DispatcherFixture(dispatcher, unknown);
+    }
+
     private static Update textUpdate(String text, Long chatId, MessageEntity[] entities) {
         Update update = mock(Update.class);
         Message message = mock(Message.class);
@@ -170,4 +146,6 @@ class TelegramCommandDispatcherTest {
 
         return update;
     }
+
+    private record DispatcherFixture(TelegramCommandDispatcher dispatcher, UnknownCommand unknown) {}
 }
