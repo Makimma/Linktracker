@@ -24,7 +24,7 @@ public class TelegramCommandDispatcher {
 
     public TelegramCommandDispatcher(List<Command> commands, UnknownCommand unknownCommand) {
         this.commandMap = commands.stream()
-            .filter(command -> !(command instanceof UnknownCommand))
+                .filter(command -> !(command instanceof UnknownCommand))
                 .collect(Collectors.toUnmodifiableMap(Command::name, Function.identity(), (a, b) -> {
                     throw new IllegalStateException("Duplicate command name: " + a.name());
                 }));
