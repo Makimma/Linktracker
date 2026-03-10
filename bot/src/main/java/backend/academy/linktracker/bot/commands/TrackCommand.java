@@ -1,6 +1,10 @@
 package backend.academy.linktracker.bot.commands;
 
+import backend.academy.linktracker.bot.exceptions.RequestException;
+import backend.academy.linktracker.bot.exceptions.UnavailableException;
+import backend.academy.linktracker.bot.services.TrackSessionService;
 import backend.academy.linktracker.bot.updates.TelegramClient;
+import backend.academy.linktracker.bot.updates.scrapper.ScrapperClient;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +13,8 @@ import org.springframework.stereotype.Component;
 public class TrackCommand implements Command {
 
     private final TelegramClient telegramClient;
+    private final TrackSessionService trackSessionService;
+    private final ScrapperClient scrapperClient;
 
     @Override
     public String name() {
@@ -20,10 +26,19 @@ public class TrackCommand implements Command {
         return "Начать отслеживание ссылки";
     }
 
-    //TODO
     @Override
     public void handle(CommandContext commandContext) {
-        telegramClient.sendMessage(commandContext.chatId(), "its track message");
-        //htpp/gRPC -> scrapper -> DB -> bot
+        try {
+            if (!scrapperClient.chatExists(commandContext.chatId())) {
+                telegramClient.sendMessage(commandContext.chatId(), "Используйте /start перед отслеживанием ссылки");
+                return;
+            }
+        } catch (RequestException | UnavailableException ex) {
+            telegramClient.sendMessage(commandContext.chatId(), "Ошибка, попробуйте позже");
+            return;
+        }
+
+        trackSessionService.start(commandContext.chatId());
+        telegramClient.sendMessage(commandContext.chatId(), "Отправьте ссылку для начала отслеживания");
     }
 }
