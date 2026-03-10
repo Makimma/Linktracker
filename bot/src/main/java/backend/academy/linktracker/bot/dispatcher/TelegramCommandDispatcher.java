@@ -24,7 +24,7 @@ public class TelegramCommandDispatcher {
 
     public TelegramCommandDispatcher(List<Command> commands, UnknownCommand unknownCommand) {
         this.commandMap = commands.stream()
-                .filter(command -> command != unknownCommand)
+            .filter(command -> !(command instanceof UnknownCommand))
                 .collect(Collectors.toUnmodifiableMap(Command::name, Function.identity(), (a, b) -> {
                     throw new IllegalStateException("Duplicate command name: " + a.name());
                 }));
@@ -44,37 +44,52 @@ public class TelegramCommandDispatcher {
         MessageEntity[] entities = message.entities();
 
         if (entities == null || entities.length == 0) {
-            String rawToken = firstToken(text);
-            String token = stripBotName(rawToken);
-
-            // Args should be sliced by the original token length
-            String args = text.length() > rawToken.length()
-                    ? text.substring(rawToken.length()).trim()
-                    : "";
-
-            log.atDebug()
-                    .addKeyValue("command", token)
-                    .addKeyValue("hasArgs", !args.isBlank())
-                    .addKeyValue("chatId", message.chat().id())
-                    .log("Parsed command (no entities)");
-            return new ParsedCommand(token, args);
+            return parseCommandWithoutEntities(message, text);
         }
 
-        Optional<MessageEntity> commandEntity = Arrays.stream(entities)
-                .filter(e -> e.type() == MessageEntity.Type.bot_command && e.offset() == 0)
-                .findFirst();
+        Optional<MessageEntity> commandEntity = findCommandEntityAtStart(entities);
 
         if (commandEntity.isEmpty()) {
-            // Message starts with '/', but telegram didnt mark a bot command at offset 0
-            log.atDebug()
-                    .addKeyValue("chatId", message.chat().id())
-                    .addKeyValue("textStartsWithSlash", text.startsWith("/"))
-                    .addKeyValue("entitiesCount", entities.length)
-                    .log("Command entity not found; fallback to unknown");
-            return new ParsedCommand(unknownCommand.name(), "");
+            return parseUnknownCommand(message, text, entities);
         }
 
-        MessageEntity entity = commandEntity.orElseThrow();
+        return parseCommandWithEntity(message, text, commandEntity.orElseThrow());
+    }
+
+    private ParsedCommand parseCommandWithoutEntities(Message message, String text) {
+        String rawToken = firstToken(text);
+        String token = stripBotName(rawToken);
+
+        // Args should be sliced by the original token length
+        String args = text.length() > rawToken.length()
+                ? text.substring(rawToken.length()).trim()
+                : "";
+
+        log.atDebug()
+                .addKeyValue("command", token)
+                .addKeyValue("hasArgs", !args.isBlank())
+                .addKeyValue("chatId", message.chat().id())
+                .log("Parsed command (no entities)");
+        return new ParsedCommand(token, args);
+    }
+
+    private Optional<MessageEntity> findCommandEntityAtStart(MessageEntity[] entities) {
+        return Arrays.stream(entities)
+                .filter(e -> e.type() == MessageEntity.Type.bot_command && e.offset() == 0)
+                .findFirst();
+    }
+
+    private ParsedCommand parseUnknownCommand(Message message, String text, MessageEntity[] entities) {
+        // Message starts with '/', but telegram didnt mark a bot command at offset 0
+        log.atDebug()
+                .addKeyValue("chatId", message.chat().id())
+                .addKeyValue("textStartsWithSlash", text.startsWith("/"))
+                .addKeyValue("entitiesCount", entities.length)
+                .log("Command entity not found; fallback to unknown");
+        return new ParsedCommand(unknownCommand.name(), "");
+    }
+
+    private ParsedCommand parseCommandWithEntity(Message message, String text, MessageEntity entity) {
         int end = Math.min(text.length(), entity.offset() + entity.length());
         String token = stripBotName(text.substring(0, end));
         String args = text.length() > end ? text.substring(end).trim() : "";

@@ -14,18 +14,12 @@ public class TelegramUpdateDispatcher {
     private final List<UpdateHandler> updateHandlers;
 
     public void dispatch(Update update) {
-        UpdateHandler matchedHandler = null;
         for (UpdateHandler handler : updateHandlers) {
             if (handler.supports(update)) {
-                matchedHandler = handler;
-                break;
+                handler.handle(update);
+                return;
             }
         }
-
-        if (matchedHandler != null) {
-            matchedHandler.handle(update);
-        } else {
-            log.atDebug().log("No update handler matched; update ignored");
-        }
+        log.atDebug().log("No update handler matched; update ignored");
     }
 }
