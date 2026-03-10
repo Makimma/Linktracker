@@ -13,6 +13,10 @@ logging:
     backend.academy.linktracker.bot: DEBUG
 
 app:
+  scrapper:
+    url: http://localhost:8081
+    connect-timeout: 5s
+    read-timeout: 10s
   telegram:
     url: https://api.telegram.org/bot
     token: ${APP_TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
