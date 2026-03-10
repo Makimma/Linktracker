@@ -1,0 +1,66 @@
+package backend.academy.linktracker.scrapper.configurations;
+
+import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowApi;
+import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.util.List;
+import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.http.client.support.HttpRequestWrapper;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientAdapter;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
+import org.springframework.web.util.UriComponentsBuilder;
+
+@Configuration
+public class StackoverflowConfiguration {
+
+    @Bean("stackOverflowRestClient")
+    public RestClient stackoverflowRestClient(StackoverflowProperties properties) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(properties.getConnectTimeout())
+                .build();
+
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(properties.getReadTimeout());
+
+        return RestClient.builder()
+                .baseUrl(properties.getUrl())
+                .requestInterceptor((request, body, execution) -> {
+                    var uriBuilder = UriComponentsBuilder.fromUri(request.getURI());
+                    uriBuilder.queryParam("site", properties.getSite());
+
+                    if (properties.getKey() != null && !properties.getKey().isBlank()) {
+                        uriBuilder.queryParam("key", properties.getKey());
+                    }
+                    if (properties.getAccessToken() != null && !properties.getAccessToken().isBlank()) {
+                        uriBuilder.queryParam("access_token", properties.getAccessToken());
+                    }
+
+                    request.getHeaders().setAccept(List.of(MediaType.APPLICATION_JSON));
+
+                    var newRequest = new HttpRequestWrapper(request) {
+                        @Override
+                        public @NonNull URI getURI() {
+                            return uriBuilder.build(true).toUri();
+                        }
+                    };
+
+                    return execution.execute(newRequest, body);
+                })
+                .requestFactory(requestFactory)
+                .build();
+    }
+
+    @Bean
+    public StackoverflowApi stackoverflowApi(@Qualifier("stackOverflowRestClient") RestClient stackOverflowRestClient) {
+        HttpServiceProxyFactory proxyFactory =
+                HttpServiceProxyFactory.builderFor(RestClientAdapter.create(stackOverflowRestClient)).build();
+        return proxyFactory.createClient(StackoverflowApi.class);
+    }
+}
