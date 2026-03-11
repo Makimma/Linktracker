@@ -20,8 +20,10 @@ class StackoverlfowLinkUpdateHandlerTest {
 
     @Test
     void supports_whenUrlIsStackoverflowQuestion_thenReturnsTrue() {
-        assertThat(handler.supports("https://stackoverflow.com/questions/123/title")).isTrue();
-        assertThat(handler.supports("https://www.stackoverflow.com/questions/123/")).isTrue();
+        assertThat(handler.supports("https://stackoverflow.com/questions/123/title"))
+                .isTrue();
+        assertThat(handler.supports("https://www.stackoverflow.com/questions/123/"))
+                .isTrue();
     }
 
     @Test
@@ -35,7 +37,7 @@ class StackoverlfowLinkUpdateHandlerTest {
     @Test
     void checkUpdate_whenQuestionExists_thenReturnsLastActivityInstant() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
-            .thenReturn(List.of(new QuestionItem(123L, 1_700_000_000L)));
+                .thenReturn(List.of(new QuestionItem(123L, 1_700_000_000L)));
 
         Optional<Instant> result = handler.checkUpdate("https://stackoverflow.com/questions/123/title");
 

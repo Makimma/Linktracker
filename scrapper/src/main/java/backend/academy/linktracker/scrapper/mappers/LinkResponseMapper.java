@@ -16,7 +16,8 @@ public class LinkResponseMapper {
     private final LinkService linkService;
 
     public ListLinksResponse toListLinksResponse(List<Subscription> subscriptions) {
-        List<LinkResponse> links = subscriptions.stream().map(this::toLinkResponse).toList();
+        List<LinkResponse> links =
+                subscriptions.stream().map(this::toLinkResponse).toList();
         return new ListLinksResponse(links, links.size());
     }
 

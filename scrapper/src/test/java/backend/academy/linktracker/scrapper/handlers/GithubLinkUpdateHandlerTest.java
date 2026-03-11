@@ -35,13 +35,8 @@ class GithubLinkUpdateHandlerTest {
     void checkUpdate_whenRepositoryExists_thenReturnsPushedAtFirst() {
         Instant updatedAt = Instant.parse("2026-03-10T10:00:00Z");
         Instant pushedAt = Instant.parse("2026-03-10T11:00:00Z");
-        GithubRepositoryResponse response = new GithubRepositoryResponse(
-            1L,
-            "user/repo",
-            "https://github.com/user/repo",
-            updatedAt,
-            pushedAt
-        );
+        GithubRepositoryResponse response =
+                new GithubRepositoryResponse(1L, "user/repo", "https://github.com/user/repo", updatedAt, pushedAt);
         when(githubClient.getRepository("user", "repo")).thenReturn(Optional.of(response));
 
         Optional<Instant> result = handler.checkUpdate("https://github.com/user/repo");
@@ -53,13 +48,8 @@ class GithubLinkUpdateHandlerTest {
     @Test
     void checkUpdate_whenPushedAtMissing_thenFallsBackToUpdatedAt() {
         Instant updatedAt = Instant.parse("2026-03-10T10:00:00Z");
-        GithubRepositoryResponse response = new GithubRepositoryResponse(
-            1L,
-            "user/repo",
-            "https://github.com/user/repo",
-            updatedAt,
-            null
-        );
+        GithubRepositoryResponse response =
+                new GithubRepositoryResponse(1L, "user/repo", "https://github.com/user/repo", updatedAt, null);
         when(githubClient.getRepository("user", "repo")).thenReturn(Optional.of(response));
 
         Optional<Instant> result = handler.checkUpdate("https://github.com/user/repo");

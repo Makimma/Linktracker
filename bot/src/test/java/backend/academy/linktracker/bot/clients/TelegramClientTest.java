@@ -97,7 +97,3 @@ class TelegramClientTest {
                 .hasMessageContaining("Bad Request");
     }
 }
-
-
-
-

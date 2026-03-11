@@ -35,4 +35,3 @@ class TelegramCommandRegistrarTest {
         assertThat(commandsCaptor.getValue()).extracting(BotCommand::command).containsExactly("/help", "/start");
     }
 }
-

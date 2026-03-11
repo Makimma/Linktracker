@@ -4,7 +4,6 @@ import backend.academy.linktracker.scrapper.clients.github.GithubClient;
 import backend.academy.linktracker.scrapper.responses.GithubRepositoryResponse;
 import java.net.URI;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,56 +25,24 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
     public Optional<Instant> checkUpdate(String url) {
         Optional<RepoCoordinates> coordinates = parseCoordinates(url);
         if (coordinates.isEmpty()) {
-            log.atDebug()
-                .addKeyValue("url", url)
-                .log("Skip GitHub update check: unsupported url");
+            log.atDebug().addKeyValue("url", url).log("Skip GitHub update check: unsupported url");
             return Optional.empty();
         }
 
-        RepoCoordinates value = coordinates.get();
-        return githubClient.getRepository(value.owner(), value.repo())
-            .flatMap(this::resolveUpdatedAt);
+        RepoCoordinates value = coordinates.orElseThrow();
+        return githubClient.getRepository(value.owner(), value.repo()).flatMap(this::resolveUpdatedAt);
     }
 
     private Optional<RepoCoordinates> parseCoordinates(String rawUrl) {
-        if (rawUrl == null || rawUrl.isBlank()) {
+        Optional<URI> uri = LinkUriParser.parseHttpsUri(rawUrl);
+        if (uri.isEmpty() || !LinkUriParser.hasHost(uri.orElseThrow(), "github.com", "www.github.com")) {
             return Optional.empty();
         }
 
-        final URI uri;
-        try {
-            uri = URI.create(rawUrl.trim());
-        } catch (IllegalArgumentException ex) {
+        String[] parts = LinkUriParser.normalizedPathParts(uri.orElseThrow()).orElse(null);
+        if (parts == null) {
             return Optional.empty();
         }
-
-        if (!"https".equalsIgnoreCase(uri.getScheme())) {
-            return Optional.empty();
-        }
-
-        String host = uri.getHost();
-        if (host == null) {
-            return Optional.empty();
-        }
-        String normalizedHost = host.toLowerCase(Locale.ROOT);
-        if (!"github.com".equals(normalizedHost) && !"www.github.com".equals(normalizedHost)) {
-            return Optional.empty();
-        }
-
-        String path = uri.getPath();
-        if (path == null || path.isBlank()) {
-            return Optional.empty();
-        }
-
-        String normalizedPath = path;
-        if (normalizedPath.startsWith("/")) {
-            normalizedPath = normalizedPath.substring(1);
-        }
-        if (normalizedPath.endsWith("/")) {
-            normalizedPath = normalizedPath.substring(0, normalizedPath.length() - 1);
-        }
-
-        String[] parts = normalizedPath.split("/");
         if (parts.length != 2) {
             return Optional.empty();
         }

@@ -110,9 +110,9 @@ class ScrapperApiIntegrationTest {
         registerChat(chatId);
 
         getLinks(chatId)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.size").value(0))
-            .andExpect(jsonPath("$.links", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(0))
+                .andExpect(jsonPath("$.links", hasSize(0)));
 
         addLink(chatId, link).andExpect(status().isOk());
     }
@@ -135,8 +135,7 @@ class ScrapperApiIntegrationTest {
               "link": "%s",
               "tags": ["work"]
             }
-            """
-                .formatted(link);
+            """.formatted(link);
 
         return mockMvc.perform(post("/links")
                 .header(CHAT_HEADER, chatId)
@@ -149,8 +148,7 @@ class ScrapperApiIntegrationTest {
             {
               "link": "%s"
             }
-            """
-                .formatted(link);
+            """.formatted(link);
 
         return mockMvc.perform(delete("/links")
                 .header(CHAT_HEADER, chatId)
@@ -158,10 +156,3 @@ class ScrapperApiIntegrationTest {
                 .content(body));
     }
 }
-
-
-
-
-
-
-

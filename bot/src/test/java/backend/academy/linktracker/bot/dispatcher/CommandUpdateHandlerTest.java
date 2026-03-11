@@ -67,6 +67,3 @@ class CommandUpdateHandlerTest {
         return update;
     }
 }
-
-
-

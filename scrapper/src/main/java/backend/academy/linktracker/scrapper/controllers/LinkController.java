@@ -34,15 +34,15 @@ public class LinkController {
     }
 
     @PostMapping
-    public ResponseEntity<LinkResponse> create(@RequestHeader("Tg-Chat-Id") Long chatId,
-                                               @Valid @RequestBody AddLinkRequest request) {
+    public ResponseEntity<LinkResponse> create(
+            @RequestHeader("Tg-Chat-Id") Long chatId, @Valid @RequestBody AddLinkRequest request) {
         var subscription = subscriptionService.subscribe(chatId, request.link(), request.tags());
         return ResponseEntity.ok(linkResponseMapper.toLinkResponse(subscription));
     }
 
     @DeleteMapping
-    public ResponseEntity<LinkResponse> delete(@RequestHeader("Tg-Chat-Id") Long chatId,
-                                               @Valid @RequestBody RemoveLinkRequest request) {
+    public ResponseEntity<LinkResponse> delete(
+            @RequestHeader("Tg-Chat-Id") Long chatId, @Valid @RequestBody RemoveLinkRequest request) {
         var link = linkService.getLink(request.link());
         var subscription = subscriptionService.unsubscribe(chatId, request.link());
         return ResponseEntity.ok(linkResponseMapper.toLinkResponse(subscription, link));

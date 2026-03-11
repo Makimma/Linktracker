@@ -6,10 +6,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
-import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
-import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.bot.exceptions.RequestException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -32,7 +32,9 @@ class StartCommandTest {
 
     @Test
     void handle_whenChatAlreadyExists_thenSendsAlreadyRegisteredMessage() {
-        doThrow(new AlreadyExistsException("Chat already exists")).when(scrapperClient).createChat(anyLong());
+        doThrow(new AlreadyExistsException("Chat already exists"))
+                .when(scrapperClient)
+                .createChat(anyLong());
 
         command.handle(commandContext());
 
@@ -42,7 +44,9 @@ class StartCommandTest {
 
     @Test
     void handle_whenScrapperReturnsError_thenSendsFailureMessage() {
-        doThrow(new RequestException("Failed to create chat in scrapper")).when(scrapperClient).createChat(anyLong());
+        doThrow(new RequestException("Failed to create chat in scrapper"))
+                .when(scrapperClient)
+                .createChat(anyLong());
 
         command.handle(commandContext());
 

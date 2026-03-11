@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.controllers;
 
-import backend.academy.linktracker.bot.requests.LinkUpdate;
 import backend.academy.linktracker.bot.clients.TelegramClient;
+import backend.academy.linktracker.bot.requests.LinkUpdate;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;

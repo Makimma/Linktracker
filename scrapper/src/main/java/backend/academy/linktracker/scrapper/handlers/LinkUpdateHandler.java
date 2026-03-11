@@ -5,5 +5,6 @@ import java.util.Optional;
 
 public interface LinkUpdateHandler {
     boolean supports(String url);
+
     Optional<Instant> checkUpdate(String url);
 }

@@ -24,12 +24,11 @@ class GithubClientTest {
     @Test
     void getRepository_whenRepositoryExists_thenReturnsResponse() {
         GithubRepositoryResponse response = new GithubRepositoryResponse(
-            1L,
-            "user/repo",
-            "https://github.com/user/repo",
-            Instant.parse("2026-03-10T10:00:00Z"),
-            Instant.parse("2026-03-10T11:00:00Z")
-        );
+                1L,
+                "user/repo",
+                "https://github.com/user/repo",
+                Instant.parse("2026-03-10T10:00:00Z"),
+                Instant.parse("2026-03-10T11:00:00Z"));
         when(githubApi.getRepository("user", "repo")).thenReturn(response);
 
         Optional<GithubRepositoryResponse> result = client.getRepository("user", "repo");
@@ -67,8 +66,13 @@ class GithubClientTest {
 
     @Test
     void getRepository_whenServerError_thenReturnsEmpty() {
-        when(githubApi.getRepository("user", "repo")).thenThrow(HttpServerErrorException.create(
-            HttpStatus.INTERNAL_SERVER_ERROR, "server", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8));
+        when(githubApi.getRepository("user", "repo"))
+                .thenThrow(HttpServerErrorException.create(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "server",
+                        HttpHeaders.EMPTY,
+                        new byte[0],
+                        StandardCharsets.UTF_8));
 
         assertThat(client.getRepository("user", "repo")).isEmpty();
     }
@@ -81,6 +85,7 @@ class GithubClientTest {
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {
-        return HttpClientErrorException.create(status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        return HttpClientErrorException.create(
+                status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
     }
 }

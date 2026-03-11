@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.repository;
 
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
-import org.springframework.stereotype.Component;
 import java.util.HashSet;
 import java.util.Set;
+import org.springframework.stereotype.Component;
 
 @Component
 public class InMemoryTelegramChatRepository implements TelegramChatRepository {

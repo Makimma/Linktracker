@@ -32,14 +32,14 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
             responseObserver.onCompleted();
         } catch (AlreadyExistsException ex) {
             responseObserver.onError(Status.ALREADY_EXISTS
-                .withDescription(ex.getMessage())
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription(ex.getMessage())
+                    .withCause(ex)
+                    .asRuntimeException());
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
-                .withDescription("Failed to register chat")
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription("Failed to register chat")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 
@@ -51,14 +51,14 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
             responseObserver.onCompleted();
         } catch (NotFoundException ex) {
             responseObserver.onError(Status.NOT_FOUND
-                .withDescription(ex.getMessage())
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription(ex.getMessage())
+                    .withCause(ex)
+                    .asRuntimeException());
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
-                .withDescription("Failed to delete chat")
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription("Failed to delete chat")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 
@@ -71,39 +71,40 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
             responseObserver.onCompleted();
         } catch (NotFoundException ex) {
             responseObserver.onError(Status.NOT_FOUND
-                .withDescription(ex.getMessage())
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription(ex.getMessage())
+                    .withCause(ex)
+                    .asRuntimeException());
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
-                .withDescription("Failed to get links")
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription("Failed to get links")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 
     @Override
     public void addLink(AddLinkRequest request, StreamObserver<LinkResponse> responseObserver) {
         try {
-            var subscription = subscriptionService.subscribe(request.getChatId(), request.getLink(), request.getTagsList());
+            var subscription =
+                    subscriptionService.subscribe(request.getChatId(), request.getLink(), request.getTagsList());
             var response = toGrpcLinkResponse(linkResponseMapper.toLinkResponse(subscription));
             responseObserver.onNext(response);
             responseObserver.onCompleted();
         } catch (AlreadyExistsException ex) {
             responseObserver.onError(Status.ALREADY_EXISTS
-                .withDescription(ex.getMessage())
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription(ex.getMessage())
+                    .withCause(ex)
+                    .asRuntimeException());
         } catch (NotFoundException ex) {
             responseObserver.onError(Status.NOT_FOUND
-                .withDescription(ex.getMessage())
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription(ex.getMessage())
+                    .withCause(ex)
+                    .asRuntimeException());
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
-                .withDescription("Failed to add link")
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription("Failed to add link")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 
@@ -116,29 +117,31 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
             responseObserver.onCompleted();
         } catch (NotFoundException ex) {
             responseObserver.onError(Status.NOT_FOUND
-                .withDescription(ex.getMessage())
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription(ex.getMessage())
+                    .withCause(ex)
+                    .asRuntimeException());
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
-                .withDescription("Failed to remove link")
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription("Failed to remove link")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 
-    private ListLinksResponse toGrpcListLinksResponse(backend.academy.linktracker.scrapper.responses.ListLinksResponse response) {
+    private ListLinksResponse toGrpcListLinksResponse(
+            backend.academy.linktracker.scrapper.responses.ListLinksResponse response) {
         return ListLinksResponse.newBuilder()
-            .addAllLinks(response.links().stream().map(this::toGrpcLinkResponse).toList())
-            .setSize(response.size())
-            .build();
+                .addAllLinks(
+                        response.links().stream().map(this::toGrpcLinkResponse).toList())
+                .setSize(response.size())
+                .build();
     }
 
     private LinkResponse toGrpcLinkResponse(backend.academy.linktracker.scrapper.responses.LinkResponse response) {
         return LinkResponse.newBuilder()
-            .setId(response.id())
-            .setUrl(response.url())
-            .addAllTags(response.tags())
-            .build();
+                .setId(response.id())
+                .setUrl(response.url())
+                .addAllTags(response.tags())
+                .build();
     }
 }

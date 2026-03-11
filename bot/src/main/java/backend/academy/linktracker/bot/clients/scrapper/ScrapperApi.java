@@ -26,10 +26,8 @@ public interface ScrapperApi {
     ListLinksResponse getLinks(@RequestHeader("Tg-Chat-Id") Long chatId);
 
     @PostExchange("/links")
-    LinkResponse createLink(@RequestHeader("Tg-Chat-Id") Long chatId,
-                            @Valid @RequestBody AddLinkRequest request);
+    LinkResponse createLink(@RequestHeader("Tg-Chat-Id") Long chatId, @Valid @RequestBody AddLinkRequest request);
 
     @DeleteExchange("/links")
-    LinkResponse deleteLink(@RequestHeader("Tg-Chat-Id") Long chatId,
-                            @Valid @RequestBody RemoveLinkRequest request);
+    LinkResponse deleteLink(@RequestHeader("Tg-Chat-Id") Long chatId, @Valid @RequestBody RemoveLinkRequest request);
 }
