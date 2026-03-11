@@ -15,7 +15,7 @@
 1. Собрать jar-файлы сервисов:
 
 ```powershell
-.\mvnw.cmd -pl bot,scrapper -am package -DskipTests=true -Djacoco.skip=true
+.\mvnw.cmd -pl bot,scrapper -am package -DskipTests --define=jacoco.skip=true
 ```
 
 2. Собрать Docker-образы:
@@ -28,7 +28,7 @@ docker build -t link-tracker-scrapper:latest scrapper
 3. Запустить e2e-тесты:
 
 ```powershell
-.\mvnw.cmd -pl e2e-tests test
+.\mvnw.cmd -pl e2e-tests -am test
 ```
 
 В тестах контейнеры поднимаются из фиксированных имен образов, см. `BaseE2ETest`.
