@@ -51,6 +51,18 @@ test:
   before_script:
     - apk add --no-cache docker-cli
     - |
+      for i in 1 2 3 4 5; do
+        if docker info >/dev/null 2>&1; then
+          break
+        fi
+        if [ "$i" -eq 5 ]; then
+          echo "Docker daemon is unavailable"
+          exit 1
+        fi
+        echo "Waiting for Docker daemon (attempt $i)..."
+        sleep $((i * 3))
+      done
+    - |
       for i in 1 2 3; do
         if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
           break
@@ -63,4 +75,7 @@ test:
         sleep $((i * 5))
       done
   script:
+    - ./mvnw -B -ntp -pl bot,scrapper -am package -DskipTests=true -Djacoco.skip=true
+    - docker build -t link-tracker-bot:latest bot
+    - docker build -t link-tracker-scrapper:latest scrapper
     - ./mvnw -B -ntp verify
