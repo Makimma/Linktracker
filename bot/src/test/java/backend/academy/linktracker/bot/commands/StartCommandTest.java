@@ -8,8 +8,8 @@ import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
-import backend.academy.linktracker.bot.updates.TelegramClient;
-import backend.academy.linktracker.bot.updates.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.TelegramClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;

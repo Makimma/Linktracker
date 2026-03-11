@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.updates.scrapper;
+package backend.academy.linktracker.bot.clients.scrapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

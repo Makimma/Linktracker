@@ -4,8 +4,8 @@ import backend.academy.linktracker.bot.exceptions.BadRequestException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
-import backend.academy.linktracker.bot.updates.TelegramClient;
-import backend.academy.linktracker.bot.updates.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.TelegramClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 

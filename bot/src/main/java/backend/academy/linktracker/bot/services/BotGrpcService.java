@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.services;
 
-import backend.academy.linktracker.bot.updates.TelegramClient;
+import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.grpc.common.Empty;

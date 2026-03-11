@@ -25,7 +25,7 @@ class ScrapperApiIntegrationTest {
     private static final String CHAT_HEADER = "Tg-Chat-Id";
 
     @Test
-    void addAndGetLink() throws Exception {
+    void linksEndpoint_whenChatRegisteredAndLinkAdded_thenReturnsTrackedLink() throws Exception {
         long chatId = 101L;
         String link = "https://github.com/user/repo-101";
 
@@ -40,7 +40,7 @@ class ScrapperApiIntegrationTest {
     }
 
     @Test
-    void addAndDeleteLink() throws Exception {
+    void linksEndpoint_whenLinkAddedAndDeleted_thenReturnsEmptyList() throws Exception {
         long chatId = 102L;
         String link = "https://github.com/user/repo-102";
 
@@ -55,7 +55,7 @@ class ScrapperApiIntegrationTest {
     }
 
     @Test
-    void deleteLinkFromNonexistentChatDoesNotAffectExistingChatData() throws Exception {
+    void linksEndpoint_whenDeletingFromUnknownChat_thenReturnsErrorAndKeepsLink() throws Exception {
         long existingChatId = 103L;
         long missingChatId = 999L;
         String link = "https://github.com/user/repo-103";
@@ -73,7 +73,7 @@ class ScrapperApiIntegrationTest {
     }
 
     @Test
-    void addLinkToNonexistentChat() throws Exception {
+    void linksEndpoint_whenAddingToUnknownChat_thenReturnsError() throws Exception {
         long existingChatId = 104L;
         long missingChatId = 204L;
         String link = "https://github.com/user/repo-104";
@@ -84,7 +84,7 @@ class ScrapperApiIntegrationTest {
     }
 
     @Test
-    void removedChatCannotManageLinks() throws Exception {
+    void telegramChatEndpoint_whenChatDeleted_thenAddingLinkReturnsError() throws Exception {
         long chatId = 105L;
         String link = "https://github.com/user/repo-105";
 
@@ -95,12 +95,12 @@ class ScrapperApiIntegrationTest {
     }
 
     @Test
-    void deleteNonexistentChatReturnsNotFound() throws Exception {
+    void telegramChatEndpoint_whenDeletingUnknownChat_thenReturnsNotFound() throws Exception {
         deleteChat(106L).andExpect(status().isNotFound());
     }
 
     @Test
-    void deletingChatRemovesItsSubscriptions() throws Exception {
+    void telegramChatEndpoint_whenChatDeleted_thenRemovesSubscriptions() throws Exception {
         long chatId = 107L;
         String link = "https://github.com/user/repo-107";
 
@@ -158,3 +158,10 @@ class ScrapperApiIntegrationTest {
                 .content(body));
     }
 }
+
+
+
+
+
+
+
