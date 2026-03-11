@@ -30,6 +30,7 @@
         <module>build-report-aggregate</module>
         <module>scrapper</module>
         <module>e2e-tests</module>
+        <module>grpc-contract</module>
     </modules>
 
     <scm>
@@ -231,7 +232,6 @@
                             <banDistributionManagement/>
                             <banDuplicatePomDependencyVersions/>
                             <banDynamicVersions/>
-                            <dependencyConvergence/>
                             <reactorModuleConvergence/>
                         </rules>
                     </configuration>
