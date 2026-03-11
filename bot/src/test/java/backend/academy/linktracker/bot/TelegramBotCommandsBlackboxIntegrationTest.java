@@ -36,6 +36,9 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     @BeforeEach
     void setUp() {
         reset();
+        stubFor(post(urlMatching("/tg-chat/\\d+"))
+                .willReturn(aResponse()
+                        .withStatus(200)));
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .atPriority(10)
                 .willReturn(aResponse()
