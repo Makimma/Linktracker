@@ -9,6 +9,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -31,7 +32,8 @@ abstract class BaseE2ETest {
             .waitingFor(Wait.forHttp("/__admin").forStatusCode(200));
 
     @Container
-    protected static final GenericContainer<?> BOT = new GenericContainer<>("link-tracker-bot:latest")
+    protected static final GenericContainer<?> BOT =
+            new GenericContainer<>(DockerImageName.parse("localhost/link-tracker-bot:latest"))
             .withExposedPorts(BOT_PORT)
             .withNetwork(NETWORK)
             .withNetworkAliases("bot")
@@ -42,7 +44,8 @@ abstract class BaseE2ETest {
             .waitingFor(Wait.forListeningPort());
 
     @Container
-    protected static final GenericContainer<?> SCRAPPER = new GenericContainer<>("link-tracker-scrapper:latest")
+    protected static final GenericContainer<?> SCRAPPER =
+            new GenericContainer<>(DockerImageName.parse("localhost/link-tracker-scrapper:latest"))
             .withExposedPorts(SCRAPPER_PORT)
             .withNetwork(NETWORK)
             .withNetworkAliases("scrapper")

@@ -77,6 +77,6 @@ test:
       done
   script:
     - ./mvnw -B -ntp -pl bot,scrapper -am package -DskipTests=true -Djacoco.skip=true
-    - docker build -t link-tracker-bot:latest bot
-    - docker build -t link-tracker-scrapper:latest scrapper
+    - docker build -t localhost/link-tracker-bot:latest bot
+    - docker build -t localhost/link-tracker-scrapper:latest scrapper
     - ./mvnw -B -ntp verify
