@@ -46,7 +46,7 @@ class LinkUpdateProcessorTest {
         verify(botClient)
                 .sendUpdate(argThat(update -> update.id().equals(LINK_ID)
                         && update.url().equals(GITHUB_URL)
-                        && update.telegramChatIds().equals(List.of(CHAT_ID))));
+                        && update.tgChatIds().equals(List.of(CHAT_ID))));
         verify(linkService).save(link);
     }
 

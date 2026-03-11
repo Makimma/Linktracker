@@ -15,7 +15,7 @@ class BotE2ETest extends BaseE2ETest {
                   "id": 1,
                   "url": "https://github.com/user/repo",
                   "description": "updated",
-                  "telegramChatIds": [1]
+                  "tgChatIds": [1]
                 }
                 """);
 
@@ -27,7 +27,7 @@ class BotE2ETest extends BaseE2ETest {
         HttpResponse<String> response = postJson(botBaseUrl() + "/updates", """
                 {
                   "url": "https://github.com/user/repo",
-                  "telegramChatIds": [1]
+                  "tgChatIds": [1]
                 }
                 """);
 
