@@ -23,20 +23,16 @@ public class SubscriptionService {
     private final TelegramChatRepository telegramChatRepository;
     private final SubscriptionRepository subscriptionRepository;
 
-    public Subscription subscribe(Long chatId,
-                                  String url,
-                                  List<String> tags) {
+    public Subscription subscribe(Long chatId, String url, List<String> tags) {
         chatExistsChecker(chatId);
 
         // if link doesn't exist, create new one, otherwise get it from db
-        Link link = linkService.findByUrl(url)
-            .orElseGet(() -> linkService.save(new Link(url, clock.instant())));
+        Link link = linkService.findByUrl(url).orElseGet(() -> linkService.save(new Link(url, clock.instant())));
 
         // if already subscribed, throw exception
-        subscriptionRepository.findByChatIdAndLinkId(chatId, link.getId())
-            .ifPresent(subscription -> {
-                throw new AlreadyExistsException("Already subscribed to this link");
-            });
+        subscriptionRepository.findByChatIdAndLinkId(chatId, link.getId()).ifPresent(subscription -> {
+            throw new AlreadyExistsException("Already subscribed to this link");
+        });
 
         Subscription subscription = new Subscription();
         subscription.setKey(new SubscriptionKey(chatId, link.getId()));
@@ -50,8 +46,9 @@ public class SubscriptionService {
 
         Link link = linkService.getLink(url);
 
-        Subscription subscription = subscriptionRepository.findByChatIdAndLinkId(chatId, link.getId())
-            .orElseThrow(() -> new NotFoundException("Subscription not found"));
+        Subscription subscription = subscriptionRepository
+                .findByChatIdAndLinkId(chatId, link.getId())
+                .orElseThrow(() -> new NotFoundException("Subscription not found"));
         subscriptionRepository.delete(subscription.getKey());
 
         if (!subscriptionRepository.existsByLinkId(link.getId())) {
@@ -78,8 +75,8 @@ public class SubscriptionService {
     public void removeAllByChatId(Long chatId) {
         List<Subscription> removedSubscriptions = subscriptionRepository.deleteByChatId(chatId);
         Set<Long> affectedLinkIds = removedSubscriptions.stream()
-            .map(subscription -> subscription.getKey().linkId())
-            .collect(Collectors.toSet());
+                .map(subscription -> subscription.getKey().linkId())
+                .collect(Collectors.toSet());
 
         for (Long linkId : affectedLinkIds) {
             if (!subscriptionRepository.existsByLinkId(linkId)) {

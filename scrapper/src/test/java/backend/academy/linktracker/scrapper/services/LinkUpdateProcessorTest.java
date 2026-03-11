@@ -31,7 +31,7 @@ class LinkUpdateProcessorTest {
     private final LinkUpdateHandler secondHandler = Mockito.mock(LinkUpdateHandler.class);
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
     private final LinkUpdateProcessor processor =
-        new LinkUpdateProcessor(botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService);
+            new LinkUpdateProcessor(botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService);
 
     @Test
     void process_whenMatchingHandlerFindsUpdateAndNotificationSent_thenUpdatesLinkAndSavesIt() {
@@ -43,10 +43,10 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient).sendUpdate(argThat(update ->
-            update.id().equals(LINK_ID)
-                && update.url().equals(GITHUB_URL)
-                && update.telegramChatIds().equals(List.of(CHAT_ID))));
+        verify(botClient)
+                .sendUpdate(argThat(update -> update.id().equals(LINK_ID)
+                        && update.url().equals(GITHUB_URL)
+                        && update.telegramChatIds().equals(List.of(CHAT_ID))));
         verify(linkService).save(link);
     }
 
@@ -105,7 +105,8 @@ class LinkUpdateProcessorTest {
     private void matchingHandlerFindsUpdate(Link link) {
         when(linkService.getAll()).thenReturn(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(LinkUpdateProcessorTest.NEW_UPDATED_AT));
+        when(firstHandler.checkUpdate(GITHUB_URL))
+                .thenReturn(java.util.Optional.of(LinkUpdateProcessorTest.NEW_UPDATED_AT));
     }
 
     private static Link trackedGithubLink() {

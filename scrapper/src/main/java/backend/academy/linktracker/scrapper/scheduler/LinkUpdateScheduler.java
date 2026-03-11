@@ -18,12 +18,11 @@ public class LinkUpdateScheduler {
         try {
             linkUpdateProcessor.process();
         } catch (Exception ex) {
-                log.atError()
-                .addKeyValue("task", "link-update-check")
-                .addKeyValue("errorMessage", ex.getMessage())
-                .setCause(ex)
-                .log("Scheduled link update check failed");
+            log.atError()
+                    .addKeyValue("task", "link-update-check")
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("Scheduled link update check failed");
         }
     }
-
 }

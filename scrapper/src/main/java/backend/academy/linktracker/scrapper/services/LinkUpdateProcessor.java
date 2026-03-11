@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 public class LinkUpdateProcessor {
 
     private final BotClient botClient;
+    //    private final BotGrpcClient botClient;
     private final LinkService linkService;
     private final List<LinkUpdateHandler> updateHandlers;
     private final SubscriptionService subscriptionService;
@@ -24,29 +25,35 @@ public class LinkUpdateProcessor {
         List<Link> links = linkService.getAll();
 
         for (var link : links) {
-            for (var handler : updateHandlers) {
-                if (!handler.supports(link.getUrl())) {
-                    continue;
+            var handler = updateHandlers.stream()
+                    .filter(candidate -> candidate.supports(link.getUrl()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (handler == null) {
+                continue;
+            }
+
+            Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
+            Instant currentUpdatedAt = link.getLastUpdatedAt();
+            boolean hasUpdate =
+                    newUpdatedAt != null && (currentUpdatedAt == null || newUpdatedAt.isAfter(currentUpdatedAt));
+
+            if (hasUpdate) {
+                var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
+                var chatIds = subscriptions.stream()
+                        .map(Subscription::getKey)
+                        .map(SubscriptionKey::chatId)
+                        .toList();
+
+                boolean notificationSent = chatIds.isEmpty()
+                        || botClient.sendUpdate(
+                                new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds));
+
+                if (notificationSent) {
+                    link.setLastUpdatedAt(newUpdatedAt);
+                    linkService.save(link);
                 }
-
-                Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
-                Instant currentUpdatedAt = link.getLastUpdatedAt();
-                boolean hasUpdate = newUpdatedAt != null && (currentUpdatedAt == null || newUpdatedAt.isAfter(currentUpdatedAt));
-
-                if (hasUpdate) {
-                    var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
-                    var chatIds = subscriptions.stream().map(Subscription::getKey).map(SubscriptionKey::chatId).toList();
-
-                    boolean notificationSent = chatIds.isEmpty()
-                        || botClient.sendUpdate(new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds));
-
-                    if (notificationSent) {
-                        link.setLastUpdatedAt(newUpdatedAt);
-                        linkService.save(link);
-                    }
-                }
-
-                break;
             }
         }
     }

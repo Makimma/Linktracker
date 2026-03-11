@@ -2,7 +2,6 @@ package backend.academy.linktracker.bot.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -83,7 +82,7 @@ class TrackSessionServiceTest {
     void saveLink_createsSessionWhenMissing() {
         when(trackSessionRepository.findByChatId(CHAT_ID)).thenReturn(Optional.empty());
         when(trackSessionRepository.save(any(TrackSession.class)))
-            .thenAnswer(invocation -> invocation.getArgument(0, TrackSession.class));
+                .thenAnswer(invocation -> invocation.getArgument(0, TrackSession.class));
 
         TrackSession result = service.saveLink(CHAT_ID, "https://github.com/user/repo");
 

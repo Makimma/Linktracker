@@ -30,14 +30,13 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Subscription> findByLinkId(Long linkId) {
         return storage.values().stream()
-            .filter(subscription -> subscription.getKey().linkId().equals(linkId))
-            .toList();
+                .filter(subscription -> subscription.getKey().linkId().equals(linkId))
+                .toList();
     }
 
     @Override
     public Optional<Subscription> findByChatIdAndLinkId(Long chatId, Long linkId) {
-        return Optional.ofNullable(
-            storage.get(new SubscriptionKey(chatId, linkId)));
+        return Optional.ofNullable(storage.get(new SubscriptionKey(chatId, linkId)));
     }
 
     @Override
@@ -54,12 +53,11 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Subscription> deleteByChatId(Long chatId) {
         List<SubscriptionKey> keysToDelete = storage.keySet().stream()
-            .filter(key -> key.chatId().equals(chatId))
-            .toList();
+                .filter(key -> key.chatId().equals(chatId))
+                .toList();
 
-        List<Subscription> deletedSubscriptions = keysToDelete.stream()
-            .map(storage::remove)
-            .toList();
+        List<Subscription> deletedSubscriptions =
+                keysToDelete.stream().map(storage::remove).toList();
 
         return deletedSubscriptions;
     }
@@ -72,7 +70,7 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
     @Override
     public List<Subscription> findByChatIdAndTags(Long chatId, List<String> tags) {
         return findByChatId(chatId).stream()
-            .filter((subscription) -> new HashSet<>(subscription.getTags()).containsAll(tags))
-            .toList();
+                .filter((subscription) -> new HashSet<>(subscription.getTags()).containsAll(tags))
+                .toList();
     }
 }

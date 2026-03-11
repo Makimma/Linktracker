@@ -3,7 +3,6 @@ package backend.academy.linktracker.scrapper.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -42,7 +41,8 @@ class SubscriptionServiceTest {
         linkService = Mockito.mock(LinkService.class);
         telegramChatRepository = Mockito.mock(TelegramChatRepository.class);
         subscriptionRepository = Mockito.mock(SubscriptionRepository.class);
-        service = new SubscriptionService(Clock.fixed(NOW, ZoneOffset.UTC), linkService, telegramChatRepository, subscriptionRepository);
+        service = new SubscriptionService(
+                Clock.fixed(NOW, ZoneOffset.UTC), linkService, telegramChatRepository, subscriptionRepository);
     }
 
     @Test
@@ -52,7 +52,8 @@ class SubscriptionServiceTest {
         when(linkService.findByUrl(URL)).thenReturn(Optional.empty());
         when(linkService.save(any(Link.class))).thenReturn(link);
         when(subscriptionRepository.findByChatIdAndLinkId(CHAT_ID, LINK_ID)).thenReturn(Optional.empty());
-        when(subscriptionRepository.save(any(Subscription.class))).thenAnswer(invocation -> invocation.getArgument(0, Subscription.class));
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0, Subscription.class));
 
         Subscription result = service.subscribe(CHAT_ID, URL, List.of("work"));
 
@@ -73,8 +74,8 @@ class SubscriptionServiceTest {
         existingSubscription(existing);
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
-            .isInstanceOf(AlreadyExistsException.class)
-            .hasMessage("Already subscribed to this link");
+                .isInstanceOf(AlreadyExistsException.class)
+                .hasMessage("Already subscribed to this link");
 
         verify(subscriptionRepository, never()).save(any());
     }
@@ -84,8 +85,8 @@ class SubscriptionServiceTest {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
-            .isInstanceOf(NotFoundException.class)
-            .hasMessage("Chat doesn't exist");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Chat doesn't exist");
     }
 
     @Test

@@ -51,8 +51,13 @@ class BotClientTest {
     void sendUpdate_whenServerErrorOccurs_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
         doThrow(HttpServerErrorException.create(
-            HttpStatus.INTERNAL_SERVER_ERROR, "server", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8))
-            .when(botApi).sendNotifications(update);
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "server",
+                        HttpHeaders.EMPTY,
+                        new byte[0],
+                        StandardCharsets.UTF_8))
+                .when(botApi)
+                .sendNotifications(update);
 
         boolean result = client.sendUpdate(update);
 
@@ -84,6 +89,7 @@ class BotClientTest {
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {
-        return HttpClientErrorException.create(status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        return HttpClientErrorException.create(
+                status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
     }
 }

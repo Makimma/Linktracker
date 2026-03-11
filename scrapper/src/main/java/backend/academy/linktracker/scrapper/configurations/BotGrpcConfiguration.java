@@ -12,10 +12,9 @@ public class BotGrpcConfiguration {
 
     @Bean(destroyMethod = "shutdownNow")
     public ManagedChannel botManagedChannel(BotGrpcProperties properties) {
-        return ManagedChannelBuilder
-            .forAddress(properties.getHost(), properties.getPort())
-            .usePlaintext()
-            .build();
+        return ManagedChannelBuilder.forAddress(properties.getHost(), properties.getPort())
+                .usePlaintext()
+                .build();
     }
 
     @Bean

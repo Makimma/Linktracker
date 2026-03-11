@@ -34,8 +34,8 @@ class TelegramChatServiceTest {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(true);
 
         assertThatThrownBy(() -> service.save(CHAT_ID))
-            .isInstanceOf(AlreadyExistsException.class)
-            .hasMessage("Chat already exist");
+                .isInstanceOf(AlreadyExistsException.class)
+                .hasMessage("Chat already exist");
     }
 
     @Test
@@ -63,8 +63,8 @@ class TelegramChatServiceTest {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> service.delete(CHAT_ID))
-            .isInstanceOf(NotFoundException.class)
-            .hasMessage("Chat doesn't exists");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Chat doesn't exists");
 
         verify(subscriptionService, never()).removeAllByChatId(CHAT_ID);
         verify(telegramChatRepository, never()).deleteById(CHAT_ID);

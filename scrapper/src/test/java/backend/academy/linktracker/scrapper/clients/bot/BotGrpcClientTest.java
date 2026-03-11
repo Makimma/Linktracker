@@ -16,19 +16,20 @@ import org.mockito.Mockito;
 class BotGrpcClientTest {
 
     private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub =
-        Mockito.mock(BotServiceGrpc.BotServiceBlockingStub.class);
+            Mockito.mock(BotServiceGrpc.BotServiceBlockingStub.class);
     private final BotGrpcClient client = new BotGrpcClient(botServiceBlockingStub);
 
     @Test
     void sendUpdate_whenPayloadIsValid_thenReturnsTrue() {
         LinkUpdate update = validUpdate();
-        when(botServiceBlockingStub.sendUpdates(any())).thenReturn(Empty.newBuilder().build());
+        when(botServiceBlockingStub.sendUpdates(any()))
+                .thenReturn(Empty.newBuilder().build());
 
         boolean result = client.sendUpdate(update);
 
         assertThat(result).isTrue();
         ArgumentCaptor<backend.academy.linktracker.grpc.bot.LinkUpdate> captor =
-            ArgumentCaptor.forClass(backend.academy.linktracker.grpc.bot.LinkUpdate.class);
+                ArgumentCaptor.forClass(backend.academy.linktracker.grpc.bot.LinkUpdate.class);
         verify(botServiceBlockingStub).sendUpdates(captor.capture());
         assertThat(captor.getValue().getId()).isEqualTo(1L);
         assertThat(captor.getValue().getUrl()).isEqualTo("https://github.com/user/repo");
@@ -47,7 +48,7 @@ class BotGrpcClientTest {
     void sendUpdate_whenGrpcStatusErrorOccurs_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
         when(botServiceBlockingStub.sendUpdates(any()))
-            .thenThrow(Status.INTERNAL.withDescription("boom").asRuntimeException());
+                .thenThrow(Status.INTERNAL.withDescription("boom").asRuntimeException());
 
         boolean result = client.sendUpdate(update);
 

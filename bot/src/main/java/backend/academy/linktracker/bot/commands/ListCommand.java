@@ -1,11 +1,11 @@
 package backend.academy.linktracker.bot.commands;
 
+import backend.academy.linktracker.bot.clients.TelegramClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperGrpcClient;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
-import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,8 @@ import org.springframework.stereotype.Component;
 public class ListCommand implements Command {
 
     private final TelegramClient telegramClient;
-    private final ScrapperClient scrapperClient;
+    //    private final ScrapperClient scrapperClient;
+    private final ScrapperGrpcClient scrapperClient;
 
     @Override
     public String name() {
@@ -53,8 +54,8 @@ public class ListCommand implements Command {
         }
 
         return links.stream()
-            .filter(link -> link.tags() != null && link.tags().contains(tag))
-            .toList();
+                .filter(link -> link.tags() != null && link.tags().contains(tag))
+                .toList();
     }
 
     private String formatLinks(List<LinkResponse> links, String tag) {

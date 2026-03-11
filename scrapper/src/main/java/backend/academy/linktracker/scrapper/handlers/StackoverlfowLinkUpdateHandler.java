@@ -5,7 +5,6 @@ import backend.academy.linktracker.scrapper.dto.QuestionItem;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,61 +26,28 @@ public class StackoverlfowLinkUpdateHandler implements LinkUpdateHandler {
     public Optional<Instant> checkUpdate(String url) {
         Optional<Long> questionId = parseQuestionId(url);
         if (questionId.isEmpty()) {
-            log.atDebug()
-                .addKeyValue("url", url)
-                .log("Skip StackOverflow update check: unsupported url");
+            log.atDebug().addKeyValue("url", url).log("Skip StackOverflow update check: unsupported url");
             return Optional.empty();
         }
 
-        List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId.get()));
+        List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId.orElseThrow()));
         if (questions.isEmpty()) {
             return Optional.empty();
         }
 
-        return questions.stream()
-            .findFirst()
-            .flatMap(this::resolveUpdatedAt);
+        return questions.stream().findFirst().flatMap(this::resolveUpdatedAt);
     }
 
     private Optional<Long> parseQuestionId(String rawUrl) {
-        if (rawUrl == null || rawUrl.isBlank()) {
+        Optional<URI> uri = LinkUriParser.parseHttpsUri(rawUrl);
+        if (uri.isEmpty() || !LinkUriParser.hasHost(uri.orElseThrow(), "stackoverflow.com", "www.stackoverflow.com")) {
             return Optional.empty();
         }
 
-        final URI uri;
-        try {
-            uri = URI.create(rawUrl.trim());
-        } catch (IllegalArgumentException ex) {
+        String[] parts = LinkUriParser.normalizedPathParts(uri.orElseThrow()).orElse(null);
+        if (parts == null) {
             return Optional.empty();
         }
-
-        if (!"https".equalsIgnoreCase(uri.getScheme())) {
-            return Optional.empty();
-        }
-
-        String host = uri.getHost();
-        if (host == null) {
-            return Optional.empty();
-        }
-        String normalizedHost = host.toLowerCase(Locale.ROOT);
-        if (!"stackoverflow.com".equals(normalizedHost) && !"www.stackoverflow.com".equals(normalizedHost)) {
-            return Optional.empty();
-        }
-
-        String path = uri.getPath();
-        if (path == null || path.isBlank()) {
-            return Optional.empty();
-        }
-
-        String normalizedPath = path;
-        if (normalizedPath.startsWith("/")) {
-            normalizedPath = normalizedPath.substring(1);
-        }
-        if (normalizedPath.endsWith("/")) {
-            normalizedPath = normalizedPath.substring(0, normalizedPath.length() - 1);
-        }
-
-        String[] parts = normalizedPath.split("/");
         if (parts.length < 2 || !"questions".equals(parts[0])) {
             return Optional.empty();
         }

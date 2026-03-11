@@ -27,26 +27,24 @@ public class StackoverflowClient {
         try {
             var response = stackoverflowApi.getQuestions(joined);
             if (response == null || response.items() == null) {
-                log.atWarn()
-                    .addKeyValue("ids", joined)
-                    .log("StackOverflow API returned empty body");
+                log.atWarn().addKeyValue("ids", joined).log("StackOverflow API returned empty body");
                 return List.of();
             }
             return response.items();
         } catch (RestClientResponseException ex) {
             log.atWarn()
-                .addKeyValue("ids", joined)
-                .addKeyValue("status", ex.getStatusCode().value())
-                .addKeyValue("errorMessage", ex.getMessage())
-                .setCause(ex)
-                .log("StackOverflow API returned error status");
+                    .addKeyValue("ids", joined)
+                    .addKeyValue("status", ex.getStatusCode().value())
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("StackOverflow API returned error status");
             return List.of();
         } catch (RestClientException ex) {
             log.atWarn()
-                .addKeyValue("ids", joined)
-                .addKeyValue("errorMessage", ex.getMessage())
-                .setCause(ex)
-                .log("StackOverflow API request failed");
+                    .addKeyValue("ids", joined)
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("StackOverflow API request failed");
             return List.of();
         }
     }

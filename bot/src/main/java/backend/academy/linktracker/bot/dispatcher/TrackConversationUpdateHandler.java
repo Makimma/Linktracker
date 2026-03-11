@@ -1,5 +1,7 @@
 package backend.academy.linktracker.bot.dispatcher;
 
+import backend.academy.linktracker.bot.clients.TelegramClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperGrpcClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
@@ -7,8 +9,6 @@ import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.services.TrackSessionService;
 import backend.academy.linktracker.bot.state.TrackSession;
 import backend.academy.linktracker.bot.state.TrackStep;
-import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import java.net.URI;
@@ -26,7 +26,8 @@ import org.springframework.stereotype.Component;
 public class TrackConversationUpdateHandler implements UpdateHandler {
 
     private final TelegramClient telegramClient;
-    private final ScrapperClient scrapperClient;
+    //    private final ScrapperClient scrapperClient;
+    private final ScrapperGrpcClient scrapperClient;
     private final TrackSessionService trackSessionService;
     private final TelegramCommandDispatcher commandDispatcher;
 
@@ -71,9 +72,9 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
         }
 
         log.atWarn()
-            .addKeyValue("chatId", chatId)
-            .addKeyValue("step", session.getStep())
-            .log("Unknown track session step");
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("step", session.getStep())
+                .log("Unknown track session step");
     }
 
     private void handleCommand(Long chatId, Update update, String text) {
@@ -119,7 +120,8 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, ex.getMessage());
         } catch (UnavailableException ex) {
-            telegramClient.sendMessage(chatId, "Сервис отслеживания временно недоступен. Попробуйте позже или введите /cancel");
+            telegramClient.sendMessage(
+                    chatId, "Сервис отслеживания временно недоступен. Попробуйте позже или введите /cancel");
         }
     }
 
@@ -129,18 +131,17 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
         }
 
         return Arrays.stream(text.split(","))
-            .map(String::trim)
-            .filter(tag -> !tag.isBlank())
-            .distinct()
-            .toList();
+                .map(String::trim)
+                .filter(tag -> !tag.isBlank())
+                .distinct()
+                .toList();
     }
 
     private boolean isValidTrackableUrl(String text) {
         try {
             URI uri = URI.create(text);
             String scheme = uri.getScheme();
-            return uri.getHost() != null
-                && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
+            return uri.getHost() != null && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
         } catch (IllegalArgumentException ex) {
             return false;
         }
@@ -149,13 +150,13 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
     private boolean isAlreadyTracked(Long chatId, String link) {
         try {
             return scrapperClient.getLinks(chatId).links().stream()
-                .anyMatch(existingLink -> link.equals(existingLink.url()));
+                    .anyMatch(existingLink -> link.equals(existingLink.url()));
         } catch (RequestException | UnavailableException ex) {
             log.atWarn()
-                .addKeyValue("chatId", chatId)
-                .addKeyValue("link", link)
-                .setCause(ex)
-                .log("Failed to check tracked links before continuing track flow");
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("link", link)
+                    .setCause(ex)
+                    .log("Failed to check tracked links before continuing track flow");
             return false;
         }
     }

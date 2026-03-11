@@ -25,30 +25,30 @@ abstract class BaseE2ETest {
 
     @Container
     protected static final GenericContainer<?> TELEGRAM_MOCK = new GenericContainer<>("wiremock/wiremock:3.13.1")
-        .withExposedPorts(TELEGRAM_MOCK_PORT)
-        .withNetwork(NETWORK)
-        .withNetworkAliases("telegram-mock")
-        .waitingFor(Wait.forHttp("/__admin").forStatusCode(200));
+            .withExposedPorts(TELEGRAM_MOCK_PORT)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("telegram-mock")
+            .waitingFor(Wait.forHttp("/__admin").forStatusCode(200));
 
     @Container
     protected static final GenericContainer<?> BOT = new GenericContainer<>("link-tracker-bot:latest")
-        .withExposedPorts(BOT_PORT)
-        .withNetwork(NETWORK)
-        .withNetworkAliases("bot")
-        .withEnv("APP_TELEGRAM_TOKEN", "dummy-token")
-        .withEnv("APP_TELEGRAM_URL", "http://telegram-mock:8080/bot")
-        .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
-        .withEnv("APP_TELEGRAM_POLLING_ENABLED", "false")
-        .waitingFor(Wait.forListeningPort());
+            .withExposedPorts(BOT_PORT)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("bot")
+            .withEnv("APP_TELEGRAM_TOKEN", "dummy-token")
+            .withEnv("APP_TELEGRAM_URL", "http://telegram-mock:8080/bot")
+            .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
+            .withEnv("APP_TELEGRAM_POLLING_ENABLED", "false")
+            .waitingFor(Wait.forListeningPort());
 
     @Container
     protected static final GenericContainer<?> SCRAPPER = new GenericContainer<>("link-tracker-scrapper:latest")
-        .withExposedPorts(SCRAPPER_PORT)
-        .withNetwork(NETWORK)
-        .withNetworkAliases("scrapper")
-        .withEnv("APP_BOT_URL", "http://bot:8080")
-        .withEnv("GITHUB_TOKEN", "dummy-token")
-        .waitingFor(Wait.forListeningPort());
+            .withExposedPorts(SCRAPPER_PORT)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("scrapper")
+            .withEnv("APP_BOT_URL", "http://bot:8080")
+            .withEnv("GITHUB_TOKEN", "dummy-token")
+            .waitingFor(Wait.forListeningPort());
 
     protected final HttpClient httpClient = HttpClient.newHttpClient();
 
@@ -76,9 +76,7 @@ abstract class BaseE2ETest {
     }
 
     private void stubTelegramSendMessage() throws IOException, InterruptedException {
-        HttpResponse<String> response = postJson(
-            telegramMockBaseUrl() + "/__admin/mappings",
-            """
+        HttpResponse<String> response = postJson(telegramMockBaseUrl() + "/__admin/mappings", """
                 {
                   "request": {
                     "method": "POST",
@@ -113,43 +111,44 @@ abstract class BaseE2ETest {
     }
 
     protected HttpResponse<String> postJson(String url, String body, Map<String, String> headers)
-        throws IOException, InterruptedException {
-        HttpRequest.Builder builder = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .header("Content-Type", "application/json");
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder().uri(URI.create(url)).header("Content-Type", "application/json");
 
         headers.forEach(builder::header);
 
-        HttpRequest request = builder.POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        HttpRequest request =
+                builder.POST(HttpRequest.BodyPublishers.ofString(body)).build();
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     protected HttpResponse<String> postWithoutBody(String url) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .POST(HttpRequest.BodyPublishers.noBody())
-            .build();
+                .uri(URI.create(url))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
 
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     protected HttpResponse<String> get(String url, Map<String, String> headers)
-        throws IOException, InterruptedException {
-        HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(url)).GET();
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder().uri(URI.create(url)).GET();
         headers.forEach(builder::header);
 
         return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
     }
 
     protected HttpResponse<String> deleteJson(String url, String body, Map<String, String> headers)
-        throws IOException, InterruptedException {
-        HttpRequest.Builder builder = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .header("Content-Type", "application/json");
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder().uri(URI.create(url)).header("Content-Type", "application/json");
 
         headers.forEach(builder::header);
 
-        HttpRequest request = builder.method("DELETE", HttpRequest.BodyPublishers.ofString(body)).build();
+        HttpRequest request = builder.method("DELETE", HttpRequest.BodyPublishers.ofString(body))
+                .build();
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

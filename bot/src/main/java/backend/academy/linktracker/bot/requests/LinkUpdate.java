@@ -8,8 +8,7 @@ import java.util.List;
 import org.hibernate.validator.constraints.URL;
 
 public record LinkUpdate(
-    @NotNull @Positive Long id,
-    @NotBlank @URL String url,
-    @NotBlank String description,
-    @NotEmpty List<@NotNull @Positive Long> telegramChatIds) {
-}
+        @NotNull @Positive Long id,
+        @NotBlank @URL String url,
+        @NotBlank String description,
+        @NotEmpty List<@NotNull @Positive Long> telegramChatIds) {}

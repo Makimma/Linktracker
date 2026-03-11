@@ -8,10 +8,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.bot.exceptions.RequestException;
-import backend.academy.linktracker.bot.services.TrackSessionService;
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.exceptions.RequestException;
+import backend.academy.linktracker.bot.services.TrackSessionService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -49,7 +49,9 @@ class TrackCommandTest {
 
     @Test
     void handle_whenChatCheckFails_thenSendsErrorMessage() {
-        doThrow(new RequestException("Failed to check chat in scrapper")).when(scrapperClient).chatExists(CHAT_ID);
+        doThrow(new RequestException("Failed to check chat in scrapper"))
+                .when(scrapperClient)
+                .chatExists(CHAT_ID);
 
         command.handle(commandContext());
 

@@ -25,6 +25,6 @@ public interface SubscriptionRepository {
 
     List<Subscription> findByChatIdAndTags(Long chatId, List<String> tags);
 
-    //update
-    //Subscription update(Subscription subscription);
+    // update
+    // Subscription update(Subscription subscription);
 }

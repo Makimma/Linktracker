@@ -128,8 +128,3 @@ class TelegramLongPollingListenerTest {
         return properties;
     }
 }
-
-
-
-
-

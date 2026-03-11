@@ -42,8 +42,9 @@ public class GithubConfiguration {
 
     @Bean
     public GithubApi githubApi(@Qualifier("githubRestClient") RestClient githubRestClient) {
-        HttpServiceProxyFactory proxyFactory =
-                HttpServiceProxyFactory.builderFor(RestClientAdapter.create(githubRestClient)).build();
+        HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(
+                        RestClientAdapter.create(githubRestClient))
+                .build();
         return proxyFactory.createClient(GithubApi.class);
     }
 

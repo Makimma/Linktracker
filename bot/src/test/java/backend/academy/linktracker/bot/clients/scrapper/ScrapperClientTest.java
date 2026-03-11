@@ -2,7 +2,6 @@ package backend.academy.linktracker.bot.clients.scrapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,11 +38,13 @@ class ScrapperClientTest {
 
     @Test
     void createChat_whenBadRequest_thenThrowsBadRequestException() {
-        Mockito.doThrow(httpClientError(HttpStatus.BAD_REQUEST)).when(scrapperApi).createChat(1L);
+        Mockito.doThrow(httpClientError(HttpStatus.BAD_REQUEST))
+                .when(scrapperApi)
+                .createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
-            .isInstanceOf(BadRequestException.class)
-            .hasMessage("Invalid chat id");
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid chat id");
     }
 
     @Test
@@ -51,8 +52,8 @@ class ScrapperClientTest {
         Mockito.doThrow(httpClientError(HttpStatus.CONFLICT)).when(scrapperApi).createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
-            .isInstanceOf(AlreadyExistsException.class)
-            .hasMessage("Chat already exists");
+                .isInstanceOf(AlreadyExistsException.class)
+                .hasMessage("Chat already exists");
     }
 
     @Test
@@ -60,13 +61,14 @@ class ScrapperClientTest {
         Mockito.doThrow(new RestClientException("down")).when(scrapperApi).createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
-            .isInstanceOf(UnavailableException.class)
-            .hasMessage("Scrapper is unavailable");
+                .isInstanceOf(UnavailableException.class)
+                .hasMessage("Scrapper is unavailable");
     }
 
     @Test
     void getLinks_whenSuccess_thenReturnsResponse() {
-        ListLinksResponse response = new ListLinksResponse(List.of(new LinkResponse(1L, "https://github.com/user/repo", List.of("work"))), 1);
+        ListLinksResponse response = new ListLinksResponse(
+                List.of(new LinkResponse(1L, "https://github.com/user/repo", List.of("work"))), 1);
         when(scrapperApi.getLinks(1L)).thenReturn(response);
 
         ListLinksResponse result = client.getLinks(1L);
@@ -80,8 +82,8 @@ class ScrapperClientTest {
         when(scrapperApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.getLinks(1L))
-            .isInstanceOf(RequestException.class)
-            .hasMessage("Chat doesn't exist");
+                .isInstanceOf(RequestException.class)
+                .hasMessage("Chat doesn't exist");
     }
 
     @Test
@@ -108,8 +110,8 @@ class ScrapperClientTest {
         when(scrapperApi.createLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.CONFLICT));
 
         assertThatThrownBy(() -> client.createLink(1L, request))
-            .isInstanceOf(AlreadyExistsException.class)
-            .hasMessage("Link already tracked");
+                .isInstanceOf(AlreadyExistsException.class)
+                .hasMessage("Link already tracked");
     }
 
     @Test
@@ -118,22 +120,28 @@ class ScrapperClientTest {
         when(scrapperApi.deleteLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.deleteLink(1L, request))
-            .isInstanceOf(RequestException.class)
-            .hasMessage("Chat or link doesn't exist");
+                .isInstanceOf(RequestException.class)
+                .hasMessage("Chat or link doesn't exist");
     }
 
     @Test
     void deleteLink_whenServerError_thenThrowsRequestException() {
         RemoveLinkRequest request = new RemoveLinkRequest("https://github.com/user/repo");
-        when(scrapperApi.deleteLink(eq(1L), eq(request))).thenThrow(HttpServerErrorException.create(
-            HttpStatus.INTERNAL_SERVER_ERROR, "server", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8));
+        when(scrapperApi.deleteLink(eq(1L), eq(request)))
+                .thenThrow(HttpServerErrorException.create(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "server",
+                        HttpHeaders.EMPTY,
+                        new byte[0],
+                        StandardCharsets.UTF_8));
 
         assertThatThrownBy(() -> client.deleteLink(1L, request))
-            .isInstanceOf(RequestException.class)
-            .hasMessage("Failed to delete link in scrapper");
+                .isInstanceOf(RequestException.class)
+                .hasMessage("Failed to delete link in scrapper");
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {
-        return HttpClientErrorException.create(status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        return HttpClientErrorException.create(
+                status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
     }
 }

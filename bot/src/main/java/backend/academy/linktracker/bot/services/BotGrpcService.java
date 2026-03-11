@@ -25,9 +25,9 @@ public class BotGrpcService extends BotServiceGrpc.BotServiceImplBase {
             responseObserver.onCompleted();
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
-                .withDescription("Failed to send Telegram updates")
-                .withCause(ex)
-                .asRuntimeException());
+                    .withDescription("Failed to send Telegram updates")
+                    .withCause(ex)
+                    .asRuntimeException());
         }
     }
 }

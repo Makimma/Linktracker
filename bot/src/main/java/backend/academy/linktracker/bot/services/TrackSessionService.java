@@ -30,8 +30,9 @@ public class TrackSessionService {
     }
 
     public TrackSession saveLink(Long chatId, String link) {
-        TrackSession session = trackSessionRepository.findByChatId(chatId)
-            .orElse(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
+        TrackSession session = trackSessionRepository
+                .findByChatId(chatId)
+                .orElse(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
         session.setLink(link);
         session.setStep(TrackStep.WAITING_TAGS);
         return trackSessionRepository.save(session);

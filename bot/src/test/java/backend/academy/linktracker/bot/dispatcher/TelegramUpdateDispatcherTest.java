@@ -61,6 +61,3 @@ class TelegramUpdateDispatcherTest {
         verify(second, never()).handle(update);
     }
 }
-
-
-

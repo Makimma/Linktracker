@@ -12,16 +12,14 @@ public class ScrapperGrpcConfiguration {
 
     @Bean(destroyMethod = "shutdownNow")
     public ManagedChannel scrapperManagedChannel(ScrapperGrpcProperties properties) {
-        return ManagedChannelBuilder
-            .forAddress(properties.getHost(), properties.getPort())
-            .usePlaintext()
-            .build();
+        return ManagedChannelBuilder.forAddress(properties.getHost(), properties.getPort())
+                .usePlaintext()
+                .build();
     }
 
     @Bean
     public ScrapperServiceGrpc.ScrapperServiceBlockingStub scrapperServiceBlockingStub(
-        ManagedChannel scrapperManagedChannel
-    ) {
+            ManagedChannel scrapperManagedChannel) {
         return ScrapperServiceGrpc.newBlockingStub(scrapperManagedChannel);
     }
 }

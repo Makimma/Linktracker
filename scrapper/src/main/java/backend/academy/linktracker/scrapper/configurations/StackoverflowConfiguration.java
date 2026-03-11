@@ -38,7 +38,8 @@ public class StackoverflowConfiguration {
                     if (properties.getKey() != null && !properties.getKey().isBlank()) {
                         uriBuilder.queryParam("key", properties.getKey());
                     }
-                    if (properties.getAccessToken() != null && !properties.getAccessToken().isBlank()) {
+                    if (properties.getAccessToken() != null
+                            && !properties.getAccessToken().isBlank()) {
                         uriBuilder.queryParam("access_token", properties.getAccessToken());
                     }
 
@@ -59,8 +60,9 @@ public class StackoverflowConfiguration {
 
     @Bean
     public StackoverflowApi stackoverflowApi(@Qualifier("stackOverflowRestClient") RestClient stackOverflowRestClient) {
-        HttpServiceProxyFactory proxyFactory =
-                HttpServiceProxyFactory.builderFor(RestClientAdapter.create(stackOverflowRestClient)).build();
+        HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(
+                        RestClientAdapter.create(stackOverflowRestClient))
+                .build();
         return proxyFactory.createClient(StackoverflowApi.class);
     }
 }

@@ -29,7 +29,8 @@ class StackoverflowClientTest {
     @Test
     void getQuestions_whenResponseIsValid_thenReturnsItems() {
         QuestionItem item = new QuestionItem(123L, 1_700_000_000L);
-        when(stackoverflowApi.getQuestions("123;456")).thenReturn(new StackExchangePageResponse<>(List.of(item), false));
+        when(stackoverflowApi.getQuestions("123;456"))
+                .thenReturn(new StackExchangePageResponse<>(List.of(item), false));
 
         List<QuestionItem> result = client.getQuestions(List.of(123L, 456L));
 
@@ -60,8 +61,13 @@ class StackoverflowClientTest {
 
     @Test
     void getQuestions_whenServerErrorOccurs_thenReturnsEmptyList() {
-        when(stackoverflowApi.getQuestions("123")).thenThrow(HttpServerErrorException.create(
-            HttpStatus.INTERNAL_SERVER_ERROR, "server", HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8));
+        when(stackoverflowApi.getQuestions("123"))
+                .thenThrow(HttpServerErrorException.create(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "server",
+                        HttpHeaders.EMPTY,
+                        new byte[0],
+                        StandardCharsets.UTF_8));
 
         assertThat(client.getQuestions(List.of(123L))).isEmpty();
     }
@@ -74,6 +80,11 @@ class StackoverflowClientTest {
     }
 
     private static HttpClientErrorException httpClientError() {
-        return HttpClientErrorException.create(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+        return HttpClientErrorException.create(
+                HttpStatus.BAD_REQUEST,
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                HttpHeaders.EMPTY,
+                new byte[0],
+                StandardCharsets.UTF_8);
     }
 }

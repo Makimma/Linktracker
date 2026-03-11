@@ -23,4 +23,3 @@ class UnknownCommandTest {
         assertThat(messageCaptor.getValue()).isNotBlank().contains("/help");
     }
 }
-

@@ -1,6 +1,13 @@
 package backend.academy.linktracker.bot.controllers;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import backend.academy.linktracker.bot.clients.TelegramClient;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -10,14 +17,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.stream.Stream;
-
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(BotUpdatesController.class)
 public class BotUpdatesControllerTest {
@@ -32,10 +31,8 @@ public class BotUpdatesControllerTest {
     public void sendNotifications_whenRequestIsValid_thenSendNotifications() throws Exception {
         String body = json("1", "\"https://example.com\"", "\"upd\"", "[10, 20]");
 
-        mvc.perform(post("/updates")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body))
-            .andExpect(status().isOk());
+        mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
 
         verify(telegramClient).sendMessage(10L, "Обновление: https://example.com upd");
         verify(telegramClient).sendMessage(20L, "Обновление: https://example.com upd");
@@ -44,43 +41,41 @@ public class BotUpdatesControllerTest {
 
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("invalidBodies")
-    public void sendNotifications_whenRequestIsNotValid_thenThrowException(String caseName, String body) throws Exception {
-        mvc.perform(post("/updates")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andExpect(status().isBadRequest());
+    public void sendNotifications_whenRequestIsNotValid_thenThrowException(String caseName, String body)
+            throws Exception {
+        mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
 
         verifyNoInteractions(telegramClient);
     }
 
     static Stream<Arguments> invalidBodies() {
         return Stream.of(
-            Arguments.of("url without scheme", json("1", "\"example.com\"", "\"upd\"", "[10,20]")),
-            Arguments.of("url is null", json("1", "null", "\"upd\"", "[10,20]")),
-            Arguments.of("id is zero", json("0", "\"https://example.com\"", "\"upd\"", "[10,20]")),
-            Arguments.of("id is null", json("null", "\"https://example.com\"", "\"upd\"", "[10,20]")),
-            Arguments.of("missing id", """
+                Arguments.of("url without scheme", json("1", "\"example.com\"", "\"upd\"", "[10,20]")),
+                Arguments.of("url is null", json("1", "null", "\"upd\"", "[10,20]")),
+                Arguments.of("id is zero", json("0", "\"https://example.com\"", "\"upd\"", "[10,20]")),
+                Arguments.of("id is null", json("null", "\"https://example.com\"", "\"upd\"", "[10,20]")),
+                Arguments.of("missing id", """
                 {
                   "url": "https://example.com",
                   "description": "upd",
                   "telegramChatIds": [10, 20]
                 }
                 """),
-            Arguments.of("blank description", json("1", "\"https://example.com\"", "\"\"", "[10,20]")),
-            Arguments.of("description is null", json("1", "\"https://example.com\"", "null", "[10,20]")),
-            Arguments.of("empty chatIds", json("1", "\"https://example.com\"", "\"upd\"", "[]")),
-            Arguments.of("chatIds is null", json("1", "\"https://example.com\"", "\"upd\"", "null")),
-            Arguments.of("missing chatIds", """
+                Arguments.of("blank description", json("1", "\"https://example.com\"", "\"\"", "[10,20]")),
+                Arguments.of("description is null", json("1", "\"https://example.com\"", "null", "[10,20]")),
+                Arguments.of("empty chatIds", json("1", "\"https://example.com\"", "\"upd\"", "[]")),
+                Arguments.of("chatIds is null", json("1", "\"https://example.com\"", "\"upd\"", "null")),
+                Arguments.of("missing chatIds", """
                 {
                   "id": 1,
                   "url": "https://example.com",
                   "description": "upd"
                 }
                 """),
-            Arguments.of("negative chatId", json("1", "\"https://example.com\"", "\"upd\"", "[-1]")),
-            Arguments.of("null chatId", json("1", "\"https://example.com\"", "\"upd\"", "[10,null]")),
-            Arguments.of("malformed json", "{ \"id\": 1, \"url\": }")
-        );
+                Arguments.of("negative chatId", json("1", "\"https://example.com\"", "\"upd\"", "[-1]")),
+                Arguments.of("null chatId", json("1", "\"https://example.com\"", "\"upd\"", "[10,null]")),
+                Arguments.of("malformed json", "{ \"id\": 1, \"url\": }"));
     }
 
     private static String json(String id, String url, String description, String chatIds) {
