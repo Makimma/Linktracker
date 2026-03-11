@@ -1,4 +1,4 @@
-image: "${GITLAB_DOCKER_PROXY}/eclipse-temurin:25-jdk-alpine"
+image: "${GITLAB_DOCKER_PROXY}/eclipse-temurin:25-jdk"
 
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
@@ -49,7 +49,8 @@ test:
   tags:
     - dind
   before_script:
-    - apk add --no-cache docker-cli
+    - apt-get update
+    - apt-get install -y docker.io
     - |
       for i in 1 2 3 4 5; do
         if docker info >/dev/null 2>&1; then
