@@ -33,6 +33,11 @@ public class TelegramLongPollingListener {
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
+        if (!properties.isPollingEnabled()) {
+            log.atInfo().log("Telegram updates listener is disabled by configuration");
+            return;
+        }
+
         GetUpdates getUpdatesRequest = new GetUpdates()
                 .limit(properties.getUpdatesLimit())
                 .timeout((int) properties.getUpdatesTimeout().toSeconds());
