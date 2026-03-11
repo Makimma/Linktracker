@@ -71,7 +71,7 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     }
 
     @Test
-    void startCommandReturnsWelcomeMessage() {
+    void startCommand_whenReceived_thenReturnsWelcomeMessage() {
         long chatId = 1001L;
         stubSingleUpdate(5001, chatId, "/start");
 
@@ -82,7 +82,7 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     }
 
     @Test
-    void helpCommandReturnsSupportedCommands() {
+    void helpCommand_whenReceived_thenReturnsSupportedCommands() {
         long chatId = 1002L;
         stubSingleUpdate(5002, chatId, "/help");
 
@@ -93,7 +93,7 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     }
 
     @Test
-    void unknownCommandReturnsErrorMessage() {
+    void unknownCommand_whenReceived_thenReturnsErrorMessage() {
         long chatId = 1003L;
         stubSingleUpdate(5003, chatId, "/missing");
 
@@ -174,3 +174,6 @@ class TelegramBotCommandsBlackboxIntegrationTest {
                         .withRequestBody(containing("chat_id=" + chatId)));
     }
 }
+
+
+

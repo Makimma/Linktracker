@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.updates.scrapper;
+package backend.academy.linktracker.bot.clients.scrapper;
 
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;

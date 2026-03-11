@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.configuration;
 
 import backend.academy.linktracker.bot.properties.ScrapperProperties;
-import backend.academy.linktracker.bot.updates.scrapper.ScrapperApi;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperApi;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

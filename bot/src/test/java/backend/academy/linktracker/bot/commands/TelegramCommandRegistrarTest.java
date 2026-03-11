@@ -3,7 +3,7 @@ package backend.academy.linktracker.bot.commands;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
-import backend.academy.linktracker.bot.updates.TelegramClient;
+import backend.academy.linktracker.bot.clients.TelegramClient;
 import com.pengrad.telegrambot.model.BotCommand;
 import java.util.List;
 import java.util.stream.Stream;
@@ -15,7 +15,7 @@ import org.springframework.beans.factory.ObjectProvider;
 class TelegramCommandRegistrarTest {
 
     @Test
-    void registersSortedCommandsWithoutUnknownCommand() {
+    void register_whenCalled_thenRegistersSortedCommandsWithoutUnknownCommand() {
         @SuppressWarnings("unchecked")
         ObjectProvider<Command> provider = Mockito.mock(ObjectProvider.class);
         TelegramClient telegramClient = Mockito.mock(TelegramClient.class);
@@ -35,3 +35,4 @@ class TelegramCommandRegistrarTest {
         assertThat(commandsCaptor.getValue()).extracting(BotCommand::command).containsExactly("/help", "/start");
     }
 }
+

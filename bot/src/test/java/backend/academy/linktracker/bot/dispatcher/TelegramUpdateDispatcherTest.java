@@ -26,7 +26,7 @@ class TelegramUpdateDispatcherTest {
     }
 
     @Test
-    void usesFirstMatchingHandler() {
+    void dispatch_whenFirstHandlerSupportsUpdate_thenUsesFirstMatchingHandler() {
         when(first.supports(update)).thenReturn(true);
         when(second.supports(update)).thenReturn(true);
 
@@ -38,7 +38,7 @@ class TelegramUpdateDispatcherTest {
     }
 
     @Test
-    void triesNextHandlerWhenCurrentDoesNotSupport() {
+    void dispatch_whenCurrentHandlerDoesNotSupportUpdate_thenTriesNextHandler() {
         when(first.supports(update)).thenReturn(false);
         when(second.supports(update)).thenReturn(true);
 
@@ -51,7 +51,7 @@ class TelegramUpdateDispatcherTest {
     }
 
     @Test
-    void doesNothingWhenNoHandlersSupportUpdate() {
+    void dispatch_whenNoHandlersSupportUpdate_thenDoesNothing() {
         when(first.supports(update)).thenReturn(false);
         when(second.supports(update)).thenReturn(false);
 
@@ -61,3 +61,6 @@ class TelegramUpdateDispatcherTest {
         verify(second, never()).handle(update);
     }
 }
+
+
+
