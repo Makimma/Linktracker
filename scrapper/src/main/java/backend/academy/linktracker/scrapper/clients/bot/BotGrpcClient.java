@@ -25,14 +25,14 @@ public class BotGrpcClient {
                     .setId(update.id())
                     .setUrl(update.url())
                     .setDescription(update.description())
-                    .addAllTgChatIds(update.telegramChatIds())
+                    .addAllTgChatIds(update.tgChatIds())
                     .build());
             return true;
         } catch (StatusRuntimeException ex) {
             log.atWarn()
                     .addKeyValue("linkId", update.id())
                     .addKeyValue("url", update.url())
-                    .addKeyValue("chatCount", update.telegramChatIds().size())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
                     .addKeyValue("grpcStatus", ex.getStatus().getCode().name())
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
@@ -42,7 +42,7 @@ public class BotGrpcClient {
             log.atError()
                     .addKeyValue("linkId", update.id())
                     .addKeyValue("url", update.url())
-                    .addKeyValue("chatCount", update.telegramChatIds().size())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("Unexpected error during bot gRPC notification");
@@ -58,7 +58,7 @@ public class BotGrpcClient {
                 && !update.url().isBlank()
                 && update.description() != null
                 && !update.description().isBlank()
-                && update.telegramChatIds() != null
-                && !update.telegramChatIds().isEmpty();
+                && update.tgChatIds() != null
+                && !update.tgChatIds().isEmpty();
     }
 }

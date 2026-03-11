@@ -19,7 +19,7 @@ public class BotUpdatesController {
 
     @PostMapping
     public ResponseEntity<Void> sendNotifications(@Valid @RequestBody LinkUpdate update) {
-        for (Long id : update.telegramChatIds()) {
+        for (Long id : update.tgChatIds()) {
             telegramClient.sendMessage(id, "Обновление: " + update.url() + " " + update.description());
         }
         return ResponseEntity.ok().build();

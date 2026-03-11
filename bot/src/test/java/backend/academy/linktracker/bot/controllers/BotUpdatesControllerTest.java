@@ -4,6 +4,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
@@ -44,7 +45,11 @@ public class BotUpdatesControllerTest {
     public void sendNotifications_whenRequestIsNotValid_thenThrowException(String caseName, String body)
             throws Exception {
         mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("400"))
+                .andExpect(jsonPath("$.exceptionName").exists())
+                .andExpect(jsonPath("$.exceptionMessage").exists())
+                .andExpect(jsonPath("$.stacktrace").isArray());
 
         verifyNoInteractions(telegramClient);
     }
@@ -59,7 +64,7 @@ public class BotUpdatesControllerTest {
                 {
                   "url": "https://example.com",
                   "description": "upd",
-                  "telegramChatIds": [10, 20]
+                  "tgChatIds": [10, 20]
                 }
                 """),
                 Arguments.of("blank description", json("1", "\"https://example.com\"", "\"\"", "[10,20]")),
@@ -84,7 +89,7 @@ public class BotUpdatesControllerTest {
               "id": %s,
               "url": %s,
               "description": %s,
-              "telegramChatIds": %s
+              "tgChatIds": %s
             }
             """.formatted(id, url, description, chatIds);
     }
