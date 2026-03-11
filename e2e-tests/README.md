@@ -5,8 +5,8 @@
 ## Перед локальным запуском
 
 Тесты ожидают, что локально уже существуют Docker-образы:
-- `link-tracker-bot:latest`
-- `link-tracker-scrapper:latest`
+- `localhost/link-tracker-bot:latest`
+- `localhost/link-tracker-scrapper:latest`
 
 Также в директориях `bot/target` и `scrapper/target` должны быть собранные jar-файлы, потому что Dockerfile копируют `target/*.jar`.
 
@@ -21,8 +21,8 @@
 2. Собрать Docker-образы:
 
 ```powershell
-docker build -t link-tracker-bot:latest bot
-docker build -t link-tracker-scrapper:latest scrapper
+docker build -t localhost/link-tracker-bot:latest bot
+docker build -t localhost/link-tracker-scrapper:latest scrapper
 ```
 
 3. Запустить e2e-тесты:
