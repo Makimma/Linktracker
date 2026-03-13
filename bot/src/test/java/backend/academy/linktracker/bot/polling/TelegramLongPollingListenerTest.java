@@ -78,7 +78,7 @@ class TelegramLongPollingListenerTest {
 
         verify(dispatcher).dispatch(firstUpdate);
         verify(dispatcher).dispatch(secondUpdate);
-        assertThat(confirmation).isEqualTo(secondUpdateId);
+        assertThat(confirmation).isEqualTo(UpdatesListener.CONFIRMED_UPDATES_ALL);
     }
 
     @Test
@@ -94,7 +94,7 @@ class TelegramLongPollingListenerTest {
         int confirmation = updatesListener.process(List.of(update));
 
         verify(dispatcher).dispatch(update);
-        assertThat(confirmation).isEqualTo(currentUpdateId);
+        assertThat(confirmation).isEqualTo(UpdatesListener.CONFIRMED_UPDATES_ALL);
     }
 
     @Test
