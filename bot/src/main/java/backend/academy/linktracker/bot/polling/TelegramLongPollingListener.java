@@ -61,12 +61,10 @@ public class TelegramLongPollingListener {
             return UpdatesListener.CONFIRMED_UPDATES_NONE;
         }
 
-        int lastConfirmedUpdateId = UpdatesListener.CONFIRMED_UPDATES_NONE;
         for (Update update : updates) {
             processUpdate(update);
-            lastConfirmedUpdateId = update.updateId();
         }
-        return lastConfirmedUpdateId;
+        return UpdatesListener.CONFIRMED_UPDATES_ALL;
     }
 
     private void handlePollingException(TelegramException ex) {
@@ -84,6 +82,11 @@ public class TelegramLongPollingListener {
                     .log("Processing update");
 
             updateDispatcher.dispatch(update);
+
+            log.atDebug()
+                    .addKeyValue("updateId", updateId)
+                    .addKeyValue("chatId", chatId)
+                    .log("Update processed successfully");
         } catch (Exception ex) {
             log.atError()
                     .addKeyValue("updateId", updateId)
