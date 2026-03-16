@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.controllers;
 
-import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.requests.LinkUpdate;
+import backend.academy.linktracker.bot.services.BotUpdatesService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,13 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/updates")
 public class BotUpdatesController {
 
-    private final TelegramClient telegramClient;
+    private final BotUpdatesService botUpdatesService;
 
     @PostMapping
     public ResponseEntity<Void> sendNotifications(@Valid @RequestBody LinkUpdate update) {
-        for (Long id : update.tgChatIds()) {
-            telegramClient.sendMessage(id, "Обновление: " + update.url() + " " + update.description());
-        }
+        botUpdatesService.sendMessages(update.id(), update.url(), update.description(), update.tgChatIds());
         return ResponseEntity.ok().build();
     }
 }
