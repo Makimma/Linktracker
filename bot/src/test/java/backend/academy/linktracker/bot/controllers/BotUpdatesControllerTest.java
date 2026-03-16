@@ -2,13 +2,13 @@ package backend.academy.linktracker.bot.controllers;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import backend.academy.linktracker.bot.clients.TelegramClient;
+import java.util.List;
 import java.util.stream.Stream;
+import backend.academy.linktracker.bot.services.BotUpdatesService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -26,7 +26,7 @@ public class BotUpdatesControllerTest {
     MockMvc mvc;
 
     @MockitoBean
-    TelegramClient telegramClient;
+    BotUpdatesService botUpdatesService;
 
     @Test
     public void sendNotifications_whenRequestIsValid_thenSendNotifications() throws Exception {
@@ -35,14 +35,12 @@ public class BotUpdatesControllerTest {
         mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
 
-        verify(telegramClient).sendMessage(10L, "Обновление: https://example.com upd");
-        verify(telegramClient).sendMessage(20L, "Обновление: https://example.com upd");
-        verifyNoMoreInteractions(telegramClient);
+        verify(botUpdatesService).sendMessages(1L, "https://example.com", "upd", List.of(10L, 20L));
     }
 
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("invalidBodies")
-    public void sendNotifications_whenRequestIsNotValid_thenThrowException(String caseName, String body)
+    public void sendNotifications_whenRequestIsNotValid_thenThrowException(String body)
             throws Exception {
         mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -51,7 +49,7 @@ public class BotUpdatesControllerTest {
                 .andExpect(jsonPath("$.exceptionMessage").exists())
                 .andExpect(jsonPath("$.stacktrace").isArray());
 
-        verifyNoInteractions(telegramClient);
+        verifyNoInteractions(botUpdatesService);
     }
 
     static Stream<Arguments> invalidBodies() {

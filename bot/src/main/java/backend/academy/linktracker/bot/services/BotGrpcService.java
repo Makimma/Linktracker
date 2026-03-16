@@ -1,6 +1,5 @@
 package backend.academy.linktracker.bot.services;
 
-import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.grpc.common.Empty;
@@ -13,14 +12,17 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class BotGrpcService extends BotServiceGrpc.BotServiceImplBase {
 
-    private final TelegramClient telegramClient;
+    private final BotUpdatesService botUpdatesService;
 
     @Override
-    public void sendUpdates(LinkUpdate request, StreamObserver<Empty> responseObserver) {
+    public void sendUpdates(LinkUpdate update, StreamObserver<Empty> responseObserver) {
         try {
-            for (Long id : request.getTgChatIdsList()) {
-                telegramClient.sendMessage(id, "Обновление: " + request.getUrl() + " " + request.getDescription());
-            }
+            botUpdatesService.sendMessages(
+                update.getId(),
+                update.getUrl(),
+                update.getDescription(),
+                update.getTgChatIdsList());
+
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
         } catch (Exception ex) {
