@@ -8,7 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
@@ -23,14 +23,14 @@ class UntrackCommandTest {
     private static final String LINK = "https://github.com/user/repo";
 
     private final TelegramClient telegramClient = Mockito.mock(TelegramClient.class);
-    private final ScrapperClient scrapperClient = Mockito.mock(ScrapperClient.class);
-    private final UntrackCommand command = new UntrackCommand(telegramClient, scrapperClient);
+    private final ScrapperRestClient scrapperRestClient = Mockito.mock(ScrapperRestClient.class);
+    private final UntrackCommand command = new UntrackCommand(telegramClient, scrapperRestClient);
 
     @Test
     void handle_whenLinkProvided_thenDeletesTrackedLink() {
         command.handle(new CommandContext(CHAT_ID, LINK));
 
-        verify(scrapperClient).deleteLink(eq(CHAT_ID), eq(new RemoveLinkRequest(LINK)));
+        verify(scrapperRestClient).deleteLink(eq(CHAT_ID), eq(new RemoveLinkRequest(LINK)));
         assertThat(captureSentMessage()).isNotBlank();
     }
 
@@ -38,14 +38,14 @@ class UntrackCommandTest {
     void handle_whenArgumentIsBlank_thenAsksForLinkFormat() {
         command.handle(new CommandContext(CHAT_ID, "   "));
 
-        verify(scrapperClient, never()).deleteLink(any(), any());
+        verify(scrapperRestClient, never()).deleteLink(any(), any());
         assertThat(captureSentMessage()).contains("/untrack <url>");
     }
 
     @Test
     void handle_whenLinkIsInvalid_thenSendsValidationMessage() {
         doThrow(new BadRequestException("Invalid link request"))
-                .when(scrapperClient)
+                .when(scrapperRestClient)
                 .deleteLink(eq(CHAT_ID), any(RemoveLinkRequest.class));
 
         command.handle(new CommandContext(CHAT_ID, LINK));
@@ -56,7 +56,7 @@ class UntrackCommandTest {
     @Test
     void handle_whenRequestFails_thenSendsScrapperMessage() {
         doThrow(new RequestException("Chat or link doesn't exist"))
-                .when(scrapperClient)
+                .when(scrapperRestClient)
                 .deleteLink(eq(CHAT_ID), any(RemoveLinkRequest.class));
 
         command.handle(new CommandContext(CHAT_ID, LINK));
@@ -67,7 +67,7 @@ class UntrackCommandTest {
     @Test
     void handle_whenScrapperUnavailable_thenSendsUnavailableMessage() {
         doThrow(new UnavailableException("Scrapper is unavailable"))
-                .when(scrapperClient)
+                .when(scrapperRestClient)
                 .deleteLink(eq(CHAT_ID), any(RemoveLinkRequest.class));
 
         command.handle(new CommandContext(CHAT_ID, LINK));

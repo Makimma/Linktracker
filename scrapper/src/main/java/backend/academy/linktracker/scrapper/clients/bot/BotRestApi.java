@@ -6,7 +6,7 @@ import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
 @HttpExchange
-public interface BotApi {
+public interface BotRestApi {
 
     @PostExchange("/updates")
     void sendNotifications(@RequestBody LinkUpdate linkUpdate);

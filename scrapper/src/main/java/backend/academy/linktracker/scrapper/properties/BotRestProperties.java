@@ -18,7 +18,7 @@ import org.springframework.validation.annotation.Validated;
 @Setter
 @EqualsAndHashCode
 @NoArgsConstructor
-public class BotProperties {
+public class BotRestProperties {
 
     @URL
     @NotEmpty

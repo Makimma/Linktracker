@@ -17,13 +17,13 @@ import org.springframework.web.client.RestClientResponseException;
 @Slf4j
 @Component
 @AllArgsConstructor
-public class ScrapperClient {
+public class ScrapperRestClient {
 
-    private final ScrapperApi scrapperApi;
+    private final ScrapperRestApi scrapperRestApi;
 
     public void createChat(Long id) {
         try {
-            scrapperApi.createChat(id);
+            scrapperRestApi.createChat(id);
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
 
@@ -43,7 +43,7 @@ public class ScrapperClient {
 
     public void deleteChat(Long id) {
         try {
-            scrapperApi.deleteChat(id);
+            scrapperRestApi.deleteChat(id);
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
 
@@ -63,7 +63,7 @@ public class ScrapperClient {
 
     public ListLinksResponse getLinks(Long chatId) {
         try {
-            return scrapperApi.getLinks(chatId);
+            return scrapperRestApi.getLinks(chatId);
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
 
@@ -83,7 +83,7 @@ public class ScrapperClient {
 
     public boolean chatExists(Long chatId) {
         try {
-            scrapperApi.getLinks(chatId);
+            scrapperRestApi.getLinks(chatId);
             return true;
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
@@ -104,7 +104,7 @@ public class ScrapperClient {
 
     public LinkResponse createLink(Long chatId, AddLinkRequest request) {
         try {
-            return scrapperApi.createLink(chatId, request);
+            return scrapperRestApi.createLink(chatId, request);
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
 
@@ -128,7 +128,7 @@ public class ScrapperClient {
 
     public LinkResponse deleteLink(Long chatId, RemoveLinkRequest request) {
         try {
-            return scrapperApi.deleteLink(chatId, request);
+            return scrapperRestApi.deleteLink(chatId, request);
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
 

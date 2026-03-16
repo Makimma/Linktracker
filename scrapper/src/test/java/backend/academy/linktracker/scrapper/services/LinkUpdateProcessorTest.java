@@ -6,7 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.clients.bot.BotClient;
+import backend.academy.linktracker.scrapper.clients.bot.BotRestClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
@@ -25,13 +25,13 @@ class LinkUpdateProcessorTest {
     private static final Instant CURRENT_UPDATED_AT = Instant.parse("2026-03-10T10:00:00Z");
     private static final Instant NEW_UPDATED_AT = Instant.parse("2026-03-10T12:00:00Z");
 
-    private final BotClient botClient = Mockito.mock(BotClient.class);
+    private final BotRestClient botRestClient = Mockito.mock(BotRestClient.class);
     private final LinkService linkService = Mockito.mock(LinkService.class);
     private final LinkUpdateHandler firstHandler = Mockito.mock(LinkUpdateHandler.class);
     private final LinkUpdateHandler secondHandler = Mockito.mock(LinkUpdateHandler.class);
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
     private final LinkUpdateProcessor processor =
-            new LinkUpdateProcessor(botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService);
+            new LinkUpdateProcessor(botRestClient, linkService, List.of(firstHandler, secondHandler), subscriptionService);
 
     @Test
     void process_whenMatchingHandlerFindsUpdateAndNotificationSent_thenUpdatesLinkAndSavesIt() {
@@ -39,11 +39,11 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
-        when(botClient.sendUpdate(any(LinkUpdate.class))).thenReturn(true);
+        when(botRestClient.sendUpdate(any(LinkUpdate.class))).thenReturn(true);
 
         processor.process();
 
-        verify(botClient)
+        verify(botRestClient)
                 .sendUpdate(argThat(update -> update.id().equals(LINK_ID)
                         && update.url().equals(GITHUB_URL)
                         && update.tgChatIds().equals(List.of(CHAT_ID))));
@@ -59,7 +59,7 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(botRestClient, never()).sendUpdate(any());
         verify(linkService, never()).save(any());
     }
 
@@ -69,11 +69,11 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
-        when(botClient.sendUpdate(any(LinkUpdate.class))).thenReturn(false);
+        when(botRestClient.sendUpdate(any(LinkUpdate.class))).thenReturn(false);
 
         processor.process();
 
-        verify(botClient).sendUpdate(any(LinkUpdate.class));
+        verify(botRestClient).sendUpdate(any(LinkUpdate.class));
         verify(linkService, never()).save(any());
     }
 
@@ -85,7 +85,7 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(botRestClient, never()).sendUpdate(any());
         verify(linkService).save(link);
     }
 
