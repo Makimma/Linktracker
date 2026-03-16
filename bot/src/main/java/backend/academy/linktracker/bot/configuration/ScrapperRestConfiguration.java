@@ -1,7 +1,7 @@
-package backend.academy.linktracker.scrapper.configurations;
+package backend.academy.linktracker.bot.configuration;
 
-import backend.academy.linktracker.scrapper.clients.bot.BotApi;
-import backend.academy.linktracker.scrapper.properties.BotProperties;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestApi;
+import backend.academy.linktracker.bot.properties.ScrapperRestProperties;
 import java.net.http.HttpClient;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -14,10 +14,10 @@ import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 @Configuration
-public class BotConfiguration {
+public class ScrapperRestConfiguration {
 
-    @Bean("botRestClient")
-    public RestClient botRestClient(BotProperties properties) {
+    @Bean("scrapperRestClient")
+    public RestClient scrapperRestClient(ScrapperRestProperties properties) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -33,9 +33,10 @@ public class BotConfiguration {
     }
 
     @Bean
-    public BotApi botApi(@Qualifier("botRestClient") RestClient botClient) {
-        HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(botClient))
+    public ScrapperRestApi scrapperApi(@Qualifier("scrapperRestClient") RestClient scrapperRestClient) {
+        HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(
+                        RestClientAdapter.create(scrapperRestClient))
                 .build();
-        return proxyFactory.createClient(BotApi.class);
+        return proxyFactory.createClient(ScrapperRestApi.class);
     }
 }

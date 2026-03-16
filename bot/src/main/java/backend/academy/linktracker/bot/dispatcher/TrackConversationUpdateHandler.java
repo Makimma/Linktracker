@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.dispatcher;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 public class TrackConversationUpdateHandler implements UpdateHandler {
 
     private final TelegramClient telegramClient;
-    private final ScrapperClient scrapperClient;
+    private final ScrapperRestClient scrapperRestClient;
     private final TrackSessionService trackSessionService;
     private final TelegramCommandDispatcher commandDispatcher;
 
@@ -109,7 +109,7 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
         List<String> tags = parseTags(text);
 
         try {
-            scrapperClient.createLink(chatId, new AddLinkRequest(session.getLink(), tags));
+            scrapperRestClient.createLink(chatId, new AddLinkRequest(session.getLink(), tags));
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, "Ссылка добавлена в отслеживание");
         } catch (AlreadyExistsException ex) {
@@ -148,7 +148,7 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
 
     private boolean isAlreadyTracked(Long chatId, String link) {
         try {
-            return scrapperClient.getLinks(chatId).links().stream()
+            return scrapperRestClient.getLinks(chatId).links().stream()
                     .anyMatch(existingLink -> link.equals(existingLink.url()));
         } catch (RequestException | UnavailableException ex) {
             log.atWarn()

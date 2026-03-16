@@ -10,9 +10,9 @@ import org.springframework.web.client.RestClientResponseException;
 @Slf4j
 @Component
 @AllArgsConstructor
-public class BotClient {
+public class BotRestClient {
 
-    private final BotApi botApi;
+    private final BotRestApi botRestApi;
 
     public boolean sendUpdate(LinkUpdate update) {
         if (!isValid(update)) {
@@ -21,7 +21,7 @@ public class BotClient {
         }
 
         try {
-            botApi.sendNotifications(update);
+            botRestApi.sendNotifications(update);
             return true;
         } catch (RestClientResponseException ex) {
             log.atWarn()

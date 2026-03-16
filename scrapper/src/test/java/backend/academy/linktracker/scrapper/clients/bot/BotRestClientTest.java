@@ -15,10 +15,10 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClientException;
 
-class BotClientTest {
+class BotRestClientTest {
 
-    private final BotApi botApi = Mockito.mock(BotApi.class);
-    private final BotClient client = new BotClient(botApi);
+    private final BotRestApi botRestApi = Mockito.mock(BotRestApi.class);
+    private final BotRestClient client = new BotRestClient(botRestApi);
 
     @Test
     void sendUpdate_whenPayloadIsValid_thenReturnsTrue() {
@@ -27,7 +27,7 @@ class BotClientTest {
         boolean result = client.sendUpdate(update);
 
         assertThat(result).isTrue();
-        verify(botApi).sendNotifications(update);
+        verify(botRestApi).sendNotifications(update);
     }
 
     @Test
@@ -40,7 +40,7 @@ class BotClientTest {
     @Test
     void sendUpdate_whenClientErrorOccurs_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
-        doThrow(httpClientError(HttpStatus.BAD_REQUEST)).when(botApi).sendNotifications(update);
+        doThrow(httpClientError(HttpStatus.BAD_REQUEST)).when(botRestApi).sendNotifications(update);
 
         boolean result = client.sendUpdate(update);
 
@@ -56,7 +56,7 @@ class BotClientTest {
                         HttpHeaders.EMPTY,
                         new byte[0],
                         StandardCharsets.UTF_8))
-                .when(botApi)
+                .when(botRestApi)
                 .sendNotifications(update);
 
         boolean result = client.sendUpdate(update);
@@ -67,7 +67,7 @@ class BotClientTest {
     @Test
     void sendUpdate_whenTransportFails_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
-        doThrow(new RestClientException("down")).when(botApi).sendNotifications(update);
+        doThrow(new RestClientException("down")).when(botRestApi).sendNotifications(update);
 
         boolean result = client.sendUpdate(update);
 
@@ -77,7 +77,7 @@ class BotClientTest {
     @Test
     void sendUpdate_whenUnexpectedErrorOccurs_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
-        doThrow(new IllegalStateException("boom")).when(botApi).sendNotifications(update);
+        doThrow(new IllegalStateException("boom")).when(botRestApi).sendNotifications(update);
 
         boolean result = client.sendUpdate(update);
 

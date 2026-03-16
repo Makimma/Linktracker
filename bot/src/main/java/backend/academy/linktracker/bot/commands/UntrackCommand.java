@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.commands;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 public class UntrackCommand implements Command {
 
     private final TelegramClient telegramClient;
-    private final ScrapperClient scrapperClient;
+    private final ScrapperRestClient scrapperRestClient;
 
     @Override
     public String name() {
@@ -35,7 +35,7 @@ public class UntrackCommand implements Command {
         }
 
         try {
-            scrapperClient.deleteLink(commandContext.chatId(), new RemoveLinkRequest(link));
+            scrapperRestClient.deleteLink(commandContext.chatId(), new RemoveLinkRequest(link));
             telegramClient.sendMessage(commandContext.chatId(), "Ссылка удалена из отслеживания");
         } catch (BadRequestException ex) {
             telegramClient.sendMessage(commandContext.chatId(), "Некорректная ссылка. Отправьте корректный URL");

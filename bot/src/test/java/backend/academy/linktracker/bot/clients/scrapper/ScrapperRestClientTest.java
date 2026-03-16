@@ -24,22 +24,22 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClientException;
 
-class ScrapperClientTest {
+class ScrapperRestClientTest {
 
-    private final ScrapperApi scrapperApi = Mockito.mock(ScrapperApi.class);
-    private final ScrapperClient client = new ScrapperClient(scrapperApi);
+    private final ScrapperRestApi scrapperRestApi = Mockito.mock(ScrapperRestApi.class);
+    private final ScrapperRestClient client = new ScrapperRestClient(scrapperRestApi);
 
     @Test
     void createChat_whenSuccess_thenDelegatesToApi() {
         client.createChat(1L);
 
-        verify(scrapperApi).createChat(1L);
+        verify(scrapperRestApi).createChat(1L);
     }
 
     @Test
     void createChat_whenBadRequest_thenThrowsBadRequestException() {
         Mockito.doThrow(httpClientError(HttpStatus.BAD_REQUEST))
-                .when(scrapperApi)
+                .when(scrapperRestApi)
                 .createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
@@ -49,7 +49,7 @@ class ScrapperClientTest {
 
     @Test
     void createChat_whenConflict_thenThrowsAlreadyExistsException() {
-        Mockito.doThrow(httpClientError(HttpStatus.CONFLICT)).when(scrapperApi).createChat(1L);
+        Mockito.doThrow(httpClientError(HttpStatus.CONFLICT)).when(scrapperRestApi).createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(AlreadyExistsException.class)
@@ -58,7 +58,7 @@ class ScrapperClientTest {
 
     @Test
     void createChat_whenTransportFails_thenThrowsUnavailableException() {
-        Mockito.doThrow(new RestClientException("down")).when(scrapperApi).createChat(1L);
+        Mockito.doThrow(new RestClientException("down")).when(scrapperRestApi).createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(UnavailableException.class)
@@ -69,17 +69,17 @@ class ScrapperClientTest {
     void getLinks_whenSuccess_thenReturnsResponse() {
         ListLinksResponse response = new ListLinksResponse(
                 List.of(new LinkResponse(1L, "https://github.com/user/repo", List.of("work"))), 1);
-        when(scrapperApi.getLinks(1L)).thenReturn(response);
+        when(scrapperRestApi.getLinks(1L)).thenReturn(response);
 
         ListLinksResponse result = client.getLinks(1L);
 
         assertThat(result).isSameAs(response);
-        verify(scrapperApi).getLinks(1L);
+        verify(scrapperRestApi).getLinks(1L);
     }
 
     @Test
     void getLinks_whenChatMissing_thenThrowsRequestException() {
-        when(scrapperApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
+        when(scrapperRestApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.getLinks(1L))
                 .isInstanceOf(RequestException.class)
@@ -88,7 +88,7 @@ class ScrapperClientTest {
 
     @Test
     void chatExists_whenGetLinksSucceeds_thenReturnsTrue() {
-        when(scrapperApi.getLinks(1L)).thenReturn(new ListLinksResponse(List.of(), 0));
+        when(scrapperRestApi.getLinks(1L)).thenReturn(new ListLinksResponse(List.of(), 0));
 
         boolean result = client.chatExists(1L);
 
@@ -97,7 +97,7 @@ class ScrapperClientTest {
 
     @Test
     void chatExists_whenChatMissing_thenReturnsFalse() {
-        when(scrapperApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
+        when(scrapperRestApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         boolean result = client.chatExists(1L);
 
@@ -107,7 +107,7 @@ class ScrapperClientTest {
     @Test
     void createLink_whenConflict_thenThrowsAlreadyExistsException() {
         AddLinkRequest request = new AddLinkRequest("https://github.com/user/repo", List.of("work"));
-        when(scrapperApi.createLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.CONFLICT));
+        when(scrapperRestApi.createLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.CONFLICT));
 
         assertThatThrownBy(() -> client.createLink(1L, request))
                 .isInstanceOf(AlreadyExistsException.class)
@@ -117,7 +117,7 @@ class ScrapperClientTest {
     @Test
     void deleteLink_whenNotFound_thenThrowsRequestException() {
         RemoveLinkRequest request = new RemoveLinkRequest("https://github.com/user/repo");
-        when(scrapperApi.deleteLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
+        when(scrapperRestApi.deleteLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.deleteLink(1L, request))
                 .isInstanceOf(RequestException.class)
@@ -127,7 +127,7 @@ class ScrapperClientTest {
     @Test
     void deleteLink_whenServerError_thenThrowsRequestException() {
         RemoveLinkRequest request = new RemoveLinkRequest("https://github.com/user/repo");
-        when(scrapperApi.deleteLink(eq(1L), eq(request)))
+        when(scrapperRestApi.deleteLink(eq(1L), eq(request)))
                 .thenThrow(HttpServerErrorException.create(
                         HttpStatus.INTERNAL_SERVER_ERROR,
                         "server",

@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
@@ -34,7 +34,7 @@ class TrackConversationUpdateHandlerTest {
     private static final Long CHAT_ID = 101L;
 
     private TelegramClient telegramClient;
-    private ScrapperClient scrapperClient;
+    private ScrapperRestClient scrapperRestClient;
     private TrackSessionService trackSessionService;
     private TelegramCommandDispatcher commandDispatcher;
     private TrackConversationUpdateHandler handler;
@@ -42,11 +42,11 @@ class TrackConversationUpdateHandlerTest {
     @BeforeEach
     void setUp() {
         telegramClient = mock(TelegramClient.class);
-        scrapperClient = mock(ScrapperClient.class);
+        scrapperRestClient = mock(ScrapperRestClient.class);
         trackSessionService = mock(TrackSessionService.class);
         commandDispatcher = mock(TelegramCommandDispatcher.class);
         handler = new TrackConversationUpdateHandler(
-                telegramClient, scrapperClient, trackSessionService, commandDispatcher);
+                telegramClient, scrapperRestClient, trackSessionService, commandDispatcher);
     }
 
     @Test
@@ -101,7 +101,7 @@ class TrackConversationUpdateHandlerTest {
     void handle_whenLinkAlreadyTracked_thenSendsDuplicateMessage() {
         when(trackSessionService.findByChatId(CHAT_ID))
                 .thenReturn(Optional.of(new TrackSession(CHAT_ID, TrackStep.WAITING_LINK, null)));
-        when(scrapperClient.getLinks(CHAT_ID))
+        when(scrapperRestClient.getLinks(CHAT_ID))
                 .thenReturn(new ListLinksResponse(
                         List.of(new LinkResponse(1L, "https://github.com/user/repo", List.of("work"))), 1));
 
@@ -115,7 +115,7 @@ class TrackConversationUpdateHandlerTest {
     void handle_whenValidNewLink_thenSavesLinkAndRequestsTags() {
         when(trackSessionService.findByChatId(CHAT_ID))
                 .thenReturn(Optional.of(new TrackSession(CHAT_ID, TrackStep.WAITING_LINK, null)));
-        when(scrapperClient.getLinks(CHAT_ID)).thenReturn(new ListLinksResponse(List.of(), 0));
+        when(scrapperRestClient.getLinks(CHAT_ID)).thenReturn(new ListLinksResponse(List.of(), 0));
 
         handler.handle(textUpdate("https://github.com/user/repo", CHAT_ID));
 
@@ -131,7 +131,7 @@ class TrackConversationUpdateHandlerTest {
 
         handler.handle(textUpdate("work, docs, work", CHAT_ID));
 
-        verify(scrapperClient)
+        verify(scrapperRestClient)
                 .createLink(
                         eq(CHAT_ID),
                         argThat((AddLinkRequest request) -> request.link().equals("https://github.com/user/repo")
@@ -146,7 +146,7 @@ class TrackConversationUpdateHandlerTest {
                 .thenReturn(
                         Optional.of(new TrackSession(CHAT_ID, TrackStep.WAITING_TAGS, "https://github.com/user/repo")));
         doThrow(new AlreadyExistsException("Link already tracked"))
-                .when(scrapperClient)
+                .when(scrapperRestClient)
                 .createLink(any(), any(AddLinkRequest.class));
 
         handler.handle(textUpdate("-", CHAT_ID));
@@ -161,7 +161,7 @@ class TrackConversationUpdateHandlerTest {
                 .thenReturn(
                         Optional.of(new TrackSession(CHAT_ID, TrackStep.WAITING_TAGS, "https://github.com/user/repo")));
         doThrow(new UnavailableException("Scrapper is unavailable"))
-                .when(scrapperClient)
+                .when(scrapperRestClient)
                 .createLink(any(), any(AddLinkRequest.class));
 
         handler.handle(textUpdate("work", CHAT_ID));

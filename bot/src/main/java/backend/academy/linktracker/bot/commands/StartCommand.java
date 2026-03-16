@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.commands;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class StartCommand implements Command {
 
     private final TelegramClient telegramClient;
-    private final ScrapperClient scrapperClient;
+    private final ScrapperRestClient scrapperRestClient;
 
     @Override
     public String name() {
@@ -28,7 +28,7 @@ public class StartCommand implements Command {
     @Override
     public void handle(CommandContext commandContext) {
         try {
-            scrapperClient.createChat(commandContext.chatId());
+            scrapperRestClient.createChat(commandContext.chatId());
             telegramClient.sendMessage(
                     commandContext.chatId(), "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
         } catch (AlreadyExistsException ex) {
