@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.clients.scrapper;
 
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
@@ -64,9 +65,9 @@ public class ScrapperGrpcClient {
         } catch (StatusRuntimeException ex) {
             return switch (ex.getStatus().getCode()) {
                 case NOT_FOUND -> false;
-                case INVALID_ARGUMENT -> throw new BadRequestException("Invalid chat id");
-                case UNAVAILABLE -> throw new UnavailableException("Scrapper is unavailable");
-                default -> throw new RequestException("Failed to check chat in scrapper");
+                case INVALID_ARGUMENT -> throw new BadRequestException("Invalid chat id", ex);
+                case UNAVAILABLE -> throw new UnavailableException("Scrapper is unavailable", ex);
+                default -> throw new RequestException("Failed to check chat in scrapper", ex);
             };
         }
     }
@@ -100,11 +101,11 @@ public class ScrapperGrpcClient {
 
     private RuntimeException mapException(StatusRuntimeException ex, String defaultMessage) {
         return switch (ex.getStatus().getCode()) {
-            case INVALID_ARGUMENT -> new BadRequestException(resolveMessage(ex, "Invalid request"));
-            case ALREADY_EXISTS -> new AlreadyExistsException(resolveMessage(ex, "Resource already exists"));
-            case NOT_FOUND -> new RequestException(resolveMessage(ex, "Requested resource was not found"));
-            case UNAVAILABLE -> new UnavailableException("Scrapper is unavailable");
-            default -> new RequestException(defaultMessage);
+            case INVALID_ARGUMENT -> new BadRequestException(resolveMessage(ex, "Invalid request"), ex);
+            case ALREADY_EXISTS -> new AlreadyExistsException(resolveMessage(ex, "Resource already exists"), ex);
+            case NOT_FOUND -> new NotFoundException(resolveMessage(ex, "Requested resource was not found"), ex);
+            case UNAVAILABLE -> new UnavailableException("Scrapper is unavailable", ex);
+            default -> new RequestException(defaultMessage, ex);
         };
     }
 

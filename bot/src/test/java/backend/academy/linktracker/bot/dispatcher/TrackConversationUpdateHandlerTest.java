@@ -15,8 +15,6 @@ import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
-import backend.academy.linktracker.bot.responses.LinkResponse;
-import backend.academy.linktracker.bot.responses.ListLinksResponse;
 import backend.academy.linktracker.bot.services.TrackSessionService;
 import backend.academy.linktracker.bot.state.TrackSession;
 import backend.academy.linktracker.bot.state.TrackStep;
@@ -98,24 +96,9 @@ class TrackConversationUpdateHandlerTest {
     }
 
     @Test
-    void handle_whenLinkAlreadyTracked_thenSendsDuplicateMessage() {
-        when(trackSessionService.findByChatId(CHAT_ID))
-                .thenReturn(Optional.of(new TrackSession(CHAT_ID, TrackStep.WAITING_LINK, null)));
-        when(scrapperRestClient.getLinks(CHAT_ID))
-                .thenReturn(new ListLinksResponse(
-                        List.of(new LinkResponse(1L, "https://github.com/user/repo", List.of("work"))), 1));
-
-        handler.handle(textUpdate("https://github.com/user/repo", CHAT_ID));
-
-        verify(trackSessionService, never()).saveLink(any(), any());
-        assertThat(captureSentMessage()).isNotBlank();
-    }
-
-    @Test
     void handle_whenValidNewLink_thenSavesLinkAndRequestsTags() {
         when(trackSessionService.findByChatId(CHAT_ID))
                 .thenReturn(Optional.of(new TrackSession(CHAT_ID, TrackStep.WAITING_LINK, null)));
-        when(scrapperRestClient.getLinks(CHAT_ID)).thenReturn(new ListLinksResponse(List.of(), 0));
 
         handler.handle(textUpdate("https://github.com/user/repo", CHAT_ID));
 

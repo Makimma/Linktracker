@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
@@ -55,7 +56,7 @@ class UntrackCommandTest {
 
     @Test
     void handle_whenRequestFails_thenSendsScrapperMessage() {
-        doThrow(new RequestException("Chat or link doesn't exist"))
+        doThrow(new NotFoundException("Chat or link doesn't exist"))
                 .when(scrapperRestClient)
                 .deleteLink(eq(CHAT_ID), any(RemoveLinkRequest.class));
 

@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.dispatcher;
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
@@ -113,7 +114,7 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
         } catch (AlreadyExistsException ex) {
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, "Ссылка уже отслеживается");
-        } catch (RequestException ex) {
+        } catch (NotFoundException | RequestException ex) {
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, ex.getMessage());
         } catch (UnavailableException ex) {

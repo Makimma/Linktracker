@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.commands;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.responses.LinkResponse;
@@ -40,7 +41,7 @@ public class ListCommand implements Command {
             }
 
             telegramClient.sendMessage(commandContext.chatId(), formatLinks(links, tag));
-        } catch (RequestException ex) {
+        } catch (NotFoundException | RequestException ex) {
             telegramClient.sendMessage(commandContext.chatId(), ex.getMessage());
         } catch (UnavailableException ex) {
             telegramClient.sendMessage(commandContext.chatId(), "Ошибка бота, попробуйте позже ((");
