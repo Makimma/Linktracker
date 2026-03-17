@@ -6,8 +6,10 @@ import backend.academy.linktracker.grpc.common.Empty;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @AllArgsConstructor
 public class BotGrpcService extends BotServiceGrpc.BotServiceImplBase {
@@ -17,14 +19,25 @@ public class BotGrpcService extends BotServiceGrpc.BotServiceImplBase {
     @Override
     public void sendUpdates(LinkUpdate update, StreamObserver<Empty> responseObserver) {
         try {
+            log.atInfo()
+                    .addKeyValue("updateId", update.getId())
+                    .addKeyValue("url", update.getUrl())
+                    .addKeyValue("tgChatIdsCount", update.getTgChatIdsCount())
+                    .log("Received gRPC bot update request");
+
             botUpdatesService.sendMessages(
-                update.getId(),
-                update.getUrl(),
-                update.getDescription(),
-                update.getTgChatIdsList());
+                    update.getId(),
+                    update.getUrl(),
+                    update.getDescription(),
+                    update.getTgChatIdsList());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("updateId", update.getId())
+                    .addKeyValue("tgChatIdsCount", update.getTgChatIdsCount())
+                    .log("Completed gRPC bot update request");
         } catch (Exception ex) {
             responseObserver.onError(Status.INTERNAL
                     .withDescription("Failed to send Telegram updates")
