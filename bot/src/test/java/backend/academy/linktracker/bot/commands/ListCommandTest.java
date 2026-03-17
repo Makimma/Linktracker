@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.responses.LinkResponse;
@@ -80,7 +81,7 @@ class ListCommandTest {
 
     @Test
     void handle_whenScrapperReturnsRequestError_thenSendsErrorMessage() {
-        doThrow(new RequestException("Chat doesn't exist")).when(scrapperRestClient).getLinks(CHAT_ID);
+        doThrow(new NotFoundException("Chat doesn't exist")).when(scrapperRestClient).getLinks(CHAT_ID);
 
         command.handle(new CommandContext(CHAT_ID, ""));
 

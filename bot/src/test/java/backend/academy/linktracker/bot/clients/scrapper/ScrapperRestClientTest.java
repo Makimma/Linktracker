@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 
 class ScrapperRestClientTest {
@@ -57,12 +59,23 @@ class ScrapperRestClientTest {
     }
 
     @Test
-    void createChat_whenTransportFails_thenThrowsUnavailableException() {
-        Mockito.doThrow(new RestClientException("down")).when(scrapperRestApi).createChat(1L);
+    void createChat_whenResourceAccessFails_thenThrowsUnavailableException() {
+        Mockito.doThrow(new ResourceAccessException("down")).when(scrapperRestApi).createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(UnavailableException.class)
                 .hasMessage("Scrapper is unavailable");
+    }
+
+    @Test
+    void createChat_whenGenericRestClientFails_thenThrowsRequestException() {
+        Mockito.doThrow(new RestClientException("client failure"))
+                .when(scrapperRestApi)
+                .createChat(1L);
+
+        assertThatThrownBy(() -> client.createChat(1L))
+                .isInstanceOf(RequestException.class)
+                .hasMessage("Failed to create chat in scrapper");
     }
 
     @Test
@@ -78,11 +91,11 @@ class ScrapperRestClientTest {
     }
 
     @Test
-    void getLinks_whenChatMissing_thenThrowsRequestException() {
+    void getLinks_whenChatMissing_thenThrowsNotFoundException() {
         when(scrapperRestApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.getLinks(1L))
-                .isInstanceOf(RequestException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessage("Chat doesn't exist");
     }
 
@@ -115,12 +128,12 @@ class ScrapperRestClientTest {
     }
 
     @Test
-    void deleteLink_whenNotFound_thenThrowsRequestException() {
+    void deleteLink_whenNotFound_thenThrowsNotFoundException() {
         RemoveLinkRequest request = new RemoveLinkRequest("https://github.com/user/repo");
         when(scrapperRestApi.deleteLink(eq(1L), eq(request))).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.deleteLink(1L, request))
-                .isInstanceOf(RequestException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessage("Chat or link doesn't exist");
     }
 

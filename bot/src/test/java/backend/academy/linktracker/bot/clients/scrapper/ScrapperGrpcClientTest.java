@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
@@ -72,13 +73,13 @@ class ScrapperGrpcClientTest {
     }
 
     @Test
-    void getLinks_whenStatusIsNotFound_thenThrowsRequestException() {
+    void getLinks_whenStatusIsNotFound_thenThrowsNotFoundException() {
         when(scrapperServiceBlockingStub.getLinks(any()))
                 .thenThrow(
                         Status.NOT_FOUND.withDescription("Chat doesn't exist").asRuntimeException());
 
         assertThatThrownBy(() -> client.getLinks(1L))
-                .isInstanceOf(RequestException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessage("Chat doesn't exist");
     }
 
@@ -117,7 +118,7 @@ class ScrapperGrpcClientTest {
     }
 
     @Test
-    void deleteLink_whenStatusIsNotFound_thenThrowsRequestException() {
+    void deleteLink_whenStatusIsNotFound_thenThrowsNotFoundException() {
         RemoveLinkRequest request = new RemoveLinkRequest("https://github.com/user/repo");
         when(scrapperServiceBlockingStub.removeLink(any()))
                 .thenThrow(Status.NOT_FOUND
@@ -125,7 +126,7 @@ class ScrapperGrpcClientTest {
                         .asRuntimeException());
 
         assertThatThrownBy(() -> client.deleteLink(1L, request))
-                .isInstanceOf(RequestException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessage("Chat or link doesn't exist");
     }
 

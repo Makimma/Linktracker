@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.commands;
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
+import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
@@ -39,7 +40,7 @@ public class UntrackCommand implements Command {
             telegramClient.sendMessage(commandContext.chatId(), "Ссылка удалена из отслеживания");
         } catch (BadRequestException ex) {
             telegramClient.sendMessage(commandContext.chatId(), "Некорректная ссылка. Отправьте корректный URL");
-        } catch (RequestException ex) {
+        } catch (NotFoundException | RequestException ex) {
             telegramClient.sendMessage(commandContext.chatId(), ex.getMessage());
         } catch (UnavailableException ex) {
             telegramClient.sendMessage(commandContext.chatId(), "Отслеживание временно недоступно");
