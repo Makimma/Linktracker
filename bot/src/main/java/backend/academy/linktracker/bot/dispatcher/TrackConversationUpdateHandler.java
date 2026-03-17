@@ -8,7 +8,6 @@ import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.services.TrackSessionService;
 import backend.academy.linktracker.bot.state.TrackSession;
-import backend.academy.linktracker.bot.state.TrackStep;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
 import java.net.URI;
@@ -60,20 +59,24 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
             return;
         }
 
-        if (session.getStep() == TrackStep.WAITING_LINK) {
-            handleLink(chatId, text);
-            return;
-        }
-
-        if (session.getStep() == TrackStep.WAITING_TAGS) {
-            handleTags(chatId, session, text);
-            return;
+        switch (session.getStep()) {
+            case WAITING_LINK -> {
+                handleLink(chatId, text);
+                return;
+            }
+            case WAITING_TAGS -> {
+                handleTags(chatId, session, text);
+                return;
+            }
         }
 
         log.atWarn()
                 .addKeyValue("chatId", chatId)
                 .addKeyValue("step", session.getStep())
                 .log("Unknown track session step");
+
+        trackSessionService.cancel(chatId);
+        telegramClient.sendMessage(chatId, "Отслеживание отменено");
     }
 
     private void handleCommand(Long chatId, Update update, String text) {
@@ -93,11 +96,6 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
     private void handleLink(Long chatId, String text) {
         if (!isValidTrackableUrl(text)) {
             telegramClient.sendMessage(chatId, "Некорректная ссылка. Отправьте корректный URL с http или https");
-            return;
-        }
-
-        if (isAlreadyTracked(chatId, text)) {
-            telegramClient.sendMessage(chatId, "Ссылка уже отслеживается");
             return;
         }
 
@@ -142,20 +140,6 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
             String scheme = uri.getScheme();
             return uri.getHost() != null && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
         } catch (IllegalArgumentException ex) {
-            return false;
-        }
-    }
-
-    private boolean isAlreadyTracked(Long chatId, String link) {
-        try {
-            return scrapperRestClient.getLinks(chatId).links().stream()
-                    .anyMatch(existingLink -> link.equals(existingLink.url()));
-        } catch (RequestException | UnavailableException ex) {
-            log.atWarn()
-                    .addKeyValue("chatId", chatId)
-                    .addKeyValue("link", link)
-                    .setCause(ex)
-                    .log("Failed to check tracked links before continuing track flow");
             return false;
         }
     }
