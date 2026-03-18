@@ -11,9 +11,8 @@ import org.springframework.stereotype.Service;
 public class TelegramChatService {
 
     private final TelegramChatRepository telegramChatRepository;
-    private final SubscriptionService subscriptionService;
 
-    public void save(Long id) {
+    public void createChat(Long id) {
         if (telegramChatRepository.existsById(id)) {
             throw new AlreadyExistsException("Chat already exist");
         }
@@ -24,11 +23,14 @@ public class TelegramChatService {
         return telegramChatRepository.existsById(id);
     }
 
-    public void delete(Long id) {
+    public void ensureExists(Long id) {
         if (!telegramChatRepository.existsById(id)) {
             throw new NotFoundException("Chat doesn't exists");
         }
-        subscriptionService.removeAllByChatId(id);
+    }
+
+    public void deleteChat(Long id) {
+        ensureExists(id);
         telegramChatRepository.deleteById(id);
     }
 }

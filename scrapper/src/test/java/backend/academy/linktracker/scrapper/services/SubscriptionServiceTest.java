@@ -13,7 +13,6 @@ import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
-import backend.academy.linktracker.scrapper.repository.TelegramChatRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -32,17 +31,17 @@ class SubscriptionServiceTest {
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
 
     private LinkService linkService;
-    private TelegramChatRepository telegramChatRepository;
+    private TelegramChatService telegramChatService;
     private SubscriptionRepository subscriptionRepository;
     private SubscriptionService service;
 
     @BeforeEach
     void setUp() {
         linkService = Mockito.mock(LinkService.class);
-        telegramChatRepository = Mockito.mock(TelegramChatRepository.class);
+        telegramChatService = Mockito.mock(TelegramChatService.class);
         subscriptionRepository = Mockito.mock(SubscriptionRepository.class);
         service = new SubscriptionService(
-                Clock.fixed(NOW, ZoneOffset.UTC), linkService, telegramChatRepository, subscriptionRepository);
+                Clock.fixed(NOW, ZoneOffset.UTC), linkService, telegramChatService, subscriptionRepository);
     }
 
     @Test
@@ -82,7 +81,7 @@ class SubscriptionServiceTest {
 
     @Test
     void subscribe_whenChatDoesNotExist_thenThrowsNotFoundException() {
-        when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(false);
+        when(telegramChatService.exists(CHAT_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
                 .isInstanceOf(NotFoundException.class)
@@ -130,14 +129,14 @@ class SubscriptionServiceTest {
         when(subscriptionRepository.existsByLinkId(20L)).thenReturn(true);
         when(linkService.getLink(10L)).thenReturn(firstLink);
 
-        service.removeAllByChatId(CHAT_ID);
+        service.removeSubscriptionsByChatId(CHAT_ID);
 
         verify(linkService).delete(firstLink);
         verify(linkService, never()).getLink(20L);
     }
 
     private void existingChat() {
-        when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(true);
+        when(telegramChatService.exists(CHAT_ID)).thenReturn(true);
     }
 
     private void existingLink(Link link) {
