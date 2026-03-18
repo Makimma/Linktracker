@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.dispatcher;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Component;
 public class TrackConversationUpdateHandler implements UpdateHandler {
 
     private final TelegramClient telegramClient;
-    private final ScrapperRestClient scrapperRestClient;
+    private final ScrapperClient scrapperClient;
     private final TrackSessionService trackSessionService;
     private final TelegramCommandDispatcher commandDispatcher;
 
@@ -108,7 +108,7 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
         List<String> tags = parseTags(text);
 
         try {
-            scrapperRestClient.createLink(chatId, new AddLinkRequest(session.getLink(), tags));
+            scrapperClient.createLink(chatId, new AddLinkRequest(session.getLink(), tags));
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, "Ссылка добавлена в отслеживание");
         } catch (AlreadyExistsException ex) {

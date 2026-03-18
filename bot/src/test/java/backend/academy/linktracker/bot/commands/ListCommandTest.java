@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
@@ -23,12 +23,12 @@ class ListCommandTest {
     private static final Long CHAT_ID = 101L;
 
     private final TelegramClient telegramClient = Mockito.mock(TelegramClient.class);
-    private final ScrapperRestClient scrapperRestClient = Mockito.mock(ScrapperRestClient.class);
-    private final ListCommand command = new ListCommand(telegramClient, scrapperRestClient);
+    private final ScrapperClient scrapperClient = Mockito.mock(ScrapperClient.class);
+    private final ListCommand command = new ListCommand(telegramClient, scrapperClient);
 
     @Test
     void handle_whenLinksExist_thenSendsFormattedList() {
-        when(scrapperRestClient.getLinks(CHAT_ID))
+        when(scrapperClient.getLinks(CHAT_ID))
                 .thenReturn(new ListLinksResponse(
                         List.of(
                                 new LinkResponse(1L, "https://github.com/user/repo", List.of("work")),
@@ -44,7 +44,7 @@ class ListCommandTest {
 
     @Test
     void handle_whenTagProvided_thenFiltersLinksByTag() {
-        when(scrapperRestClient.getLinks(CHAT_ID))
+        when(scrapperClient.getLinks(CHAT_ID))
                 .thenReturn(new ListLinksResponse(
                         List.of(
                                 new LinkResponse(1L, "https://github.com/user/repo", List.of("work")),
@@ -61,7 +61,7 @@ class ListCommandTest {
 
     @Test
     void handle_whenNoLinksExist_thenSendsEmptyListMessage() {
-        when(scrapperRestClient.getLinks(CHAT_ID)).thenReturn(new ListLinksResponse(List.of(), 0));
+        when(scrapperClient.getLinks(CHAT_ID)).thenReturn(new ListLinksResponse(List.of(), 0));
 
         command.handle(new CommandContext(CHAT_ID, ""));
 
@@ -70,7 +70,7 @@ class ListCommandTest {
 
     @Test
     void handle_whenNoLinksMatchTag_thenSendsEmptyListMessage() {
-        when(scrapperRestClient.getLinks(CHAT_ID))
+        when(scrapperClient.getLinks(CHAT_ID))
                 .thenReturn(new ListLinksResponse(
                         List.of(new LinkResponse(1L, "https://github.com/user/repo", List.of("work"))), 1));
 
@@ -81,7 +81,7 @@ class ListCommandTest {
 
     @Test
     void handle_whenScrapperReturnsRequestError_thenSendsErrorMessage() {
-        doThrow(new NotFoundException("Chat doesn't exist")).when(scrapperRestClient).getLinks(CHAT_ID);
+        doThrow(new NotFoundException("Chat doesn't exist")).when(scrapperClient).getLinks(CHAT_ID);
 
         command.handle(new CommandContext(CHAT_ID, ""));
 
@@ -91,7 +91,7 @@ class ListCommandTest {
     @Test
     void handle_whenScrapperIsUnavailable_thenSendsUnavailableMessage() {
         doThrow(new UnavailableException("Scrapper is unavailable"))
-                .when(scrapperRestClient)
+                .when(scrapperClient)
                 .getLinks(CHAT_ID);
 
         command.handle(new CommandContext(CHAT_ID, ""));

@@ -59,6 +59,17 @@ class ScrapperRestClientTest {
     }
 
     @Test
+    void createChat_whenConflictContainsApiErrorMessage_thenUsesResponseMessage() {
+        Mockito.doThrow(httpClientErrorWithMessage(HttpStatus.CONFLICT, "Chat already exists"))
+                .when(scrapperRestApi)
+                .createChat(1L);
+
+        assertThatThrownBy(() -> client.createChat(1L))
+                .isInstanceOf(AlreadyExistsException.class)
+                .hasMessage("Chat already exists");
+    }
+
+    @Test
     void createChat_whenResourceAccessFails_thenThrowsUnavailableException() {
         Mockito.doThrow(new ResourceAccessException("down")).when(scrapperRestApi).createChat(1L);
 
@@ -97,6 +108,17 @@ class ScrapperRestClientTest {
         assertThatThrownBy(() -> client.getLinks(1L))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Chat doesn't exist");
+    }
+
+    @Test
+    void deleteChat_whenBadRequest_thenThrowsBadRequestException() {
+        Mockito.doThrow(httpClientError(HttpStatus.BAD_REQUEST))
+                .when(scrapperRestApi)
+                .deleteChat(1L);
+
+        assertThatThrownBy(() -> client.deleteChat(1L))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Invalid chat id");
     }
 
     @Test
@@ -156,5 +178,24 @@ class ScrapperRestClientTest {
     private static HttpClientErrorException httpClientError(HttpStatus status) {
         return HttpClientErrorException.create(
                 status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
+    }
+
+    private static HttpClientErrorException httpClientErrorWithMessage(HttpStatus status, String message) {
+        String responseBody = """
+                {
+                  "description": "error",
+                  "code": "%s",
+                  "exceptionName": "TestException",
+                  "exceptionMessage": "%s",
+                  "stacktrace": []
+                }
+                """
+                .formatted(status.value(), message);
+        return HttpClientErrorException.create(
+                status,
+                status.getReasonPhrase(),
+                HttpHeaders.EMPTY,
+                responseBody.getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8);
     }
 }

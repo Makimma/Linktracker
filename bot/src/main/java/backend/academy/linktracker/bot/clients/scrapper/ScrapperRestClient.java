@@ -12,20 +12,19 @@ import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-@Slf4j
 @Component
 @AllArgsConstructor
-public class ScrapperRestClient {
+public class ScrapperRestClient implements ScrapperClient {
 
     private final ScrapperRestApi scrapperRestApi;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Override
     public void createChat(Long id) {
         try {
             scrapperRestApi.createChat(id);
@@ -36,6 +35,7 @@ public class ScrapperRestClient {
         }
     }
 
+    @Override
     public void deleteChat(Long id) {
         try {
             scrapperRestApi.deleteChat(id);
@@ -46,6 +46,7 @@ public class ScrapperRestClient {
         }
     }
 
+    @Override
     public ListLinksResponse getLinks(Long chatId) {
         try {
             return scrapperRestApi.getLinks(chatId);
@@ -56,6 +57,7 @@ public class ScrapperRestClient {
         }
     }
 
+    @Override
     public boolean chatExists(Long chatId) {
         try {
             scrapperRestApi.getLinks(chatId);
@@ -77,6 +79,7 @@ public class ScrapperRestClient {
         }
     }
 
+    @Override
     public LinkResponse createLink(Long chatId, AddLinkRequest request) {
         try {
             return scrapperRestApi.createLink(chatId, request);
@@ -88,6 +91,7 @@ public class ScrapperRestClient {
         }
     }
 
+    @Override
     public LinkResponse deleteLink(Long chatId, RemoveLinkRequest request) {
         try {
             return scrapperRestApi.deleteLink(chatId, request);
