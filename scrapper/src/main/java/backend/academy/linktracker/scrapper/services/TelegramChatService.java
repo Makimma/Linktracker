@@ -14,7 +14,7 @@ public class TelegramChatService {
 
     public void createChat(Long id) {
         if (telegramChatRepository.existsById(id)) {
-            throw new AlreadyExistsException("Chat already exist");
+            throw new AlreadyExistsException("Chat already exists");
         }
         telegramChatRepository.save(id);
     }
@@ -25,7 +25,7 @@ public class TelegramChatService {
 
     public void ensureExists(Long id) {
         if (!telegramChatRepository.existsById(id)) {
-            throw new NotFoundException("Chat doesn't exists");
+            throw new NotFoundException("Chat doesn't exist");
         }
     }
 
