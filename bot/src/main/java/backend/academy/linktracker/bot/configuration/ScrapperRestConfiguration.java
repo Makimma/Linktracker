@@ -16,7 +16,9 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 @Configuration
 public class ScrapperRestConfiguration {
 
-    @Bean("scrapperRestClient")
+    private static final String SCRAPPER_REST_HTTP_CLIENT_BEAN = "scrapperRestHttpClient";
+
+    @Bean(SCRAPPER_REST_HTTP_CLIENT_BEAN)
     public RestClient scrapperRestClient(ScrapperRestProperties properties) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
@@ -33,7 +35,7 @@ public class ScrapperRestConfiguration {
     }
 
     @Bean
-    public ScrapperRestApi scrapperApi(@Qualifier("scrapperRestClient") RestClient scrapperRestClient) {
+    public ScrapperRestApi scrapperApi(@Qualifier(SCRAPPER_REST_HTTP_CLIENT_BEAN) RestClient scrapperRestClient) {
         HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(
                         RestClientAdapter.create(scrapperRestClient))
                 .build();
