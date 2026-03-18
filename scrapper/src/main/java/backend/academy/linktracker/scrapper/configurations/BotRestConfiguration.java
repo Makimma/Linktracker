@@ -16,7 +16,9 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 @Configuration
 public class BotRestConfiguration {
 
-    @Bean("botRestClient")
+    private static final String BOT_REST_HTTP_CLIENT_BEAN = "botRestHttpClient";
+
+    @Bean(BOT_REST_HTTP_CLIENT_BEAN)
     public RestClient botRestClient(BotRestProperties properties) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
@@ -33,7 +35,7 @@ public class BotRestConfiguration {
     }
 
     @Bean
-    public BotRestApi botApi(@Qualifier("botRestClient") RestClient botClient) {
+    public BotRestApi botApi(@Qualifier(BOT_REST_HTTP_CLIENT_BEAN) RestClient botClient) {
         HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(botClient))
                 .build();
         return proxyFactory.createClient(BotRestApi.class);
