@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.services;
 
-import backend.academy.linktracker.scrapper.clients.bot.BotRestClient;
+import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
@@ -15,8 +15,7 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class LinkUpdateProcessor {
 
-    private final BotRestClient botRestClient;
-    //    private final BotGrpcClient botClient;
+    private final BotClient botClient;
     private final LinkService linkService;
     private final List<LinkUpdateHandler> updateHandlers;
     private final SubscriptionService subscriptionService;
@@ -47,7 +46,7 @@ public class LinkUpdateProcessor {
                         .toList();
 
                 boolean notificationSent = chatIds.isEmpty()
-                        || botRestClient.sendUpdate(
+                        || botClient.sendUpdate(
                                 new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds));
 
                 if (notificationSent) {

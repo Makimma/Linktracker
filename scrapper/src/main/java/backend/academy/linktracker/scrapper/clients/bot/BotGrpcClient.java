@@ -10,10 +10,11 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @AllArgsConstructor
-public class BotGrpcClient {
+public class BotGrpcClient implements BotClient {
 
     private final BotServiceGrpc.BotServiceBlockingStub botServiceBlockingStub;
 
+    @Override
     public boolean sendUpdate(LinkUpdate update) {
         if (!isValid(update)) {
             log.atWarn().addKeyValue("linkUpdate", update).log("Skip bot gRPC notification: invalid update payload");
