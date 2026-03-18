@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.controllers.grpc;
 
 import backend.academy.linktracker.grpc.common.Empty;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
+import backend.academy.linktracker.grpc.scrapper.ChatExistsResponse;
 import backend.academy.linktracker.grpc.scrapper.GetLinksRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.ListLinksResponse;
@@ -63,6 +64,29 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .log("Completed gRPC delete chat request");
         } catch (Exception ex) {
             handleError(ex, "Failed to delete chat", responseObserver);
+        }
+    }
+
+    @Override
+    public void chatExists(TgChatId tgChatId, StreamObserver<ChatExistsResponse> responseObserver) {
+        try {
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .log("Received gRPC chat exists request");
+
+            var response = ChatExistsResponse.newBuilder()
+                    .setExists(telegramChatManagementService.chatExists(tgChatId.getId()))
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .addKeyValue("exists", response.getExists())
+                    .log("Completed gRPC chat exists request");
+        } catch (Exception ex) {
+            handleError(ex, "Failed to check chat existence", responseObserver);
         }
     }
 

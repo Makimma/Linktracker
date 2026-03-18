@@ -94,10 +94,10 @@ class ScrapperGrpcClientTest {
     }
 
     @Test
-    void chatExists_whenGetLinksSucceeds_thenReturnsTrue() {
-        when(scrapperServiceBlockingStub.getLinks(any()))
-                .thenReturn(backend.academy.linktracker.grpc.scrapper.ListLinksResponse.newBuilder()
-                        .setSize(0)
+    void chatExists_whenGrpcExistsReturnsTrue_thenReturnsTrue() {
+        when(scrapperServiceBlockingStub.chatExists(any()))
+                .thenReturn(backend.academy.linktracker.grpc.scrapper.ChatExistsResponse.newBuilder()
+                        .setExists(true)
                         .build());
 
         boolean result = client.chatExists(1L);
@@ -106,8 +106,11 @@ class ScrapperGrpcClientTest {
     }
 
     @Test
-    void chatExists_whenStatusIsNotFound_thenReturnsFalse() {
-        when(scrapperServiceBlockingStub.getLinks(any())).thenThrow(Status.NOT_FOUND.asRuntimeException());
+    void chatExists_whenGrpcExistsReturnsFalse_thenReturnsFalse() {
+        when(scrapperServiceBlockingStub.chatExists(any()))
+                .thenReturn(backend.academy.linktracker.grpc.scrapper.ChatExistsResponse.newBuilder()
+                        .setExists(false)
+                        .build());
 
         boolean result = client.chatExists(1L);
 

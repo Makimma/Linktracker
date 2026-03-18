@@ -10,6 +10,7 @@ option java_package = "backend.academy.linktracker.grpc.scrapper";
 service ScrapperService {
     rpc RegisterChat(TgChatId) returns (Empty);
     rpc DeleteChat(TgChatId) returns (Empty);
+    rpc ChatExists(TgChatId) returns (ChatExistsResponse);
     rpc GetLinks(GetLinksRequest) returns (ListLinksResponse);
     rpc AddLink(AddLinkRequest) returns (LinkResponse);
     rpc RemoveLink(RemoveLinkRequest) returns (LinkResponse);
@@ -27,6 +28,10 @@ message LinkResponse {
 
 message GetLinksRequest {
     int64 chat_id = 1;
+}
+
+message ChatExistsResponse {
+    bool exists = 1;
 }
 
 message AddLinkRequest {

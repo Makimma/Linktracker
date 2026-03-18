@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.services;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doThrow;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import org.junit.jupiter.api.Test;
@@ -45,5 +46,13 @@ class TelegramChatManagementServiceTest {
 
         verify(subscriptionService, never()).removeSubscriptionsByChatId(CHAT_ID);
         verify(telegramChatService, never()).deleteChat(CHAT_ID);
+    }
+
+    @Test
+    void chatExists_returnsRepositoryState() {
+        Mockito.when(telegramChatService.exists(CHAT_ID)).thenReturn(true);
+
+        assertThat(service.chatExists(CHAT_ID)).isTrue();
+        verify(telegramChatService).exists(CHAT_ID);
     }
 }
