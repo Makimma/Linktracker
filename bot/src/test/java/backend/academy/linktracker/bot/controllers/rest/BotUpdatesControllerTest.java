@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.controllers;
+package backend.academy.linktracker.bot.controllers.rest;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -6,9 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import backend.academy.linktracker.bot.services.BotUpdatesService;
 import java.util.List;
 import java.util.stream.Stream;
-import backend.academy.linktracker.bot.services.BotUpdatesService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -40,8 +40,7 @@ public class BotUpdatesControllerTest {
 
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("invalidBodies")
-    public void sendNotifications_whenRequestIsNotValid_thenThrowException(String body)
-            throws Exception {
+    public void sendNotifications_whenRequestIsNotValid_thenThrowException(String body) throws Exception {
         mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("400"))
@@ -58,7 +57,9 @@ public class BotUpdatesControllerTest {
                 Arguments.of("url is null", json("1", "null", "\"upd\"", "[10,20]")),
                 Arguments.of("id is zero", json("0", "\"https://example.com\"", "\"upd\"", "[10,20]")),
                 Arguments.of("id is null", json("null", "\"https://example.com\"", "\"upd\"", "[10,20]")),
-                Arguments.of("missing id", """
+                Arguments.of(
+                        "missing id",
+                        """
                 {
                   "url": "https://example.com",
                   "description": "upd",
@@ -69,7 +70,9 @@ public class BotUpdatesControllerTest {
                 Arguments.of("description is null", json("1", "\"https://example.com\"", "null", "[10,20]")),
                 Arguments.of("empty chatIds", json("1", "\"https://example.com\"", "\"upd\"", "[]")),
                 Arguments.of("chatIds is null", json("1", "\"https://example.com\"", "\"upd\"", "null")),
-                Arguments.of("missing chatIds", """
+                Arguments.of(
+                        "missing chatIds",
+                        """
                 {
                   "id": 1,
                   "url": "https://example.com",

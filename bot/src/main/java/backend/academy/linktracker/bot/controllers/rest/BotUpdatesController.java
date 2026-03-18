@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.controllers;
+package backend.academy.linktracker.bot.controllers.rest;
 
 import backend.academy.linktracker.bot.requests.LinkUpdate;
 import backend.academy.linktracker.bot.services.BotUpdatesService;
