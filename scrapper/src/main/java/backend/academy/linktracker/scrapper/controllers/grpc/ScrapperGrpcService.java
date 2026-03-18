@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @AllArgsConstructor
-public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceImplBase {
+public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImplBase {
 
     private final TelegramChatManagementService telegramChatManagementService;
     private final LinkManagementService linkManagementService;

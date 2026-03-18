@@ -23,12 +23,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-class ScrapperGrpcControllerTest {
+class ScrapperGrpcServiceTest {
 
     private final TelegramChatManagementService telegramChatManagementService = mock(TelegramChatManagementService.class);
     private final LinkManagementService linkManagementService = mock(LinkManagementService.class);
-    private final ScrapperGrpcController controller =
-            new ScrapperGrpcController(telegramChatManagementService, linkManagementService);
+    private final ScrapperGrpcService controller = new ScrapperGrpcService(telegramChatManagementService, linkManagementService);
 
     @Test
     void registerChat_whenRequestIsValid_thenDelegatesAndCompletes() {
