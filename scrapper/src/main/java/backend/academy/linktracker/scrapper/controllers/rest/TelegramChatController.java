@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.controllers;
+package backend.academy.linktracker.scrapper.controllers.rest;
 
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import lombok.AllArgsConstructor;

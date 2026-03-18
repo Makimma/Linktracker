@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.controllers;
+package backend.academy.linktracker.scrapper.controllers.grpc;
 
 import backend.academy.linktracker.grpc.common.Empty;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
