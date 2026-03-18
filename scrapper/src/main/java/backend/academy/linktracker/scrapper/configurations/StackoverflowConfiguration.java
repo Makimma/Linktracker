@@ -20,7 +20,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Configuration
 public class StackoverflowConfiguration {
 
-    @Bean("stackOverflowRestClient")
+    private static final String STACKOVERFLOW_REST_HTTP_CLIENT_BEAN = "stackoverflowRestHttpClient";
+
+    @Bean(STACKOVERFLOW_REST_HTTP_CLIENT_BEAN)
     public RestClient stackoverflowRestClient(StackoverflowProperties properties) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
@@ -59,7 +61,8 @@ public class StackoverflowConfiguration {
     }
 
     @Bean
-    public StackoverflowApi stackoverflowApi(@Qualifier("stackOverflowRestClient") RestClient stackOverflowRestClient) {
+    public StackoverflowApi stackoverflowApi(
+            @Qualifier(STACKOVERFLOW_REST_HTTP_CLIENT_BEAN) RestClient stackOverflowRestClient) {
         HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(
                         RestClientAdapter.create(stackOverflowRestClient))
                 .build();
