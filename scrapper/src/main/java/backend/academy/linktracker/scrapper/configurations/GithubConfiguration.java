@@ -16,7 +16,9 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 @Configuration
 public class GithubConfiguration {
 
-    @Bean("githubRestClient")
+    private static final String GITHUB_REST_HTTP_CLIENT_BEAN = "githubRestHttpClient";
+
+    @Bean(GITHUB_REST_HTTP_CLIENT_BEAN)
     public RestClient githubRestClient(GithubProperties properties) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
@@ -41,7 +43,7 @@ public class GithubConfiguration {
     }
 
     @Bean
-    public GithubApi githubApi(@Qualifier("githubRestClient") RestClient githubRestClient) {
+    public GithubApi githubApi(@Qualifier(GITHUB_REST_HTTP_CLIENT_BEAN) RestClient githubRestClient) {
         HttpServiceProxyFactory proxyFactory = HttpServiceProxyFactory.builderFor(
                         RestClientAdapter.create(githubRestClient))
                 .build();
