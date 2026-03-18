@@ -16,30 +16,33 @@ import org.springframework.stereotype.Component;
 
 @Component
 @AllArgsConstructor
-public class ScrapperGrpcClient {
+public class ScrapperGrpcClient implements ScrapperClient {
 
     private final ScrapperServiceGrpc.ScrapperServiceBlockingStub scrapperServiceBlockingStub;
 
+    @Override
     public void createChat(Long id) {
         try {
             scrapperServiceBlockingStub.registerChat(backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
                     .setId(id)
                     .build());
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to create chat in scrapper");
+            throw mapException(ex, "Failed to create chat in scrapper", "Invalid chat id", null, "Chat already exists");
         }
     }
 
+    @Override
     public void deleteChat(Long id) {
         try {
             scrapperServiceBlockingStub.deleteChat(backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
                     .setId(id)
                     .build());
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to delete chat in scrapper");
+            throw mapException(ex, "Failed to delete chat in scrapper", "Invalid chat id", "Chat doesn't exist", null);
         }
     }
 
+    @Override
     public ListLinksResponse getLinks(Long chatId) {
         try {
             var response = scrapperServiceBlockingStub.getLinks(
@@ -52,10 +55,11 @@ public class ScrapperGrpcClient {
                             .toList(),
                     response.getSize());
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to get links from scrapper");
+            throw mapException(ex, "Failed to get links from scrapper", "Invalid chat id", "Chat doesn't exist", null);
         }
     }
 
+    @Override
     public boolean chatExists(Long chatId) {
         try {
             scrapperServiceBlockingStub.getLinks(backend.academy.linktracker.grpc.scrapper.GetLinksRequest.newBuilder()
@@ -72,6 +76,7 @@ public class ScrapperGrpcClient {
         }
     }
 
+    @Override
     public LinkResponse createLink(Long chatId, AddLinkRequest request) {
         try {
             var response = scrapperServiceBlockingStub.addLink(
@@ -82,10 +87,12 @@ public class ScrapperGrpcClient {
                             .build());
             return new LinkResponse(response.getId(), response.getUrl(), response.getTagsList());
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to create link in scrapper");
+            throw mapException(
+                    ex, "Failed to create link in scrapper", "Invalid link request", "Chat doesn't exist", "Link already tracked");
         }
     }
 
+    @Override
     public LinkResponse deleteLink(Long chatId, RemoveLinkRequest request) {
         try {
             var response = scrapperServiceBlockingStub.removeLink(
@@ -95,15 +102,24 @@ public class ScrapperGrpcClient {
                             .build());
             return new LinkResponse(response.getId(), response.getUrl(), response.getTagsList());
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to delete link in scrapper");
+            throw mapException(ex, "Failed to delete link in scrapper", "Invalid link request", "Chat or link doesn't exist", null);
         }
     }
 
-    private RuntimeException mapException(StatusRuntimeException ex, String defaultMessage) {
+    private RuntimeException mapException(
+            StatusRuntimeException ex,
+            String defaultMessage,
+            String badRequestFallback,
+            String notFoundFallback,
+            String alreadyExistsFallback) {
         return switch (ex.getStatus().getCode()) {
-            case INVALID_ARGUMENT -> new BadRequestException(resolveMessage(ex, "Invalid request"), ex);
-            case ALREADY_EXISTS -> new AlreadyExistsException(resolveMessage(ex, "Resource already exists"), ex);
-            case NOT_FOUND -> new NotFoundException(resolveMessage(ex, "Requested resource was not found"), ex);
+            case INVALID_ARGUMENT -> new BadRequestException(resolveMessage(ex, badRequestFallback), ex);
+            case ALREADY_EXISTS -> alreadyExistsFallback != null
+                    ? new AlreadyExistsException(resolveMessage(ex, alreadyExistsFallback), ex)
+                    : new RequestException(resolveMessage(ex, defaultMessage), ex);
+            case NOT_FOUND -> notFoundFallback != null
+                    ? new NotFoundException(resolveMessage(ex, notFoundFallback), ex)
+                    : new RequestException(resolveMessage(ex, defaultMessage), ex);
             case UNAVAILABLE -> new UnavailableException("Scrapper is unavailable", ex);
             default -> new RequestException(defaultMessage, ex);
         };

@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.commands;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import backend.academy.linktracker.bot.clients.scrapper.ScrapperRestClient;
+import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.services.TrackSessionService;
@@ -14,7 +14,7 @@ public class TrackCommand implements Command {
 
     private final TelegramClient telegramClient;
     private final TrackSessionService trackSessionService;
-    private final ScrapperRestClient scrapperRestClient;
+    private final ScrapperClient scrapperClient;
 
     @Override
     public String name() {
@@ -29,7 +29,7 @@ public class TrackCommand implements Command {
     @Override
     public void handle(CommandContext commandContext) {
         try {
-            if (!scrapperRestClient.chatExists(commandContext.chatId())) {
+            if (!scrapperClient.chatExists(commandContext.chatId())) {
                 telegramClient.sendMessage(commandContext.chatId(), "Используйте /start перед отслеживанием ссылки");
                 return;
             }
