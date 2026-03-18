@@ -60,17 +60,12 @@ public class ScrapperRestClient implements ScrapperClient {
     @Override
     public boolean chatExists(Long chatId) {
         try {
-            scrapperRestApi.getLinks(chatId);
-            return true;
+            return scrapperRestApi.chatExists(chatId).exists();
         } catch (RestClientResponseException ex) {
             int status = ex.getStatusCode().value();
 
             if (status == 400) {
                 throw new BadRequestException("Invalid chat id", ex);
-            }
-
-            if (status == 404) {
-                return false;
             }
 
             throw new RequestException(resolveMessage(ex, "Failed to check chat in scrapper"), ex);

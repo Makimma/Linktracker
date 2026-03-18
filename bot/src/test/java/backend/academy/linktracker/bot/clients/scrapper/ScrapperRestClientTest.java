@@ -13,6 +13,7 @@ import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
+import backend.academy.linktracker.bot.responses.ChatExistsResponse;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
 import java.nio.charset.StandardCharsets;
@@ -122,8 +123,8 @@ class ScrapperRestClientTest {
     }
 
     @Test
-    void chatExists_whenGetLinksSucceeds_thenReturnsTrue() {
-        when(scrapperRestApi.getLinks(1L)).thenReturn(new ListLinksResponse(List.of(), 0));
+    void chatExists_whenChatExistsEndpointReturnsTrue_thenReturnsTrue() {
+        when(scrapperRestApi.chatExists(1L)).thenReturn(new ChatExistsResponse(true));
 
         boolean result = client.chatExists(1L);
 
@@ -131,8 +132,8 @@ class ScrapperRestClientTest {
     }
 
     @Test
-    void chatExists_whenChatMissing_thenReturnsFalse() {
-        when(scrapperRestApi.getLinks(1L)).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
+    void chatExists_whenChatExistsEndpointReturnsFalse_thenReturnsFalse() {
+        when(scrapperRestApi.chatExists(1L)).thenReturn(new ChatExistsResponse(false));
 
         boolean result = client.chatExists(1L);
 

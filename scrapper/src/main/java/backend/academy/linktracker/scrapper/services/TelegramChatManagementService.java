@@ -19,4 +19,8 @@ public class TelegramChatManagementService {
         subscriptionService.removeSubscriptionsByChatId(chatId);
         telegramChatService.deleteChat(chatId);
     }
+
+    public boolean chatExists(Long chatId) {
+        return telegramChatService.exists(chatId);
+    }
 }

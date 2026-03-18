@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.clients.scrapper;
 
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
+import backend.academy.linktracker.bot.responses.ChatExistsResponse;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,4 +30,7 @@ public interface ScrapperRestApi {
 
     @DeleteExchange("/links")
     LinkResponse deleteLink(@RequestHeader("Tg-Chat-Id") Long chatId, @RequestBody RemoveLinkRequest request);
+
+    @GetExchange("/tg-chat/{id}/exists")
+    ChatExistsResponse chatExists(@PathVariable Long id);
 }

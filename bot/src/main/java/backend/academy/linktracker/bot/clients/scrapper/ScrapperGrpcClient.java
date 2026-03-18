@@ -62,17 +62,17 @@ public class ScrapperGrpcClient implements ScrapperClient {
     @Override
     public boolean chatExists(Long chatId) {
         try {
-            scrapperServiceBlockingStub.getLinks(backend.academy.linktracker.grpc.scrapper.GetLinksRequest.newBuilder()
-                    .setChatId(chatId)
-                    .build());
-            return true;
+            return scrapperServiceBlockingStub
+                    .chatExists(backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
+                            .setId(chatId)
+                            .build())
+                    .getExists();
         } catch (StatusRuntimeException ex) {
-            return switch (ex.getStatus().getCode()) {
-                case NOT_FOUND -> false;
+            switch (ex.getStatus().getCode()) {
                 case INVALID_ARGUMENT -> throw new BadRequestException("Invalid chat id", ex);
                 case UNAVAILABLE -> throw new UnavailableException("Scrapper is unavailable", ex);
                 default -> throw new RequestException("Failed to check chat in scrapper", ex);
-            };
+            }
         }
     }
 
