@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.services;
+package backend.academy.linktracker.scrapper.controllers;
 
 import backend.academy.linktracker.grpc.common.Empty;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
@@ -10,21 +10,21 @@ import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TgChatId;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
-import backend.academy.linktracker.scrapper.mappers.LinkResponseMapper;
+import backend.academy.linktracker.scrapper.services.LinkManagementService;
+import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 @Slf4j
-@Service
+@Component
 @AllArgsConstructor
-public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImplBase {
+public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceImplBase {
 
-    private final TelegramChatService telegramChatService;
-    private final SubscriptionService subscriptionService;
-    private final LinkResponseMapper linkResponseMapper;
+    private final TelegramChatManagementService telegramChatManagementService;
+    private final LinkManagementService linkManagementService;
 
     @Override
     public void registerChat(TgChatId tgChatId, StreamObserver<Empty> responseObserver) {
@@ -33,7 +33,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .addKeyValue("chatId", tgChatId.getId())
                     .log("Received gRPC register chat request");
 
-            telegramChatService.save(tgChatId.getId());
+            telegramChatManagementService.createChat(tgChatId.getId());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
@@ -61,7 +61,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .addKeyValue("chatId", tgChatId.getId())
                     .log("Received gRPC delete chat request");
 
-            telegramChatService.delete(tgChatId.getId());
+            telegramChatManagementService.deleteChat(tgChatId.getId());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
@@ -89,11 +89,11 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .addKeyValue("chatId", request.getChatId())
                     .log("Received gRPC get links request");
 
-            var subscriptions = subscriptionService.getSubscriptions(request.getChatId());
-            var response = toGrpcListLinksResponse(linkResponseMapper.toListLinksResponse(subscriptions));
+            var response = toGrpcListLinksResponse(linkManagementService.getLinks(request.getChatId()));
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
+
             log.atInfo()
                     .addKeyValue("chatId", request.getChatId())
                     .addKeyValue("linksCount", response.getLinksCount())
@@ -114,16 +114,16 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     @Override
     public void addLink(AddLinkRequest request, StreamObserver<LinkResponse> responseObserver) {
         try {
-
             log.atInfo()
                     .addKeyValue("chatId", request.getChatId())
                     .addKeyValue("link", request.getLink())
                     .addKeyValue("tagsCount", request.getTagsCount())
                     .log("Received gRPC add link request");
 
-            var subscription =
-                    subscriptionService.subscribe(request.getChatId(), request.getLink(), request.getTagsList());
-            var response = toGrpcLinkResponse(linkResponseMapper.toLinkResponse(subscription));
+            var response = toGrpcLinkResponse(linkManagementService.addLink(
+                    request.getChatId(),
+                    new backend.academy.linktracker.scrapper.requests.AddLinkRequest(
+                            request.getLink(), request.getTagsList())));
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -132,7 +132,6 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .addKeyValue("chatId", request.getChatId())
                     .addKeyValue("link", request.getLink())
                     .log("Completed gRPC add link request");
-
         } catch (AlreadyExistsException ex) {
             responseObserver.onError(Status.ALREADY_EXISTS
                     .withDescription(ex.getMessage())
@@ -159,8 +158,9 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .addKeyValue("link", request.getLink())
                     .log("Received gRPC remove link request");
 
-            var subscription = subscriptionService.unsubscribe(request.getChatId(), request.getLink());
-            var response = toGrpcLinkResponse(linkResponseMapper.toLinkResponse(subscription));
+            var response = toGrpcLinkResponse(linkManagementService.deleteLink(
+                    request.getChatId(),
+                    new backend.academy.linktracker.scrapper.requests.RemoveLinkRequest(request.getLink())));
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -185,8 +185,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     private ListLinksResponse toGrpcListLinksResponse(
             backend.academy.linktracker.scrapper.responses.ListLinksResponse response) {
         return ListLinksResponse.newBuilder()
-                .addAllLinks(
-                        response.links().stream().map(this::toGrpcLinkResponse).toList())
+                .addAllLinks(response.links().stream().map(this::toGrpcLinkResponse).toList())
                 .setSize(response.size())
                 .build();
     }
