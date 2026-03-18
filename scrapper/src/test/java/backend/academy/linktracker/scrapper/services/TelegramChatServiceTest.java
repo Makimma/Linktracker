@@ -17,23 +17,22 @@ class TelegramChatServiceTest {
     private static final Long CHAT_ID = 1L;
 
     private final TelegramChatRepository telegramChatRepository = Mockito.mock(TelegramChatRepository.class);
-    private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
-    private final TelegramChatService service = new TelegramChatService(telegramChatRepository, subscriptionService);
+    private final TelegramChatService service = new TelegramChatService(telegramChatRepository);
 
     @Test
-    void save_whenChatIsNew_thenStoresChat() {
+    void createChat_whenChatIsNew_thenStoresChat() {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(false);
 
-        service.save(CHAT_ID);
+        service.createChat(CHAT_ID);
 
         verify(telegramChatRepository).save(CHAT_ID);
     }
 
     @Test
-    void save_whenChatAlreadyExists_thenThrowsAlreadyExistsException() {
+    void createChat_whenChatAlreadyExists_thenThrowsAlreadyExistsException() {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.save(CHAT_ID))
+        assertThatThrownBy(() -> service.createChat(CHAT_ID))
                 .isInstanceOf(AlreadyExistsException.class)
                 .hasMessage("Chat already exist");
     }
@@ -49,24 +48,22 @@ class TelegramChatServiceTest {
     }
 
     @Test
-    void delete_whenChatExists_thenRemovesSubscriptionsAndDeletesChat() {
+    void deleteChat_whenChatExists_thenDeletesChat() {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(true);
 
-        service.delete(CHAT_ID);
+        service.deleteChat(CHAT_ID);
 
-        verify(subscriptionService).removeAllByChatId(CHAT_ID);
         verify(telegramChatRepository).deleteById(CHAT_ID);
     }
 
     @Test
-    void delete_whenChatDoesNotExist_thenThrowsNotFoundException() {
+    void deleteChat_whenChatDoesNotExist_thenThrowsNotFoundException() {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.delete(CHAT_ID))
+        assertThatThrownBy(() -> service.deleteChat(CHAT_ID))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Chat doesn't exists");
 
-        verify(subscriptionService, never()).removeAllByChatId(CHAT_ID);
         verify(telegramChatRepository, never()).deleteById(CHAT_ID);
     }
 }

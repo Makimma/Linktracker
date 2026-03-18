@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.controllers;
 
-import backend.academy.linktracker.scrapper.services.TelegramChatService;
+import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @AllArgsConstructor
 public class TelegramChatController {
 
-    private final TelegramChatService telegramChatService;
+    private final TelegramChatManagementService telegramChatManagementService;
 
     @PostMapping("/{id}")
     public ResponseEntity<Void> createChat(@PathVariable Long id) {
@@ -24,7 +24,7 @@ public class TelegramChatController {
                 .addKeyValue("chatId", id)
                 .log("Received create telegram chat request");
 
-        telegramChatService.save(id);
+        telegramChatManagementService.createChat(id);
 
         log.atInfo()
                 .addKeyValue("chatId", id)
@@ -38,7 +38,7 @@ public class TelegramChatController {
                 .addKeyValue("chatId", id)
                 .log("Received delete telegram chat request");
 
-        telegramChatService.delete(id);
+        telegramChatManagementService.deleteChat(id);
 
         log.atInfo()
                 .addKeyValue("chatId", id)
