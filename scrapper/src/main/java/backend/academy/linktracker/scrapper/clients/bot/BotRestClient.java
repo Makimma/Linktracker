@@ -10,10 +10,11 @@ import org.springframework.web.client.RestClientResponseException;
 @Slf4j
 @Component
 @AllArgsConstructor
-public class BotRestClient {
+public class BotRestClient implements BotClient {
 
     private final BotRestApi botRestApi;
 
+    @Override
     public boolean sendUpdate(LinkUpdate update) {
         if (!isValid(update)) {
             log.atWarn().addKeyValue("linkUpdate", update).log("Skip bot notification: invalid update payload");

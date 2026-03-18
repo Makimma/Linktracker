@@ -9,6 +9,8 @@ spring:
     name: scrapper
 
 app:
+  bot-client:
+    transport: rest
   bot:
     url: http://localhost:8080
     connect-timeout: 5s
