@@ -16,11 +16,11 @@ import io.grpc.stub.StreamObserver;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class BotGrpcControllerTest {
+class BotGrpcServiceTest {
 
     private final BotUpdatesService botUpdatesService = mock(BotUpdatesService.class);
     private final StreamObserver<Empty> responseObserver = mockObserver();
-    private final BotGrpcController controller = new BotGrpcController(botUpdatesService);
+    private final BotGrpcService controller = new BotGrpcService(botUpdatesService);
 
     @Test
     void sendUpdates_whenRequestIsValid_thenDelegatesAndCompletes() {

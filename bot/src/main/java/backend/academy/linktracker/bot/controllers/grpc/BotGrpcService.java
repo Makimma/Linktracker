@@ -1,9 +1,9 @@
 package backend.academy.linktracker.bot.controllers.grpc;
 
+import backend.academy.linktracker.bot.services.BotUpdatesService;
 import backend.academy.linktracker.grpc.bot.BotServiceGrpc;
 import backend.academy.linktracker.grpc.bot.LinkUpdate;
 import backend.academy.linktracker.grpc.common.Empty;
-import backend.academy.linktracker.bot.services.BotUpdatesService;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @AllArgsConstructor
-public class BotGrpcController extends BotServiceGrpc.BotServiceImplBase {
+public class BotGrpcService extends BotServiceGrpc.BotServiceImplBase {
 
     private final BotUpdatesService botUpdatesService;
 
