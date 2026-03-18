@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class StackoverlfowLinkUpdateHandler implements LinkUpdateHandler {
+public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
 
     private final StackoverflowClient stackoverflowClient;
 

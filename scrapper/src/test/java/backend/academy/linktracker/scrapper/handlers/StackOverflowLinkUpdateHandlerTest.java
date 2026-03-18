@@ -13,10 +13,10 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-class StackoverlfowLinkUpdateHandlerTest {
+class StackOverflowLinkUpdateHandlerTest {
 
     private final StackoverflowClient stackoverflowClient = Mockito.mock(StackoverflowClient.class);
-    private final StackoverlfowLinkUpdateHandler handler = new StackoverlfowLinkUpdateHandler(stackoverflowClient);
+    private final StackOverflowLinkUpdateHandler handler = new StackOverflowLinkUpdateHandler(stackoverflowClient);
 
     @Test
     void supports_whenUrlIsStackoverflowQuestion_thenReturnsTrue() {
