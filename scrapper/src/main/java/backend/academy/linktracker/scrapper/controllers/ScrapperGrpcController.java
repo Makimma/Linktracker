@@ -41,16 +41,8 @@ public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceI
             log.atInfo()
                     .addKeyValue("chatId", tgChatId.getId())
                     .log("Completed gRPC register chat request");
-        } catch (AlreadyExistsException ex) {
-            responseObserver.onError(Status.ALREADY_EXISTS
-                    .withDescription(ex.getMessage())
-                    .withCause(ex)
-                    .asRuntimeException());
         } catch (Exception ex) {
-            responseObserver.onError(Status.INTERNAL
-                    .withDescription("Failed to register chat")
-                    .withCause(ex)
-                    .asRuntimeException());
+            handleError(ex, "Failed to register chat", responseObserver);
         }
     }
 
@@ -69,16 +61,8 @@ public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceI
             log.atInfo()
                     .addKeyValue("chatId", tgChatId.getId())
                     .log("Completed gRPC delete chat request");
-        } catch (NotFoundException ex) {
-            responseObserver.onError(Status.NOT_FOUND
-                    .withDescription(ex.getMessage())
-                    .withCause(ex)
-                    .asRuntimeException());
         } catch (Exception ex) {
-            responseObserver.onError(Status.INTERNAL
-                    .withDescription("Failed to delete chat")
-                    .withCause(ex)
-                    .asRuntimeException());
+            handleError(ex, "Failed to delete chat", responseObserver);
         }
     }
 
@@ -98,16 +82,8 @@ public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceI
                     .addKeyValue("chatId", request.getChatId())
                     .addKeyValue("linksCount", response.getLinksCount())
                     .log("Completed gRPC get links request");
-        } catch (NotFoundException ex) {
-            responseObserver.onError(Status.NOT_FOUND
-                    .withDescription(ex.getMessage())
-                    .withCause(ex)
-                    .asRuntimeException());
         } catch (Exception ex) {
-            responseObserver.onError(Status.INTERNAL
-                    .withDescription("Failed to get links")
-                    .withCause(ex)
-                    .asRuntimeException());
+            handleError(ex, "Failed to get links", responseObserver);
         }
     }
 
@@ -132,21 +108,8 @@ public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceI
                     .addKeyValue("chatId", request.getChatId())
                     .addKeyValue("link", request.getLink())
                     .log("Completed gRPC add link request");
-        } catch (AlreadyExistsException ex) {
-            responseObserver.onError(Status.ALREADY_EXISTS
-                    .withDescription(ex.getMessage())
-                    .withCause(ex)
-                    .asRuntimeException());
-        } catch (NotFoundException ex) {
-            responseObserver.onError(Status.NOT_FOUND
-                    .withDescription(ex.getMessage())
-                    .withCause(ex)
-                    .asRuntimeException());
         } catch (Exception ex) {
-            responseObserver.onError(Status.INTERNAL
-                    .withDescription("Failed to add link")
-                    .withCause(ex)
-                    .asRuntimeException());
+            handleError(ex, "Failed to add link", responseObserver);
         }
     }
 
@@ -169,17 +132,26 @@ public class ScrapperGrpcController extends ScrapperServiceGrpc.ScrapperServiceI
                     .addKeyValue("chatId", request.getChatId())
                     .addKeyValue("link", request.getLink())
                     .log("Completed gRPC remove link request");
-        } catch (NotFoundException ex) {
-            responseObserver.onError(Status.NOT_FOUND
-                    .withDescription(ex.getMessage())
-                    .withCause(ex)
-                    .asRuntimeException());
         } catch (Exception ex) {
-            responseObserver.onError(Status.INTERNAL
-                    .withDescription("Failed to remove link")
-                    .withCause(ex)
-                    .asRuntimeException());
+            handleError(ex, "Failed to remove link", responseObserver);
         }
+    }
+
+    private void handleError(Exception ex, String fallbackMessage, StreamObserver<?> responseObserver) {
+        log.atError()
+                .setCause(ex)
+                .addKeyValue("exceptionType", ex.getClass().getSimpleName())
+                .addKeyValue("fallbackMessage", fallbackMessage)
+                .log("gRPC request processing failed");
+
+        Status status = switch (ex) {
+            case AlreadyExistsException alreadyExistsException -> Status.ALREADY_EXISTS.withDescription(
+                    alreadyExistsException.getMessage());
+            case NotFoundException notFoundException -> Status.NOT_FOUND.withDescription(notFoundException.getMessage());
+            default -> Status.INTERNAL.withDescription(fallbackMessage);
+        };
+
+        responseObserver.onError(status.withCause(ex).asRuntimeException());
     }
 
     private ListLinksResponse toGrpcListLinksResponse(
