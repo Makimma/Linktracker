@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.handlers;
 
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
-import backend.academy.linktracker.scrapper.dto.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;

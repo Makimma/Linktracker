@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
-import backend.academy.linktracker.scrapper.dto.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
