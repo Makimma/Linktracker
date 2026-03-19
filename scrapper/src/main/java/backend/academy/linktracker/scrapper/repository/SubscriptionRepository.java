@@ -4,6 +4,7 @@ import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface SubscriptionRepository {
 
@@ -24,6 +25,8 @@ public interface SubscriptionRepository {
     List<Subscription> findAll();
 
     List<Subscription> findByChatIdAndTags(Long chatId, List<String> tags);
+
+    Set<Long> findExistingLinkIds(Set<Long> linkIds);
 
     // update
     // Subscription update(Subscription subscription);

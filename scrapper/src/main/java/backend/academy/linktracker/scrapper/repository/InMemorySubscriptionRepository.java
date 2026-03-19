@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -72,5 +73,13 @@ public class InMemorySubscriptionRepository implements SubscriptionRepository {
         return findByChatId(chatId).stream()
                 .filter((subscription) -> new HashSet<>(subscription.getTags()).containsAll(tags))
                 .toList();
+    }
+
+    @Override
+    public Set<Long> findExistingLinkIds(Set<Long> linkIds) {
+        return storage.values().stream()
+                .map(subscription -> subscription.getKey().linkId())
+                .filter(linkIds::contains)
+                .collect(java.util.stream.Collectors.toSet());
     }
 }

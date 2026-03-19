@@ -5,6 +5,7 @@ import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -36,5 +37,9 @@ public class LinkService {
 
     public void delete(Link link) {
         linkRepository.delete(link.getId());
+    }
+
+    public void deleteAllByIds(Set<Long> ids) {
+        linkRepository.deleteAll(ids);
     }
 }

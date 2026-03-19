@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.time.Clock;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -77,11 +78,11 @@ public class SubscriptionService {
                 .map(subscription -> subscription.getKey().linkId())
                 .collect(Collectors.toSet());
 
-        for (Long linkId : affectedLinkIds) {
-            if (!subscriptionRepository.existsByLinkId(linkId)) {
-                linkService.delete(linkService.getLink(linkId));
-            }
-        }
+        Set<Long> stillUsedLinkIds = subscriptionRepository.findExistingLinkIds(affectedLinkIds);
+        Set<Long> orphanedLinkIds = new HashSet<>(affectedLinkIds);
+        orphanedLinkIds.removeAll(stillUsedLinkIds);
+
+        linkService.deleteAllByIds(orphanedLinkIds);
     }
 
     private void ensureChatExists(Long chatId) {
