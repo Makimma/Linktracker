@@ -20,6 +20,7 @@ import backend.academy.linktracker.bot.responses.TrackSessionExistsResponse;
 import backend.academy.linktracker.bot.responses.TrackSessionResponse;
 import backend.academy.linktracker.bot.state.TrackSession;
 import backend.academy.linktracker.bot.state.TrackStep;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ import org.springframework.web.client.RestClientException;
 class ScrapperRestClientTest {
 
     private final ScrapperRestApi scrapperRestApi = Mockito.mock(ScrapperRestApi.class);
-    private final ScrapperRestClient client = new ScrapperRestClient(scrapperRestApi);
+    private final ScrapperRestClient client = new ScrapperRestClient(scrapperRestApi, new ObjectMapper());
 
     @Test
     void createChat_whenSuccess_thenDelegatesToApi() {
