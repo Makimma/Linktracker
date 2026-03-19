@@ -5,7 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
-import backend.academy.linktracker.scrapper.dto.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

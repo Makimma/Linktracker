@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.dto.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.StackExchangePageResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
