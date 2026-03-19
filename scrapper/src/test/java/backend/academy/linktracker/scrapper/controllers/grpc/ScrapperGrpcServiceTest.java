@@ -12,10 +12,13 @@ import backend.academy.linktracker.grpc.common.Empty;
 import backend.academy.linktracker.grpc.scrapper.AddLinkRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.TgChatId;
+import backend.academy.linktracker.scrapper.entities.TrackSession;
+import backend.academy.linktracker.scrapper.entities.TrackStep;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.responses.ListLinksResponse;
 import backend.academy.linktracker.scrapper.services.LinkManagementService;
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
+import backend.academy.linktracker.scrapper.services.TrackSessionService;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
@@ -27,7 +30,9 @@ class ScrapperGrpcServiceTest {
 
     private final TelegramChatManagementService telegramChatManagementService = mock(TelegramChatManagementService.class);
     private final LinkManagementService linkManagementService = mock(LinkManagementService.class);
-    private final ScrapperGrpcService controller = new ScrapperGrpcService(telegramChatManagementService, linkManagementService);
+    private final TrackSessionService trackSessionService = mock(TrackSessionService.class);
+    private final ScrapperGrpcService controller =
+            new ScrapperGrpcService(telegramChatManagementService, linkManagementService, trackSessionService);
 
     @Test
     void registerChat_whenRequestIsValid_thenDelegatesAndCompletes() {
@@ -39,6 +44,22 @@ class ScrapperGrpcServiceTest {
         verify(responseObserver).onNext(Empty.newBuilder().build());
         verify(responseObserver).onCompleted();
         verify(responseObserver, never()).onError(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void startTrackSession_whenRequestIsValid_thenDelegatesAndCompletes() {
+        var responseObserver = mockObserverForTrackSession();
+        when(trackSessionService.start(1L)).thenReturn(new TrackSession(1L, TrackStep.WAITING_LINK, null));
+
+        controller.startTrackSession(TgChatId.newBuilder().setId(1L).build(), responseObserver);
+
+        var captor = ArgumentCaptor.forClass(backend.academy.linktracker.grpc.scrapper.TrackSessionResponse.class);
+        verify(responseObserver).onNext(captor.capture());
+        verify(responseObserver).onCompleted();
+        verify(responseObserver, never()).onError(org.mockito.ArgumentMatchers.any());
+        assertThat(captor.getValue().getChatId()).isEqualTo(1L);
+        assertThat(captor.getValue().getStep()).isEqualTo("WAITING_LINK");
+        assertThat(captor.getValue().getLink()).isEmpty();
     }
 
     @Test
@@ -99,6 +120,12 @@ class ScrapperGrpcServiceTest {
 
     @SuppressWarnings("unchecked")
     private static <T> StreamObserver<T> mockObserver() {
+        return mock(StreamObserver.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse>
+            mockObserverForTrackSession() {
         return mock(StreamObserver.class);
     }
 }
