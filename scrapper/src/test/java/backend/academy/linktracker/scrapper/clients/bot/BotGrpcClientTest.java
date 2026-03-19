@@ -38,13 +38,6 @@ class BotGrpcClientTest {
     }
 
     @Test
-    void sendUpdate_whenPayloadIsInvalid_thenReturnsFalse() {
-        boolean result = client.sendUpdate(new LinkUpdate(null, "", "", java.util.List.of()));
-
-        assertThat(result).isFalse();
-    }
-
-    @Test
     void sendUpdate_whenGrpcStatusErrorOccurs_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
         when(botServiceBlockingStub.sendUpdates(any()))

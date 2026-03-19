@@ -19,11 +19,6 @@ public class BotRestClient implements BotClient {
 
     @Override
     public boolean sendUpdate(LinkUpdate update) {
-        if (!isValid(update)) {
-            log.atWarn().addKeyValue("linkUpdate", update).log("Skip bot notification: invalid update payload");
-            return false;
-        }
-
         try {
             botRestApi.sendNotifications(update);
             return true;
@@ -83,17 +78,5 @@ public class BotRestClient implements BotClient {
         } catch (Exception ignored) {
             return ex.getMessage();
         }
-    }
-
-    private boolean isValid(LinkUpdate update) {
-        return update != null
-                && update.id() != null
-                && update.id() > 0
-                && update.url() != null
-                && !update.url().isBlank()
-                && update.description() != null
-                && !update.description().isBlank()
-                && update.tgChatIds() != null
-                && !update.tgChatIds().isEmpty();
     }
 }

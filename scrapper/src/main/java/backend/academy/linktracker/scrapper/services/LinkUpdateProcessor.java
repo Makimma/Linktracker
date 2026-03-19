@@ -9,8 +9,10 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @AllArgsConstructor
 public class LinkUpdateProcessor {
@@ -44,10 +46,19 @@ public class LinkUpdateProcessor {
                         .map(Subscription::getKey)
                         .map(SubscriptionKey::chatId)
                         .toList();
+                LinkUpdate update =
+                        new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
 
-                boolean notificationSent = chatIds.isEmpty()
-                        || botClient.sendUpdate(
-                                new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds));
+                if (!chatIds.isEmpty() && !isValid(update)) {
+                    log.atWarn()
+                            .addKeyValue("linkId", update.id())
+                            .addKeyValue("url", update.url())
+                            .addKeyValue("chatCount", update.tgChatIds().size())
+                            .log("Skip bot notification: invalid update payload");
+                    continue;
+                }
+
+                boolean notificationSent = chatIds.isEmpty() || botClient.sendUpdate(update);
 
                 if (notificationSent) {
                     link.setLastUpdatedAt(newUpdatedAt);
@@ -55,5 +66,17 @@ public class LinkUpdateProcessor {
                 }
             }
         }
+    }
+
+    private boolean isValid(LinkUpdate update) {
+        return update != null
+                && update.id() != null
+                && update.id() > 0
+                && update.url() != null
+                && !update.url().isBlank()
+                && update.description() != null
+                && !update.description().isBlank()
+                && update.tgChatIds() != null
+                && !update.tgChatIds().isEmpty();
     }
 }
