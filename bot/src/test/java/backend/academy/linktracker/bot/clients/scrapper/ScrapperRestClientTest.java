@@ -56,7 +56,9 @@ class ScrapperRestClientTest {
 
     @Test
     void createChat_whenConflict_thenThrowsAlreadyExistsException() {
-        Mockito.doThrow(httpClientError(HttpStatus.CONFLICT)).when(scrapperRestApi).createChat(1L);
+        Mockito.doThrow(httpClientError(HttpStatus.CONFLICT))
+                .when(scrapperRestApi)
+                .createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(AlreadyExistsException.class)
@@ -76,7 +78,9 @@ class ScrapperRestClientTest {
 
     @Test
     void createChat_whenResourceAccessFails_thenThrowsUnavailableException() {
-        Mockito.doThrow(new ResourceAccessException("down")).when(scrapperRestApi).createChat(1L);
+        Mockito.doThrow(new ResourceAccessException("down"))
+                .when(scrapperRestApi)
+                .createChat(1L);
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(UnavailableException.class)
@@ -158,7 +162,8 @@ class ScrapperRestClientTest {
 
     @Test
     void getTrackSession_whenMissing_thenThrowsNotFoundException() {
-        when(scrapperRestApi.getTrackSession(1L)).thenThrow(httpClientErrorWithMessage(HttpStatus.NOT_FOUND, "Track session doesn't exist"));
+        when(scrapperRestApi.getTrackSession(1L))
+                .thenThrow(httpClientErrorWithMessage(HttpStatus.NOT_FOUND, "Track session doesn't exist"));
 
         assertThatThrownBy(() -> client.getTrackSession(1L))
                 .isInstanceOf(NotFoundException.class)
@@ -224,8 +229,7 @@ class ScrapperRestClientTest {
                   "exceptionMessage": "%s",
                   "stacktrace": []
                 }
-                """
-                .formatted(status.value(), message);
+                """.formatted(status.value(), message);
         return HttpClientErrorException.create(
                 status,
                 status.getReasonPhrase(),

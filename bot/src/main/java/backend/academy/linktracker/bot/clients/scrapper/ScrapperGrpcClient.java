@@ -98,7 +98,12 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .setId(chatId)
                             .build()));
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to get track session from scrapper", "Invalid chat id", "Track session doesn't exist", null);
+            throw mapException(
+                    ex,
+                    "Failed to get track session from scrapper",
+                    "Invalid chat id",
+                    "Track session doesn't exist",
+                    null);
         }
     }
 
@@ -156,7 +161,11 @@ public class ScrapperGrpcClient implements ScrapperClient {
             return new LinkResponse(response.getId(), response.getUrl(), response.getTagsList());
         } catch (StatusRuntimeException ex) {
             throw mapException(
-                    ex, "Failed to create link in scrapper", "Invalid link request", "Chat doesn't exist", "Link already tracked");
+                    ex,
+                    "Failed to create link in scrapper",
+                    "Invalid link request",
+                    "Chat doesn't exist",
+                    "Link already tracked");
         }
     }
 
@@ -170,7 +179,12 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .build());
             return new LinkResponse(response.getId(), response.getUrl(), response.getTagsList());
         } catch (StatusRuntimeException ex) {
-            throw mapException(ex, "Failed to delete link in scrapper", "Invalid link request", "Chat or link doesn't exist", null);
+            throw mapException(
+                    ex,
+                    "Failed to delete link in scrapper",
+                    "Invalid link request",
+                    "Chat or link doesn't exist",
+                    null);
         }
     }
 
@@ -182,12 +196,14 @@ public class ScrapperGrpcClient implements ScrapperClient {
             String alreadyExistsFallback) {
         return switch (ex.getStatus().getCode()) {
             case INVALID_ARGUMENT -> new BadRequestException(resolveMessage(ex, badRequestFallback), ex);
-            case ALREADY_EXISTS -> alreadyExistsFallback != null
-                    ? new AlreadyExistsException(resolveMessage(ex, alreadyExistsFallback), ex)
-                    : new RequestException(resolveMessage(ex, defaultMessage), ex);
-            case NOT_FOUND -> notFoundFallback != null
-                    ? new NotFoundException(resolveMessage(ex, notFoundFallback), ex)
-                    : new RequestException(resolveMessage(ex, defaultMessage), ex);
+            case ALREADY_EXISTS ->
+                alreadyExistsFallback != null
+                        ? new AlreadyExistsException(resolveMessage(ex, alreadyExistsFallback), ex)
+                        : new RequestException(resolveMessage(ex, defaultMessage), ex);
+            case NOT_FOUND ->
+                notFoundFallback != null
+                        ? new NotFoundException(resolveMessage(ex, notFoundFallback), ex)
+                        : new RequestException(resolveMessage(ex, defaultMessage), ex);
             case UNAVAILABLE -> new UnavailableException("Scrapper is unavailable", ex);
             default -> new RequestException(defaultMessage, ex);
         };

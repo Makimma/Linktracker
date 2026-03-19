@@ -27,9 +27,7 @@ public class LinkController {
 
     @GetMapping
     public ResponseEntity<ListLinksResponse> getLinks(@RequestHeader("Tg-Chat-Id") Long chatId) {
-        log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .log("Received get links request");
+        log.atInfo().addKeyValue("chatId", chatId).log("Received get links request");
 
         ListLinksResponse response = linkManagementService.getLinks(chatId);
 
@@ -46,7 +44,8 @@ public class LinkController {
         log.atInfo()
                 .addKeyValue("chatId", chatId)
                 .addKeyValue("link", request.link())
-                .addKeyValue("tagsCount", request.tags() == null ? 0 : request.tags().size())
+                .addKeyValue(
+                        "tagsCount", request.tags() == null ? 0 : request.tags().size())
                 .log("Received add link request");
 
         LinkResponse response = linkManagementService.addLink(chatId, request);

@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.exceptions.NotFoundException;
-import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
@@ -37,8 +36,7 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, ""));
 
-        assertThat(captureSentMessage())
-                .isEqualTo("""
+        assertThat(captureSentMessage()).isEqualTo("""
                         Отслеживаемые ссылки:
                         1. https://github.com/user/repo [work]
                         2. https://stackoverflow.com/questions/123 [docs]""");
@@ -55,7 +53,8 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, "work"));
 
-        assertThat(captureSentMessage()).isEqualTo("Отслеживаемые ссылки с тегом 'work':\n1. https://github.com/user/repo [work]");
+        assertThat(captureSentMessage())
+                .isEqualTo("Отслеживаемые ссылки с тегом 'work':\n1. https://github.com/user/repo [work]");
     }
 
     @Test
@@ -80,7 +79,9 @@ class ListCommandTest {
 
     @Test
     void handle_whenScrapperReturnsRequestError_thenSendsErrorMessage() {
-        doThrow(new NotFoundException("Chat doesn't exist")).when(scrapperClient).getLinks(CHAT_ID);
+        doThrow(new NotFoundException("Chat doesn't exist"))
+                .when(scrapperClient)
+                .getLinks(CHAT_ID);
 
         command.handle(new CommandContext(CHAT_ID, ""));
 

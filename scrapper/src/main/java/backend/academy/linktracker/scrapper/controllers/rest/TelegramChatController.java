@@ -1,7 +1,7 @@
 package backend.academy.linktracker.scrapper.controllers.rest;
 
-import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import backend.academy.linktracker.scrapper.responses.ChatExistsResponse;
+import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -22,37 +22,27 @@ public class TelegramChatController {
 
     @PostMapping("/{id}")
     public ResponseEntity<Void> createChat(@PathVariable Long id) {
-        log.atInfo()
-                .addKeyValue("chatId", id)
-                .log("Received create telegram chat request");
+        log.atInfo().addKeyValue("chatId", id).log("Received create telegram chat request");
 
         telegramChatManagementService.createChat(id);
 
-        log.atInfo()
-                .addKeyValue("chatId", id)
-                .log("Completed create telegram chat request");
+        log.atInfo().addKeyValue("chatId", id).log("Completed create telegram chat request");
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteChat(@PathVariable Long id) {
-        log.atInfo()
-                .addKeyValue("chatId", id)
-                .log("Received delete telegram chat request");
+        log.atInfo().addKeyValue("chatId", id).log("Received delete telegram chat request");
 
         telegramChatManagementService.deleteChat(id);
 
-        log.atInfo()
-                .addKeyValue("chatId", id)
-                .log("Completed delete telegram chat request");
+        log.atInfo().addKeyValue("chatId", id).log("Completed delete telegram chat request");
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{id}/exists")
     public ResponseEntity<ChatExistsResponse> chatExists(@PathVariable Long id) {
-        log.atInfo()
-                .addKeyValue("chatId", id)
-                .log("Received chat exists request");
+        log.atInfo().addKeyValue("chatId", id).log("Received chat exists request");
 
         ChatExistsResponse response = new ChatExistsResponse(telegramChatManagementService.chatExists(id));
 

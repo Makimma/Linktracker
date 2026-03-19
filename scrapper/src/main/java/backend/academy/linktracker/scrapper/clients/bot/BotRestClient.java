@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.clients.bot;
 
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import backend.academy.linktracker.scrapper.responses.ApiErrorResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -75,7 +76,7 @@ public class BotRestClient implements BotClient {
             ApiErrorResponse response = objectMapper.readValue(responseBody, ApiErrorResponse.class);
             String message = response.exceptionMessage();
             return message == null || message.isBlank() ? ex.getMessage() : message;
-        } catch (Exception ignored) {
+        } catch (JsonProcessingException ignored) {
             return ex.getMessage();
         }
     }

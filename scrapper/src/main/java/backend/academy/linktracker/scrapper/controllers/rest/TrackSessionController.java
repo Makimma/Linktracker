@@ -27,9 +27,7 @@ public class TrackSessionController {
 
     @PostMapping("/{chatId}")
     public ResponseEntity<TrackSessionResponse> startSession(@PathVariable Long chatId) {
-        log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .log("Received start track session request");
+        log.atInfo().addKeyValue("chatId", chatId).log("Received start track session request");
 
         TrackSessionResponse response = toResponse(trackSessionService.start(chatId));
 
@@ -42,9 +40,7 @@ public class TrackSessionController {
 
     @GetMapping("/{chatId}")
     public ResponseEntity<TrackSessionResponse> getSession(@PathVariable Long chatId) {
-        log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .log("Received get track session request");
+        log.atInfo().addKeyValue("chatId", chatId).log("Received get track session request");
 
         TrackSessionResponse response = toResponse(trackSessionService.getSession(chatId));
 
@@ -57,9 +53,7 @@ public class TrackSessionController {
 
     @GetMapping("/{chatId}/exists")
     public ResponseEntity<TrackSessionExistsResponse> sessionExists(@PathVariable Long chatId) {
-        log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .log("Received track session exists request");
+        log.atInfo().addKeyValue("chatId", chatId).log("Received track session exists request");
 
         TrackSessionExistsResponse response = new TrackSessionExistsResponse(trackSessionService.exists(chatId));
 
@@ -90,15 +84,11 @@ public class TrackSessionController {
 
     @DeleteMapping("/{chatId}")
     public ResponseEntity<Void> deleteSession(@PathVariable Long chatId) {
-        log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .log("Received delete track session request");
+        log.atInfo().addKeyValue("chatId", chatId).log("Received delete track session request");
 
         trackSessionService.deleteSession(chatId);
 
-        log.atInfo()
-                .addKeyValue("chatId", chatId)
-                .log("Completed delete track session request");
+        log.atInfo().addKeyValue("chatId", chatId).log("Completed delete track session request");
         return ResponseEntity.ok().build();
     }
 

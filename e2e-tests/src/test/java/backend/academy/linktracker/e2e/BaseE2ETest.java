@@ -113,14 +113,13 @@ abstract class BaseE2ETest {
         assertThat(response.statusCode()).isEqualTo(201);
     }
 
-    protected void stubTelegramUpdateSequence(long chatId, List<String> messages) throws IOException, InterruptedException {
+    protected void stubTelegramUpdateSequence(long chatId, List<String> messages)
+            throws IOException, InterruptedException {
         String scenario = "updates-" + chatId;
         String currentState = "Started";
 
         for (int i = 0; i < messages.size(); i++) {
-            String message = messages.get(i)
-                    .replace("\\", "\\\\")
-                    .replace("\"", "\\\"");
+            String message = messages.get(i).replace("\\", "\\\\").replace("\"", "\\\"");
             String nextState = "step-" + i;
             int updateId = 10_000 + i;
 
@@ -158,12 +157,14 @@ abstract class BaseE2ETest {
                         }
                       }
                     }
-                    """.formatted(scenario, currentState, nextState, updateId, chatId, message));
+                    """.formatted(
+                            scenario, currentState, nextState, updateId, chatId, message));
             assertThat(response.statusCode()).isEqualTo(201);
             currentState = nextState;
         }
 
-        HttpResponse<String> response = postJson(telegramMockBaseUrl() + "/__admin/mappings", """
+        HttpResponse<String> response =
+                postJson(telegramMockBaseUrl() + "/__admin/mappings", """
                 {
                   "priority": 1,
                   "scenarioName": "%s",
@@ -276,10 +277,8 @@ abstract class BaseE2ETest {
     }
 
     protected HttpResponse<String> getWithoutHeaders(String url) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .GET()
-            .build();
+        HttpRequest request =
+                HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }

@@ -28,8 +28,7 @@ class BotE2ETest extends BaseE2ETest {
                 """);
 
         assertThat(response.statusCode()).isEqualTo(200);
-        HttpResponse<String> telegramRequests =
-            getWithoutHeaders(telegramMockBaseUrl() + "/__admin/requests");
+        HttpResponse<String> telegramRequests = getWithoutHeaders(telegramMockBaseUrl() + "/__admin/requests");
 
         assertThat(telegramRequests.statusCode()).isEqualTo(200);
         assertThat(telegramRequests.body()).contains("sendMessage");
@@ -76,7 +75,7 @@ class BotE2ETest extends BaseE2ETest {
         assertThat(sessionExistsResponse.statusCode()).isEqualTo(200);
         assertThat(sessionExistsJson.get("exists").asBoolean()).isFalse();
 
-        await().atMost(Duration.ofSeconds(10))
-                .untilAsserted(() -> assertThat(telegramSendMessageRequestCount()).isGreaterThanOrEqualTo(3));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(telegramSendMessageRequestCount())
+                .isGreaterThanOrEqualTo(3));
     }
 }

@@ -57,9 +57,7 @@ public class BotUpdatesControllerTest {
                 Arguments.of("url is null", json("1", "null", "\"upd\"", "[10,20]")),
                 Arguments.of("id is zero", json("0", "\"https://example.com\"", "\"upd\"", "[10,20]")),
                 Arguments.of("id is null", json("null", "\"https://example.com\"", "\"upd\"", "[10,20]")),
-                Arguments.of(
-                        "missing id",
-                        """
+                Arguments.of("missing id", """
                 {
                   "url": "https://example.com",
                   "description": "upd",
@@ -70,9 +68,7 @@ public class BotUpdatesControllerTest {
                 Arguments.of("description is null", json("1", "\"https://example.com\"", "null", "[10,20]")),
                 Arguments.of("empty chatIds", json("1", "\"https://example.com\"", "\"upd\"", "[]")),
                 Arguments.of("chatIds is null", json("1", "\"https://example.com\"", "\"upd\"", "null")),
-                Arguments.of(
-                        "missing chatIds",
-                        """
+                Arguments.of("missing chatIds", """
                 {
                   "id": 1,
                   "url": "https://example.com",

@@ -92,8 +92,7 @@ class TrackConversationUpdateHandlerTest {
         handler.handle(textUpdate("tbank://github.com/user/repo", CHAT_ID));
 
         verify(trackSessionService, never()).saveLink(any(), any());
-        assertThat(captureSentMessage())
-                .isEqualTo("Некорректная ссылка. Отправьте корректный URL с http или https");
+        assertThat(captureSentMessage()).isEqualTo("Некорректная ссылка. Отправьте корректный URL с http или https");
     }
 
     @Test

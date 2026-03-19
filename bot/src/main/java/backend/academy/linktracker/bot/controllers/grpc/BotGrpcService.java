@@ -27,10 +27,7 @@ public class BotGrpcService extends BotServiceGrpc.BotServiceImplBase {
                     .log("Received gRPC bot update request");
 
             botUpdatesService.sendMessages(
-                    update.getId(),
-                    update.getUrl(),
-                    update.getDescription(),
-                    update.getTgChatIdsList());
+                    update.getId(), update.getUrl(), update.getDescription(), update.getTgChatIdsList());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();

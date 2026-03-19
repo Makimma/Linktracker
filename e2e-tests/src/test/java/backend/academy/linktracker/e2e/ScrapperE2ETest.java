@@ -21,7 +21,8 @@ class ScrapperE2ETest extends BaseE2ETest {
         HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/1");
         assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
-        HttpResponse<String> addLinkResponse = postJson(scrapperBaseUrl() + "/links", """
+        HttpResponse<String> addLinkResponse =
+                postJson(scrapperBaseUrl() + "/links", """
                 {
                   "link": "%s",
                   "tags": ["work"]
@@ -74,7 +75,8 @@ class ScrapperE2ETest extends BaseE2ETest {
         HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/3");
         assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
-        HttpResponse<String> addLinkResponse = postJson(scrapperBaseUrl() + "/links", """
+        HttpResponse<String> addLinkResponse =
+                postJson(scrapperBaseUrl() + "/links", """
                 {
                   "link": "%s",
                   "tags": ["keep"]
@@ -168,14 +170,12 @@ class ScrapperE2ETest extends BaseE2ETest {
         HttpResponse<String> startSessionResponse = postWithoutBody(scrapperBaseUrl() + "/track-session/" + chatId);
         assertThat(startSessionResponse.statusCode()).isEqualTo(200);
 
-        HttpResponse<String> saveLinkResponse = putJson(
-                scrapperBaseUrl() + "/track-session/" + chatId + "/link",
-                """
+        HttpResponse<String> saveLinkResponse =
+                putJson(scrapperBaseUrl() + "/track-session/" + chatId + "/link", """
                 {
                   "link": "%s"
                 }
-                """.formatted(link),
-                Map.of());
+                """.formatted(link), Map.of());
         JsonNode saveLinkJson = objectMapper.readTree(saveLinkResponse.body());
 
         assertThat(saveLinkResponse.statusCode()).isEqualTo(200);
@@ -193,8 +193,7 @@ class ScrapperE2ETest extends BaseE2ETest {
     }
 
     @Test
-    void trackSessionEndpoint_whenSessionDeleted_thenExistsReturnsFalse()
-            throws IOException, InterruptedException {
+    void trackSessionEndpoint_whenSessionDeleted_thenExistsReturnsFalse() throws IOException, InterruptedException {
         long chatId = 2003L;
 
         HttpResponse<String> startSessionResponse = postWithoutBody(scrapperBaseUrl() + "/track-session/" + chatId);

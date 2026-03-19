@@ -65,8 +65,10 @@ class TrackSessionServiceTest {
 
     @Test
     void saveLink_delegatesToClient() {
-        TrackSession existingSession = new TrackSession(CHAT_ID, TrackStep.WAITING_TAGS, "https://github.com/user/repo");
-        when(scrapperClient.saveTrackSessionLink(CHAT_ID, "https://github.com/user/repo")).thenReturn(existingSession);
+        TrackSession existingSession =
+                new TrackSession(CHAT_ID, TrackStep.WAITING_TAGS, "https://github.com/user/repo");
+        when(scrapperClient.saveTrackSessionLink(CHAT_ID, "https://github.com/user/repo"))
+                .thenReturn(existingSession);
 
         TrackSession result = service.saveLink(CHAT_ID, "https://github.com/user/repo");
 

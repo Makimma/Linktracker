@@ -34,18 +34,14 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     @Override
     public void registerChat(TgChatId tgChatId, StreamObserver<Empty> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC register chat request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC register chat request");
 
             telegramChatManagementService.createChat(tgChatId.getId());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
 
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Completed gRPC register chat request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Completed gRPC register chat request");
         } catch (Exception ex) {
             handleError(ex, "Failed to register chat", responseObserver);
         }
@@ -54,18 +50,14 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     @Override
     public void deleteChat(TgChatId tgChatId, StreamObserver<Empty> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC delete chat request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC delete chat request");
 
             telegramChatManagementService.deleteChat(tgChatId.getId());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
 
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Completed gRPC delete chat request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Completed gRPC delete chat request");
         } catch (Exception ex) {
             handleError(ex, "Failed to delete chat", responseObserver);
         }
@@ -74,9 +66,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     @Override
     public void chatExists(TgChatId tgChatId, StreamObserver<ChatExistsResponse> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC chat exists request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC chat exists request");
 
             var response = ChatExistsResponse.newBuilder()
                     .setExists(telegramChatManagementService.chatExists(tgChatId.getId()))
@@ -96,11 +86,10 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
 
     @Override
     public void startTrackSession(
-            TgChatId tgChatId, StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
+            TgChatId tgChatId,
+            StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC start track session request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC start track session request");
 
             var response = toGrpcTrackSessionResponse(trackSessionService.start(tgChatId.getId()));
 
@@ -118,11 +107,10 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
 
     @Override
     public void getTrackSession(
-            TgChatId tgChatId, StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
+            TgChatId tgChatId,
+            StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC get track session request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC get track session request");
 
             var response = toGrpcTrackSessionResponse(trackSessionService.getSession(tgChatId.getId()));
 
@@ -139,12 +127,9 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     }
 
     @Override
-    public void trackSessionExists(
-            TgChatId tgChatId, StreamObserver<TrackSessionExistsResponse> responseObserver) {
+    public void trackSessionExists(TgChatId tgChatId, StreamObserver<TrackSessionExistsResponse> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC track session exists request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC track session exists request");
 
             var response = TrackSessionExistsResponse.newBuilder()
                     .setExists(trackSessionService.exists(tgChatId.getId()))
@@ -172,7 +157,8 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .addKeyValue("link", request.getLink())
                     .log("Received gRPC save track session link request");
 
-            var response = toGrpcTrackSessionResponse(trackSessionService.saveLink(request.getChatId(), request.getLink()));
+            var response =
+                    toGrpcTrackSessionResponse(trackSessionService.saveLink(request.getChatId(), request.getLink()));
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -190,18 +176,14 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     @Override
     public void deleteTrackSession(TgChatId tgChatId, StreamObserver<Empty> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Received gRPC delete track session request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Received gRPC delete track session request");
 
             trackSessionService.deleteSession(tgChatId.getId());
 
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
 
-            log.atInfo()
-                    .addKeyValue("chatId", tgChatId.getId())
-                    .log("Completed gRPC delete track session request");
+            log.atInfo().addKeyValue("chatId", tgChatId.getId()).log("Completed gRPC delete track session request");
         } catch (Exception ex) {
             handleError(ex, "Failed to delete track session", responseObserver);
         }
@@ -210,9 +192,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     @Override
     public void getLinks(GetLinksRequest request, StreamObserver<ListLinksResponse> responseObserver) {
         try {
-            log.atInfo()
-                    .addKeyValue("chatId", request.getChatId())
-                    .log("Received gRPC get links request");
+            log.atInfo().addKeyValue("chatId", request.getChatId()).log("Received gRPC get links request");
 
             var response = toGrpcListLinksResponse(linkManagementService.getLinks(request.getChatId()));
 
@@ -285,12 +265,14 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                 .addKeyValue("fallbackMessage", fallbackMessage)
                 .log("gRPC request processing failed");
 
-        Status status = switch (ex) {
-            case AlreadyExistsException alreadyExistsException -> Status.ALREADY_EXISTS.withDescription(
-                    alreadyExistsException.getMessage());
-            case NotFoundException notFoundException -> Status.NOT_FOUND.withDescription(notFoundException.getMessage());
-            default -> Status.INTERNAL.withDescription(fallbackMessage);
-        };
+        Status status =
+                switch (ex) {
+                    case AlreadyExistsException alreadyExistsException ->
+                        Status.ALREADY_EXISTS.withDescription(alreadyExistsException.getMessage());
+                    case NotFoundException notFoundException ->
+                        Status.NOT_FOUND.withDescription(notFoundException.getMessage());
+                    default -> Status.INTERNAL.withDescription(fallbackMessage);
+                };
 
         responseObserver.onError(status.withCause(ex).asRuntimeException());
     }
@@ -307,7 +289,8 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     private ListLinksResponse toGrpcListLinksResponse(
             backend.academy.linktracker.scrapper.responses.ListLinksResponse response) {
         return ListLinksResponse.newBuilder()
-                .addAllLinks(response.links().stream().map(this::toGrpcLinkResponse).toList())
+                .addAllLinks(
+                        response.links().stream().map(this::toGrpcLinkResponse).toList())
                 .setSize(response.size())
                 .build();
     }

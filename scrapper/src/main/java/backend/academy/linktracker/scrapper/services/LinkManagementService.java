@@ -31,5 +31,4 @@ public class LinkManagementService {
         var subscriptions = subscriptionService.getSubscriptions(chatId);
         return linkResponseMapper.toListLinksResponse(subscriptions);
     }
-
 }

@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.doThrow;
-import static org.assertj.core.api.Assertions.assertThat;
 
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import org.junit.jupiter.api.Test;

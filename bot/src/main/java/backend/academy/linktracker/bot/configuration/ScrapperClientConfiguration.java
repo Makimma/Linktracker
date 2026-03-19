@@ -18,10 +18,11 @@ public class ScrapperClientConfiguration {
             ScrapperClientProperties properties,
             ScrapperRestClient scrapperRestClient,
             ScrapperGrpcClient scrapperGrpcClient) {
-        ScrapperClient client = switch (properties.getTransport()) {
-            case REST -> scrapperRestClient;
-            case GRPC -> scrapperGrpcClient;
-        };
+        ScrapperClient client =
+                switch (properties.getTransport()) {
+                    case REST -> scrapperRestClient;
+                    case GRPC -> scrapperGrpcClient;
+                };
 
         log.atInfo()
                 .addKeyValue("transport", properties.getTransport())
