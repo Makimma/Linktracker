@@ -11,6 +11,11 @@ service ScrapperService {
     rpc RegisterChat(TgChatId) returns (Empty);
     rpc DeleteChat(TgChatId) returns (Empty);
     rpc ChatExists(TgChatId) returns (ChatExistsResponse);
+    rpc StartTrackSession(TgChatId) returns (TrackSessionResponse);
+    rpc GetTrackSession(TgChatId) returns (TrackSessionResponse);
+    rpc TrackSessionExists(TgChatId) returns (TrackSessionExistsResponse);
+    rpc SaveTrackSessionLink(SaveTrackSessionLinkRequest) returns (TrackSessionResponse);
+    rpc DeleteTrackSession(TgChatId) returns (Empty);
     rpc GetLinks(GetLinksRequest) returns (ListLinksResponse);
     rpc AddLink(AddLinkRequest) returns (LinkResponse);
     rpc RemoveLink(RemoveLinkRequest) returns (LinkResponse);
@@ -32,6 +37,21 @@ message GetLinksRequest {
 
 message ChatExistsResponse {
     bool exists = 1;
+}
+
+message TrackSessionResponse {
+    int64 chat_id = 1;
+    string step = 2;
+    string link = 3;
+}
+
+message TrackSessionExistsResponse {
+    bool exists = 1;
+}
+
+message SaveTrackSessionLinkRequest {
+    int64 chat_id = 1;
+    string link = 2;
 }
 
 message AddLinkRequest {

@@ -7,12 +7,15 @@ import backend.academy.linktracker.grpc.scrapper.GetLinksRequest;
 import backend.academy.linktracker.grpc.scrapper.LinkResponse;
 import backend.academy.linktracker.grpc.scrapper.ListLinksResponse;
 import backend.academy.linktracker.grpc.scrapper.RemoveLinkRequest;
+import backend.academy.linktracker.grpc.scrapper.SaveTrackSessionLinkRequest;
 import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TgChatId;
+import backend.academy.linktracker.grpc.scrapper.TrackSessionExistsResponse;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.services.LinkManagementService;
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
+import backend.academy.linktracker.scrapper.services.TrackSessionService;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import lombok.AllArgsConstructor;
@@ -26,6 +29,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
 
     private final TelegramChatManagementService telegramChatManagementService;
     private final LinkManagementService linkManagementService;
+    private final TrackSessionService trackSessionService;
 
     @Override
     public void registerChat(TgChatId tgChatId, StreamObserver<Empty> responseObserver) {
@@ -87,6 +91,119 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                     .log("Completed gRPC chat exists request");
         } catch (Exception ex) {
             handleError(ex, "Failed to check chat existence", responseObserver);
+        }
+    }
+
+    @Override
+    public void startTrackSession(
+            TgChatId tgChatId, StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
+        try {
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .log("Received gRPC start track session request");
+
+            var response = toGrpcTrackSessionResponse(trackSessionService.start(tgChatId.getId()));
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .addKeyValue("step", response.getStep())
+                    .log("Completed gRPC start track session request");
+        } catch (Exception ex) {
+            handleError(ex, "Failed to start track session", responseObserver);
+        }
+    }
+
+    @Override
+    public void getTrackSession(
+            TgChatId tgChatId, StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
+        try {
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .log("Received gRPC get track session request");
+
+            var response = toGrpcTrackSessionResponse(trackSessionService.getSession(tgChatId.getId()));
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .addKeyValue("step", response.getStep())
+                    .log("Completed gRPC get track session request");
+        } catch (Exception ex) {
+            handleError(ex, "Failed to get track session", responseObserver);
+        }
+    }
+
+    @Override
+    public void trackSessionExists(
+            TgChatId tgChatId, StreamObserver<TrackSessionExistsResponse> responseObserver) {
+        try {
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .log("Received gRPC track session exists request");
+
+            var response = TrackSessionExistsResponse.newBuilder()
+                    .setExists(trackSessionService.exists(tgChatId.getId()))
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .addKeyValue("exists", response.getExists())
+                    .log("Completed gRPC track session exists request");
+        } catch (Exception ex) {
+            handleError(ex, "Failed to check track session existence", responseObserver);
+        }
+    }
+
+    @Override
+    public void saveTrackSessionLink(
+            SaveTrackSessionLinkRequest request,
+            StreamObserver<backend.academy.linktracker.grpc.scrapper.TrackSessionResponse> responseObserver) {
+        try {
+            log.atInfo()
+                    .addKeyValue("chatId", request.getChatId())
+                    .addKeyValue("link", request.getLink())
+                    .log("Received gRPC save track session link request");
+
+            var response = toGrpcTrackSessionResponse(trackSessionService.saveLink(request.getChatId(), request.getLink()));
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("chatId", request.getChatId())
+                    .addKeyValue("step", response.getStep())
+                    .addKeyValue("link", response.getLink())
+                    .log("Completed gRPC save track session link request");
+        } catch (Exception ex) {
+            handleError(ex, "Failed to save track session link", responseObserver);
+        }
+    }
+
+    @Override
+    public void deleteTrackSession(TgChatId tgChatId, StreamObserver<Empty> responseObserver) {
+        try {
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .log("Received gRPC delete track session request");
+
+            trackSessionService.deleteSession(tgChatId.getId());
+
+            responseObserver.onNext(Empty.newBuilder().build());
+            responseObserver.onCompleted();
+
+            log.atInfo()
+                    .addKeyValue("chatId", tgChatId.getId())
+                    .log("Completed gRPC delete track session request");
+        } catch (Exception ex) {
+            handleError(ex, "Failed to delete track session", responseObserver);
         }
     }
 
@@ -176,6 +293,15 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
         };
 
         responseObserver.onError(status.withCause(ex).asRuntimeException());
+    }
+
+    private backend.academy.linktracker.grpc.scrapper.TrackSessionResponse toGrpcTrackSessionResponse(
+            backend.academy.linktracker.scrapper.entities.TrackSession session) {
+        return backend.academy.linktracker.grpc.scrapper.TrackSessionResponse.newBuilder()
+                .setChatId(session.getChatId())
+                .setStep(session.getStep().name())
+                .setLink(session.getLink() == null ? "" : session.getLink())
+                .build();
     }
 
     private ListLinksResponse toGrpcListLinksResponse(
