@@ -37,9 +37,11 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, ""));
 
-        String message = captureSentMessage();
-        assertThat(message).contains("https://github.com/user/repo");
-        assertThat(message).contains("https://stackoverflow.com/questions/123");
+        assertThat(captureSentMessage())
+                .isEqualTo("""
+                        Отслеживаемые ссылки:
+                        1. https://github.com/user/repo [work]
+                        2. https://stackoverflow.com/questions/123 [docs]""");
     }
 
     @Test
@@ -53,10 +55,7 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, "work"));
 
-        String message = captureSentMessage();
-        assertThat(message).contains("https://github.com/user/repo");
-        assertThat(message).doesNotContain("https://stackoverflow.com/questions/123");
-        assertThat(message).contains("work");
+        assertThat(captureSentMessage()).isEqualTo("Отслеживаемые ссылки с тегом 'work':\n1. https://github.com/user/repo [work]");
     }
 
     @Test
@@ -65,7 +64,7 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, ""));
 
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Нет отслеживаемых ссылок");
     }
 
     @Test
@@ -76,7 +75,7 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, "docs"));
 
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Нет отслеживаемых ссылок");
     }
 
     @Test
@@ -96,7 +95,7 @@ class ListCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, ""));
 
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Ошибка бота, попробуйте позже ((");
     }
 
     private String captureSentMessage() {

@@ -32,7 +32,7 @@ class UntrackCommandTest {
         command.handle(new CommandContext(CHAT_ID, LINK));
 
         verify(scrapperClient).deleteLink(eq(CHAT_ID), eq(new RemoveLinkRequest(LINK)));
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Ссылка удалена из отслеживания");
     }
 
     @Test
@@ -51,7 +51,7 @@ class UntrackCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, LINK));
 
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Некорректная ссылка. Отправьте корректный URL");
     }
 
     @Test
@@ -73,7 +73,7 @@ class UntrackCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, LINK));
 
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Отслеживание временно недоступно");
     }
 
     private String captureSentMessage() {

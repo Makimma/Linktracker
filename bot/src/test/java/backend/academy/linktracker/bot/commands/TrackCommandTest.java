@@ -33,7 +33,7 @@ class TrackCommandTest {
 
         verify(scrapperClient).chatExists(CHAT_ID);
         verify(trackSessionService).start(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Отправьте ссылку для начала отслеживания");
     }
 
     @Test
@@ -44,7 +44,7 @@ class TrackCommandTest {
 
         verify(scrapperClient).chatExists(CHAT_ID);
         verify(trackSessionService, never()).start(anyLong());
-        assertThat(captureSentMessage()).isNotBlank().contains("/start");
+        assertThat(captureSentMessage()).isEqualTo("Используйте /start перед отслеживанием ссылки");
     }
 
     @Test
@@ -57,7 +57,7 @@ class TrackCommandTest {
 
         verify(scrapperClient).chatExists(CHAT_ID);
         verify(trackSessionService, never()).start(anyLong());
-        assertThat(captureSentMessage()).isNotBlank().doesNotContain("/start");
+        assertThat(captureSentMessage()).isEqualTo("Ошибка, попробуйте позже");
     }
 
     private CommandContext commandContext() {
