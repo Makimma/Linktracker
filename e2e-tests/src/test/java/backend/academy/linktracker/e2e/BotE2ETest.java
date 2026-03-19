@@ -3,6 +3,8 @@ package backend.academy.linktracker.e2e;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +22,12 @@ class BotE2ETest extends BaseE2ETest {
                 """);
 
         assertThat(response.statusCode()).isEqualTo(200);
+        HttpResponse<String> telegramRequests =
+            getWithoutHeaders(telegramMockBaseUrl() + "/__admin/requests");
+
+        assertThat(telegramRequests.statusCode()).isEqualTo(200);
+        assertThat(telegramRequests.body()).contains("sendMessage");
+        assertThat(telegramRequests.body()).contains("chat_id=1");
     }
 
     @Test
@@ -31,6 +39,6 @@ class BotE2ETest extends BaseE2ETest {
                 }
                 """);
 
-        assertThat(response.statusCode()).isNotEqualTo(200);
+        assertThat(response.statusCode()).isEqualTo(400);
     }
 }
