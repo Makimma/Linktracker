@@ -90,6 +90,19 @@ class LinkUpdateProcessorTest {
     }
 
     @Test
+    void process_whenUpdatePayloadIsInvalid_thenSkipsBotCallAndDoesNotPersistTimestamp() {
+        Link link = link("");
+        Subscription subscription = trackedSubscription();
+        matchingHandlerFindsUpdate(link);
+        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
+
+        processor.process();
+
+        verify(botClient, never()).sendUpdate(any());
+        verify(linkService, never()).save(any());
+    }
+
+    @Test
     void process_whenFirstMatchingHandlerHandledLink_thenDoesNotConsultNextHandler() {
         Link link = trackedGithubLink();
         when(linkService.getAll()).thenReturn(List.of(link));
@@ -105,8 +118,7 @@ class LinkUpdateProcessorTest {
     private void matchingHandlerFindsUpdate(Link link) {
         when(linkService.getAll()).thenReturn(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdate(GITHUB_URL))
-                .thenReturn(java.util.Optional.of(LinkUpdateProcessorTest.NEW_UPDATED_AT));
+        when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
     }
 
     private static Link trackedGithubLink() {
@@ -118,7 +130,7 @@ class LinkUpdateProcessorTest {
     }
 
     private static Link link(String url) {
-        Link link = new Link(url, LinkUpdateProcessorTest.CURRENT_UPDATED_AT);
+        Link link = new Link(url, CURRENT_UPDATED_AT);
         link.setId(LINK_ID);
         return link;
     }

@@ -16,11 +16,6 @@ public class BotGrpcClient implements BotClient {
 
     @Override
     public boolean sendUpdate(LinkUpdate update) {
-        if (!isValid(update)) {
-            log.atWarn().addKeyValue("linkUpdate", update).log("Skip bot gRPC notification: invalid update payload");
-            return false;
-        }
-
         try {
             botServiceBlockingStub.sendUpdates(backend.academy.linktracker.grpc.bot.LinkUpdate.newBuilder()
                     .setId(update.id())
@@ -62,17 +57,5 @@ public class BotGrpcClient implements BotClient {
     private String resolveMessage(StatusRuntimeException ex) {
         String description = ex.getStatus().getDescription();
         return description == null || description.isBlank() ? ex.getMessage() : description;
-    }
-
-    private boolean isValid(LinkUpdate update) {
-        return update != null
-                && update.id() != null
-                && update.id() > 0
-                && update.url() != null
-                && !update.url().isBlank()
-                && update.description() != null
-                && !update.description().isBlank()
-                && update.tgChatIds() != null
-                && !update.tgChatIds().isEmpty();
     }
 }

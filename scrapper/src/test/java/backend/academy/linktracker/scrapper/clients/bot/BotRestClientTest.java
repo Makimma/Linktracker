@@ -32,13 +32,6 @@ class BotRestClientTest {
     }
 
     @Test
-    void sendUpdate_whenPayloadIsInvalid_thenReturnsFalse() {
-        boolean result = client.sendUpdate(new LinkUpdate(null, "", "", List.of()));
-
-        assertThat(result).isFalse();
-    }
-
-    @Test
     void sendUpdate_whenClientErrorOccurs_thenReturnsFalse() {
         LinkUpdate update = validUpdate();
         doThrow(httpClientError(HttpStatus.BAD_REQUEST)).when(botRestApi).sendNotifications(update);
