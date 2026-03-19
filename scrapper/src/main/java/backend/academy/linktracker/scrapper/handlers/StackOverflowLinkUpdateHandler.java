@@ -24,13 +24,9 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
 
     @Override
     public Optional<Instant> checkUpdate(String url) {
-        Optional<Long> questionId = parseQuestionId(url);
-        if (questionId.isEmpty()) {
-            log.atDebug().addKeyValue("url", url).log("Skip StackOverflow update check: unsupported url");
-            return Optional.empty();
-        }
+        Long questionId = parseQuestionId(url).orElseThrow();
+        List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId));
 
-        List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId.orElseThrow()));
         if (questions.isEmpty()) {
             return Optional.empty();
         }

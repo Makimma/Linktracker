@@ -23,13 +23,7 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
 
     @Override
     public Optional<Instant> checkUpdate(String url) {
-        Optional<RepoCoordinates> coordinates = parseCoordinates(url);
-        if (coordinates.isEmpty()) {
-            log.atDebug().addKeyValue("url", url).log("Skip GitHub update check: unsupported url");
-            return Optional.empty();
-        }
-
-        RepoCoordinates value = coordinates.orElseThrow();
+        RepoCoordinates value = parseCoordinates(url).orElseThrow();
         return githubClient.getRepository(value.owner(), value.repo()).flatMap(this::resolveUpdatedAt);
     }
 
