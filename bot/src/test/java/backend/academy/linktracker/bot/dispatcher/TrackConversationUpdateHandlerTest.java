@@ -67,7 +67,7 @@ class TrackConversationUpdateHandlerTest {
 
         verify(trackSessionService).cancel(CHAT_ID);
         verify(commandDispatcher, never()).dispatch(any());
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Отслеживание отменено");
     }
 
     @Test
@@ -81,7 +81,7 @@ class TrackConversationUpdateHandlerTest {
 
         verify(trackSessionService).cancel(CHAT_ID);
         verify(commandDispatcher).dispatch(update);
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Отслеживание отменено");
     }
 
     @Test
@@ -92,7 +92,8 @@ class TrackConversationUpdateHandlerTest {
         handler.handle(textUpdate("tbank://github.com/user/repo", CHAT_ID));
 
         verify(trackSessionService, never()).saveLink(any(), any());
-        assertThat(captureSentMessage()).isNotBlank().contains("http").contains("https");
+        assertThat(captureSentMessage())
+                .isEqualTo("Некорректная ссылка. Отправьте корректный URL с http или https");
     }
 
     @Test
@@ -103,7 +104,7 @@ class TrackConversationUpdateHandlerTest {
         handler.handle(textUpdate("https://github.com/user/repo", CHAT_ID));
 
         verify(trackSessionService).saveLink(CHAT_ID, "https://github.com/user/repo");
-        assertThat(captureSentMessage()).isNotBlank().contains("-");
+        assertThat(captureSentMessage()).isEqualTo("Отправьте теги через запятую или '-' чтобы пропустить шаг");
     }
 
     @Test
@@ -120,7 +121,7 @@ class TrackConversationUpdateHandlerTest {
                         argThat((AddLinkRequest request) -> request.link().equals("https://github.com/user/repo")
                                 && request.tags().equals(List.of("work", "docs"))));
         verify(trackSessionService).finish(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Ссылка добавлена в отслеживание");
     }
 
     @Test
@@ -135,7 +136,7 @@ class TrackConversationUpdateHandlerTest {
         handler.handle(textUpdate("-", CHAT_ID));
 
         verify(trackSessionService).finish(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank();
+        assertThat(captureSentMessage()).isEqualTo("Ссылка уже отслеживается");
     }
 
     @Test
@@ -150,7 +151,8 @@ class TrackConversationUpdateHandlerTest {
         handler.handle(textUpdate("work", CHAT_ID));
 
         verify(trackSessionService, never()).finish(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank().contains("/cancel");
+        assertThat(captureSentMessage())
+                .isEqualTo("Сервис отслеживания временно недоступен. Попробуйте позже или введите /cancel");
     }
 
     private String captureSentMessage() {

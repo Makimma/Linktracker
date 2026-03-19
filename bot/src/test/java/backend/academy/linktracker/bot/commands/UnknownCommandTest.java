@@ -20,6 +20,7 @@ class UnknownCommandTest {
 
         ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
         verify(telegramClient).sendMessage(eq(202L), messageCaptor.capture());
-        assertThat(messageCaptor.getValue()).isNotBlank().contains("/help");
+        assertThat(messageCaptor.getValue())
+                .isEqualTo("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд");
     }
 }

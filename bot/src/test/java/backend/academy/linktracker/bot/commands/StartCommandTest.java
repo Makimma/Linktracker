@@ -27,7 +27,8 @@ class StartCommandTest {
         command.handle(commandContext());
 
         verify(scrapperClient).createChat(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank().contains("/help");
+        assertThat(captureSentMessage())
+                .isEqualTo("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
     }
 
     @Test
@@ -39,7 +40,8 @@ class StartCommandTest {
         command.handle(commandContext());
 
         verify(scrapperClient).createChat(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank().contains("/help");
+        assertThat(captureSentMessage())
+                .isEqualTo("Вы уже зарегистрированы. Используйте /help, чтобы посмотреть доступные команды.");
     }
 
     @Test
@@ -51,7 +53,7 @@ class StartCommandTest {
         command.handle(commandContext());
 
         verify(scrapperClient).createChat(CHAT_ID);
-        assertThat(captureSentMessage()).isNotBlank().doesNotContain("/help");
+        assertThat(captureSentMessage()).isEqualTo("Не получилось зарегистрировать чат, попробуйте позже");
     }
 
     private CommandContext commandContext() {
