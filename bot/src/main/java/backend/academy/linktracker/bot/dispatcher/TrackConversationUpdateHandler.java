@@ -112,12 +112,45 @@ public class TrackConversationUpdateHandler implements UpdateHandler {
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, "Ссылка добавлена в отслеживание");
         } catch (AlreadyExistsException ex) {
+            log.atInfo()
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("handler", getClass().getSimpleName())
+                    .addKeyValue("link", session.getLink())
+                    .addKeyValue("tagsCount", tags.size())
+                    .log("Link is already tracked");
+
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, "Ссылка уже отслеживается");
-        } catch (NotFoundException | RequestException ex) {
+        } catch (NotFoundException ex) {
+            log.atInfo()
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("handler", getClass().getSimpleName())
+                    .addKeyValue("link", session.getLink())
+                    .addKeyValue("tagsCount", tags.size())
+                    .log("Chat was not found in scrapper while tracking link");
+
+            trackSessionService.finish(chatId);
+            telegramClient.sendMessage(chatId, ex.getMessage());
+        } catch (RequestException ex) {
+            log.atWarn()
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("handler", getClass().getSimpleName())
+                    .addKeyValue("link", session.getLink())
+                    .addKeyValue("tagsCount", tags.size())
+                    .setCause(ex)
+                    .log("Failed to create tracked link in scrapper");
+
             trackSessionService.finish(chatId);
             telegramClient.sendMessage(chatId, ex.getMessage());
         } catch (UnavailableException ex) {
+            log.atWarn()
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("handler", getClass().getSimpleName())
+                    .addKeyValue("link", session.getLink())
+                    .addKeyValue("tagsCount", tags.size())
+                    .setCause(ex)
+                    .log("Scrapper is unavailable while creating tracked link");
+
             telegramClient.sendMessage(
                     chatId, "Сервис отслеживания временно недоступен. Попробуйте позже или введите /cancel");
         }

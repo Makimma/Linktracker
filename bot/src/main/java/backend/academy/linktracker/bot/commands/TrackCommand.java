@@ -6,8 +6,10 @@ import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.services.TrackSessionService;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @AllArgsConstructor
 public class TrackCommand implements Command {
@@ -34,6 +36,12 @@ public class TrackCommand implements Command {
                 return;
             }
         } catch (RequestException | UnavailableException ex) {
+            log.atWarn()
+                    .addKeyValue("chatId", commandContext.chatId())
+                    .addKeyValue("command", name())
+                    .setCause(ex)
+                    .log("Failed to check chat existence in scrapper");
+
             telegramClient.sendMessage(commandContext.chatId(), "Ошибка, попробуйте позже");
             return;
         }
