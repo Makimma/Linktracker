@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.testcontainers.containers.GenericContainer;
@@ -14,6 +15,7 @@ import org.testcontainers.containers.Network;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
@@ -40,7 +42,7 @@ abstract class BaseE2ETest {
             .withEnv("APP_TELEGRAM_TOKEN", "dummy-token")
             .withEnv("APP_TELEGRAM_URL", "http://telegram-mock:8080/bot")
             .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
-            .withEnv("APP_TELEGRAM_POLLING_ENABLED", "false")
+            .withEnv("APP_TELEGRAM_POLLING_ENABLED", "true")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
     @Container
@@ -54,10 +56,12 @@ abstract class BaseE2ETest {
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
     protected final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setUpTelegramStubs() throws IOException, InterruptedException {
         resetTelegramMock();
+        stubTelegramGetUpdatesEmpty();
         stubTelegramSendMessage();
     }
 
@@ -109,6 +113,110 @@ abstract class BaseE2ETest {
         assertThat(response.statusCode()).isEqualTo(201);
     }
 
+    protected void stubTelegramUpdateSequence(long chatId, List<String> messages) throws IOException, InterruptedException {
+        String scenario = "updates-" + chatId;
+        String currentState = "Started";
+
+        for (int i = 0; i < messages.size(); i++) {
+            String message = messages.get(i)
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"");
+            String nextState = "step-" + i;
+            int updateId = 10_000 + i;
+
+            HttpResponse<String> response = postJson(telegramMockBaseUrl() + "/__admin/mappings", """
+                    {
+                      "priority": 1,
+                      "scenarioName": "%s",
+                      "requiredScenarioState": "%s",
+                      "newScenarioState": "%s",
+                      "request": {
+                        "method": "POST",
+                        "urlPathPattern": "/bot.*/getUpdates"
+                      },
+                      "response": {
+                        "status": 200,
+                        "headers": {
+                          "Content-Type": "application/json"
+                        },
+                        "jsonBody": {
+                          "ok": true,
+                          "result": [
+                            {
+                              "update_id": %d,
+                              "message": {
+                                "message_id": 1,
+                                "chat": {
+                                  "id": %d,
+                                  "type": "private"
+                                },
+                                "date": 1234567890,
+                                "text": "%s"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                    """.formatted(scenario, currentState, nextState, updateId, chatId, message));
+            assertThat(response.statusCode()).isEqualTo(201);
+            currentState = nextState;
+        }
+
+        HttpResponse<String> response = postJson(telegramMockBaseUrl() + "/__admin/mappings", """
+                {
+                  "priority": 1,
+                  "scenarioName": "%s",
+                  "requiredScenarioState": "%s",
+                  "request": {
+                    "method": "POST",
+                    "urlPathPattern": "/bot.*/getUpdates"
+                  },
+                  "response": {
+                    "status": 200,
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "jsonBody": {
+                      "ok": true,
+                      "result": []
+                    }
+                  }
+                }
+                """.formatted(scenario, currentState));
+        assertThat(response.statusCode()).isEqualTo(201);
+    }
+
+    protected int telegramSendMessageRequestCount() throws IOException, InterruptedException {
+        HttpResponse<String> response = getWithoutHeaders(telegramMockBaseUrl() + "/__admin/requests");
+        assertThat(response.statusCode()).isEqualTo(200);
+        return objectMapper.readTree(response.body()).get("requests").size();
+    }
+
+    private void stubTelegramGetUpdatesEmpty() throws IOException, InterruptedException {
+        HttpResponse<String> response = postJson(telegramMockBaseUrl() + "/__admin/mappings", """
+                {
+                  "priority": 10,
+                  "request": {
+                    "method": "POST",
+                    "urlPathPattern": "/bot.*/getUpdates"
+                  },
+                  "response": {
+                    "status": 200,
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "jsonBody": {
+                      "ok": true,
+                      "result": []
+                    }
+                  }
+                }
+                """);
+
+        assertThat(response.statusCode()).isEqualTo(201);
+    }
+
     protected HttpResponse<String> postJson(String url, String body) throws IOException, InterruptedException {
         return postJson(url, body, Map.of());
     }
@@ -152,6 +260,18 @@ abstract class BaseE2ETest {
 
         HttpRequest request = builder.method("DELETE", HttpRequest.BodyPublishers.ofString(body))
                 .build();
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    protected HttpResponse<String> putJson(String url, String body, Map<String, String> headers)
+            throws IOException, InterruptedException {
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder().uri(URI.create(url)).header("Content-Type", "application/json");
+
+        headers.forEach(builder::header);
+
+        HttpRequest request =
+                builder.PUT(HttpRequest.BodyPublishers.ofString(body)).build();
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
