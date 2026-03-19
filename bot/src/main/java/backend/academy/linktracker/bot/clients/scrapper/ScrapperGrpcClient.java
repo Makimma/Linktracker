@@ -9,6 +9,8 @@ import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
+import backend.academy.linktracker.bot.state.TrackSession;
+import backend.academy.linktracker.bot.state.TrackStep;
 import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import io.grpc.StatusRuntimeException;
 import lombok.AllArgsConstructor;
@@ -77,6 +79,72 @@ public class ScrapperGrpcClient implements ScrapperClient {
     }
 
     @Override
+    public TrackSession startTrackSession(Long chatId) {
+        try {
+            return toTrackSession(scrapperServiceBlockingStub.startTrackSession(
+                    backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
+                            .setId(chatId)
+                            .build()));
+        } catch (StatusRuntimeException ex) {
+            throw mapException(ex, "Failed to start track session in scrapper", "Invalid chat id", null, null);
+        }
+    }
+
+    @Override
+    public TrackSession getTrackSession(Long chatId) {
+        try {
+            return toTrackSession(scrapperServiceBlockingStub.getTrackSession(
+                    backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
+                            .setId(chatId)
+                            .build()));
+        } catch (StatusRuntimeException ex) {
+            throw mapException(ex, "Failed to get track session from scrapper", "Invalid chat id", "Track session doesn't exist", null);
+        }
+    }
+
+    @Override
+    public boolean trackSessionExists(Long chatId) {
+        try {
+            return scrapperServiceBlockingStub
+                    .trackSessionExists(backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
+                            .setId(chatId)
+                            .build())
+                    .getExists();
+        } catch (StatusRuntimeException ex) {
+            switch (ex.getStatus().getCode()) {
+                case INVALID_ARGUMENT -> throw new BadRequestException("Invalid chat id", ex);
+                case UNAVAILABLE -> throw new UnavailableException("Scrapper is unavailable", ex);
+                default -> throw new RequestException("Failed to check track session in scrapper", ex);
+            }
+        }
+    }
+
+    @Override
+    public TrackSession saveTrackSessionLink(Long chatId, String link) {
+        try {
+            return toTrackSession(scrapperServiceBlockingStub.saveTrackSessionLink(
+                    backend.academy.linktracker.grpc.scrapper.SaveTrackSessionLinkRequest.newBuilder()
+                            .setChatId(chatId)
+                            .setLink(link)
+                            .build()));
+        } catch (StatusRuntimeException ex) {
+            throw mapException(ex, "Failed to save track session link in scrapper", "Invalid link request", null, null);
+        }
+    }
+
+    @Override
+    public void deleteTrackSession(Long chatId) {
+        try {
+            scrapperServiceBlockingStub.deleteTrackSession(
+                    backend.academy.linktracker.grpc.scrapper.TgChatId.newBuilder()
+                            .setId(chatId)
+                            .build());
+        } catch (StatusRuntimeException ex) {
+            throw mapException(ex, "Failed to delete track session in scrapper", "Invalid chat id", null, null);
+        }
+    }
+
+    @Override
     public LinkResponse createLink(Long chatId, AddLinkRequest request) {
         try {
             var response = scrapperServiceBlockingStub.addLink(
@@ -128,5 +196,12 @@ public class ScrapperGrpcClient implements ScrapperClient {
     private String resolveMessage(StatusRuntimeException ex, String fallback) {
         String description = ex.getStatus().getDescription();
         return description == null || description.isBlank() ? fallback : description;
+    }
+
+    private TrackSession toTrackSession(backend.academy.linktracker.grpc.scrapper.TrackSessionResponse response) {
+        return new TrackSession(
+                response.getChatId(),
+                TrackStep.valueOf(response.getStep()),
+                response.getLink().isBlank() ? null : response.getLink());
     }
 }
