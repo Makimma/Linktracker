@@ -12,6 +12,7 @@ import backend.academy.linktracker.bot.responses.ApiErrorResponse;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
 import backend.academy.linktracker.bot.state.TrackSession;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,14 +25,15 @@ import org.springframework.web.client.RestClientResponseException;
 public class ScrapperRestClient implements ScrapperClient {
 
     private final ScrapperRestApi scrapperRestApi;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     @Override
     public void createChat(Long id) {
         try {
             scrapperRestApi.createChat(id);
         } catch (RestClientResponseException ex) {
-            throw mapResponseException(ex, "Failed to create chat in scrapper", "Invalid chat id", null, "Chat already exists");
+            throw mapResponseException(
+                    ex, "Failed to create chat in scrapper", "Invalid chat id", null, "Chat already exists");
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to create chat in scrapper");
         }
@@ -42,7 +44,8 @@ public class ScrapperRestClient implements ScrapperClient {
         try {
             scrapperRestApi.deleteChat(id);
         } catch (RestClientResponseException ex) {
-            throw mapResponseException(ex, "Failed to delete chat in scrapper", "Invalid chat id", "Chat doesn't exist", null);
+            throw mapResponseException(
+                    ex, "Failed to delete chat in scrapper", "Invalid chat id", "Chat doesn't exist", null);
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to delete chat in scrapper");
         }
@@ -53,7 +56,8 @@ public class ScrapperRestClient implements ScrapperClient {
         try {
             return scrapperRestApi.getLinks(chatId);
         } catch (RestClientResponseException ex) {
-            throw mapResponseException(ex, "Failed to get links from scrapper", "Invalid chat id", "Chat doesn't exist", null);
+            throw mapResponseException(
+                    ex, "Failed to get links from scrapper", "Invalid chat id", "Chat doesn't exist", null);
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to get links from scrapper");
         }
@@ -93,7 +97,11 @@ public class ScrapperRestClient implements ScrapperClient {
             return toTrackSession(scrapperRestApi.getTrackSession(chatId));
         } catch (RestClientResponseException ex) {
             throw mapResponseException(
-                    ex, "Failed to get track session from scrapper", "Invalid chat id", "Track session doesn't exist", null);
+                    ex,
+                    "Failed to get track session from scrapper",
+                    "Invalid chat id",
+                    "Track session doesn't exist",
+                    null);
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to get track session from scrapper");
         }
@@ -121,7 +129,8 @@ public class ScrapperRestClient implements ScrapperClient {
         try {
             return toTrackSession(scrapperRestApi.saveTrackSessionLink(chatId, new SaveTrackSessionLinkRequest(link)));
         } catch (RestClientResponseException ex) {
-            throw mapResponseException(ex, "Failed to save track session link in scrapper", "Invalid link request", null, null);
+            throw mapResponseException(
+                    ex, "Failed to save track session link in scrapper", "Invalid link request", null, null);
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to save track session link in scrapper");
         }
@@ -144,7 +153,11 @@ public class ScrapperRestClient implements ScrapperClient {
             return scrapperRestApi.createLink(chatId, request);
         } catch (RestClientResponseException ex) {
             throw mapResponseException(
-                    ex, "Failed to create link in scrapper", "Invalid link request", "Chat doesn't exist", "Link already tracked");
+                    ex,
+                    "Failed to create link in scrapper",
+                    "Invalid link request",
+                    "Chat doesn't exist",
+                    "Link already tracked");
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to create link in scrapper");
         }
@@ -155,7 +168,12 @@ public class ScrapperRestClient implements ScrapperClient {
         try {
             return scrapperRestApi.deleteLink(chatId, request);
         } catch (RestClientResponseException ex) {
-            throw mapResponseException(ex, "Failed to delete link in scrapper", "Invalid link request", "Chat or link doesn't exist", null);
+            throw mapResponseException(
+                    ex,
+                    "Failed to delete link in scrapper",
+                    "Invalid link request",
+                    "Chat or link doesn't exist",
+                    null);
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to delete link in scrapper");
         }
@@ -170,12 +188,14 @@ public class ScrapperRestClient implements ScrapperClient {
         int status = ex.getStatusCode().value();
         return switch (status) {
             case 400 -> new BadRequestException(resolveMessage(ex, badRequestFallback), ex);
-            case 404 -> notFoundFallback != null
-                    ? new NotFoundException(resolveMessage(ex, notFoundFallback), ex)
-                    : new RequestException(resolveMessage(ex, defaultMessage), ex);
-            case 409 -> alreadyExistsFallback != null
-                    ? new AlreadyExistsException(resolveMessage(ex, alreadyExistsFallback), ex)
-                    : new RequestException(resolveMessage(ex, defaultMessage), ex);
+            case 404 ->
+                notFoundFallback != null
+                        ? new NotFoundException(resolveMessage(ex, notFoundFallback), ex)
+                        : new RequestException(resolveMessage(ex, defaultMessage), ex);
+            case 409 ->
+                alreadyExistsFallback != null
+                        ? new AlreadyExistsException(resolveMessage(ex, alreadyExistsFallback), ex)
+                        : new RequestException(resolveMessage(ex, defaultMessage), ex);
             default -> new RequestException(resolveMessage(ex, defaultMessage), ex);
         };
     }
@@ -198,7 +218,7 @@ public class ScrapperRestClient implements ScrapperClient {
             ApiErrorResponse response = objectMapper.readValue(responseBody, ApiErrorResponse.class);
             String message = response.exceptionMessage();
             return message == null || message.isBlank() ? fallback : message;
-        } catch (Exception ignored) {
+        } catch (JsonProcessingException ignored) {
             return fallback;
         }
     }

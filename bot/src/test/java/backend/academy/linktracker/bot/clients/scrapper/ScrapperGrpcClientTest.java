@@ -57,8 +57,7 @@ class ScrapperGrpcClientTest {
 
     @Test
     void createChat_whenStatusIsAlreadyExistsWithoutDescription_thenUsesRestCompatibleFallback() {
-        when(scrapperServiceBlockingStub.registerChat(any()))
-                .thenThrow(Status.ALREADY_EXISTS.asRuntimeException());
+        when(scrapperServiceBlockingStub.registerChat(any())).thenThrow(Status.ALREADY_EXISTS.asRuntimeException());
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(AlreadyExistsException.class)
@@ -187,8 +186,7 @@ class ScrapperGrpcClientTest {
     @Test
     void deleteLink_whenStatusIsNotFoundWithoutDescription_thenUsesRestCompatibleFallback() {
         RemoveLinkRequest request = new RemoveLinkRequest("https://github.com/user/repo");
-        when(scrapperServiceBlockingStub.removeLink(any()))
-                .thenThrow(Status.NOT_FOUND.asRuntimeException());
+        when(scrapperServiceBlockingStub.removeLink(any())).thenThrow(Status.NOT_FOUND.asRuntimeException());
 
         assertThatThrownBy(() -> client.deleteLink(1L, request))
                 .isInstanceOf(NotFoundException.class)
@@ -209,8 +207,7 @@ class ScrapperGrpcClientTest {
 
     @Test
     void deleteChat_whenStatusIsInvalidArgumentWithoutDescription_thenUsesRestCompatibleFallback() {
-        when(scrapperServiceBlockingStub.deleteChat(any()))
-                .thenThrow(Status.INVALID_ARGUMENT.asRuntimeException());
+        when(scrapperServiceBlockingStub.deleteChat(any())).thenThrow(Status.INVALID_ARGUMENT.asRuntimeException());
 
         assertThatThrownBy(() -> client.deleteChat(1L))
                 .isInstanceOf(BadRequestException.class)
@@ -228,8 +225,7 @@ class ScrapperGrpcClientTest {
 
     @Test
     void createChat_whenStatusIsInternal_thenThrowsRequestException() {
-        when(scrapperServiceBlockingStub.registerChat(any()))
-                .thenThrow(Status.INTERNAL.asRuntimeException());
+        when(scrapperServiceBlockingStub.registerChat(any())).thenThrow(Status.INTERNAL.asRuntimeException());
 
         assertThatThrownBy(() -> client.createChat(1L))
                 .isInstanceOf(RequestException.class)

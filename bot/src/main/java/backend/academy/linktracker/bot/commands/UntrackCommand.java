@@ -55,7 +55,7 @@ public class UntrackCommand implements Command {
                     .addKeyValue("link", link)
                     .log("Tracked link or chat was not found in scrapper");
 
-            telegramClient.sendMessage(commandContext.chatId(), ex.getMessage());
+            telegramClient.sendMessage(commandContext.chatId(), "Ссылка не найдена в отслеживаемых");
         } catch (RequestException ex) {
             log.atWarn()
                     .addKeyValue("chatId", commandContext.chatId())

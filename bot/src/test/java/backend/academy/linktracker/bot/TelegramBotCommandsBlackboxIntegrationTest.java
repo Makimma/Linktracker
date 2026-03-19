@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.findAll;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.reset;
@@ -37,6 +38,15 @@ class TelegramBotCommandsBlackboxIntegrationTest {
     void setUp() {
         reset();
         stubFor(post(urlMatching("/tg-chat/\\d+")).willReturn(aResponse().withStatus(200)));
+        stubFor(get(urlMatching("/track-session/\\d+/exists"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                    {
+                      "exists": false
+                    }
+                    """)));
         stubFor(post(urlMatching("/bot[^/]+/getUpdates"))
                 .atPriority(10)
                 .willReturn(aResponse()

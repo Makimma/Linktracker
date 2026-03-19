@@ -28,7 +28,8 @@ import org.mockito.ArgumentCaptor;
 
 class ScrapperGrpcServiceTest {
 
-    private final TelegramChatManagementService telegramChatManagementService = mock(TelegramChatManagementService.class);
+    private final TelegramChatManagementService telegramChatManagementService =
+            mock(TelegramChatManagementService.class);
     private final LinkManagementService linkManagementService = mock(LinkManagementService.class);
     private final TrackSessionService trackSessionService = mock(TrackSessionService.class);
     private final ScrapperGrpcService controller =

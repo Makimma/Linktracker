@@ -16,13 +16,12 @@ public class BotClientConfiguration {
     @Bean
     @Primary
     public BotClient botClient(
-            BotClientProperties properties,
-            BotRestClient botRestClient,
-            BotGrpcClient botGrpcClient) {
-        BotClient client = switch (properties.getTransport()) {
-            case REST -> botRestClient;
-            case GRPC -> botGrpcClient;
-        };
+            BotClientProperties properties, BotRestClient botRestClient, BotGrpcClient botGrpcClient) {
+        BotClient client =
+                switch (properties.getTransport()) {
+                    case REST -> botRestClient;
+                    case GRPC -> botGrpcClient;
+                };
 
         log.atInfo()
                 .addKeyValue("transport", properties.getTransport())

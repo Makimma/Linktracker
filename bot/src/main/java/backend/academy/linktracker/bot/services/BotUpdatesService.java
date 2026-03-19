@@ -1,9 +1,9 @@
 package backend.academy.linktracker.bot.services;
 
 import backend.academy.linktracker.bot.clients.TelegramClient;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @AllArgsConstructor
@@ -16,5 +16,4 @@ public class BotUpdatesService {
             telegramClient.sendMessage(chatId, "Обновление: " + url + " " + description);
         }
     }
-
 }

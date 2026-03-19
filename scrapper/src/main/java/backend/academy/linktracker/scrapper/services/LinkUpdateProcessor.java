@@ -46,8 +46,7 @@ public class LinkUpdateProcessor {
                         .map(Subscription::getKey)
                         .map(SubscriptionKey::chatId)
                         .toList();
-                LinkUpdate update =
-                        new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
+                LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
 
                 if (!chatIds.isEmpty() && !isValid(update)) {
                     log.atWarn()

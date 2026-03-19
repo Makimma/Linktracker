@@ -11,7 +11,6 @@ import backend.academy.linktracker.bot.clients.TelegramClient;
 import backend.academy.linktracker.bot.clients.scrapper.ScrapperClient;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
 import backend.academy.linktracker.bot.exceptions.NotFoundException;
-import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
 import org.junit.jupiter.api.Test;
@@ -62,7 +61,7 @@ class UntrackCommandTest {
 
         command.handle(new CommandContext(CHAT_ID, LINK));
 
-        assertThat(captureSentMessage()).isEqualTo("Chat or link doesn't exist");
+        assertThat(captureSentMessage()).isEqualTo("Ссылка не найдена в отслеживаемых");
     }
 
     @Test
