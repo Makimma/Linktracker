@@ -5,6 +5,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ import org.springframework.web.client.RestClientException;
 class BotRestClientTest {
 
     private final BotRestApi botRestApi = Mockito.mock(BotRestApi.class);
-    private final BotRestClient client = new BotRestClient(botRestApi);
+    private final BotRestClient client = new BotRestClient(botRestApi, new ObjectMapper());
 
     @Test
     void sendUpdate_whenPayloadIsValid_thenReturnsTrue() {

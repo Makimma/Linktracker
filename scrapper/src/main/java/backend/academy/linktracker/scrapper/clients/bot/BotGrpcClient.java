@@ -30,25 +30,38 @@ public class BotGrpcClient implements BotClient {
                     .build());
             return true;
         } catch (StatusRuntimeException ex) {
-            log.atWarn()
-                    .addKeyValue("linkId", update.id())
-                    .addKeyValue("url", update.url())
-                    .addKeyValue("chatCount", update.tgChatIds().size())
-                    .addKeyValue("grpcStatus", ex.getStatus().getCode().name())
-                    .addKeyValue("errorMessage", ex.getMessage())
-                    .setCause(ex)
-                    .log("Bot gRPC request failed");
+            logStatusException(update, ex);
             return false;
         } catch (Exception ex) {
-            log.atError()
-                    .addKeyValue("linkId", update.id())
-                    .addKeyValue("url", update.url())
-                    .addKeyValue("chatCount", update.tgChatIds().size())
-                    .addKeyValue("errorMessage", ex.getMessage())
-                    .setCause(ex)
-                    .log("Unexpected error during bot gRPC notification");
+            logUnexpectedException(update, ex);
             return false;
         }
+    }
+
+    private void logStatusException(LinkUpdate update, StatusRuntimeException ex) {
+        log.atWarn()
+                .addKeyValue("linkId", update.id())
+                .addKeyValue("url", update.url())
+                .addKeyValue("chatCount", update.tgChatIds().size())
+                .addKeyValue("grpcStatus", ex.getStatus().getCode().name())
+                .addKeyValue("errorMessage", resolveMessage(ex))
+                .setCause(ex)
+                .log("Bot gRPC request failed");
+    }
+
+    private void logUnexpectedException(LinkUpdate update, Exception ex) {
+        log.atError()
+                .addKeyValue("linkId", update.id())
+                .addKeyValue("url", update.url())
+                .addKeyValue("chatCount", update.tgChatIds().size())
+                .addKeyValue("errorMessage", ex.getMessage())
+                .setCause(ex)
+                .log("Unexpected error during bot gRPC notification");
+    }
+
+    private String resolveMessage(StatusRuntimeException ex) {
+        String description = ex.getStatus().getDescription();
+        return description == null || description.isBlank() ? ex.getMessage() : description;
     }
 
     private boolean isValid(LinkUpdate update) {
