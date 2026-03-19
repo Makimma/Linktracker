@@ -7,9 +7,11 @@ import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
+import backend.academy.linktracker.bot.requests.SaveTrackSessionLinkRequest;
 import backend.academy.linktracker.bot.responses.ApiErrorResponse;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
+import backend.academy.linktracker.bot.state.TrackSession;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -71,6 +73,68 @@ public class ScrapperRestClient implements ScrapperClient {
             throw new RequestException(resolveMessage(ex, "Failed to check chat in scrapper"), ex);
         } catch (RestClientException ex) {
             throw mapRestClientException(ex, "Failed to check chat in scrapper");
+        }
+    }
+
+    @Override
+    public TrackSession startTrackSession(Long chatId) {
+        try {
+            return toTrackSession(scrapperRestApi.startTrackSession(chatId));
+        } catch (RestClientResponseException ex) {
+            throw mapResponseException(ex, "Failed to start track session in scrapper", "Invalid chat id", null, null);
+        } catch (RestClientException ex) {
+            throw mapRestClientException(ex, "Failed to start track session in scrapper");
+        }
+    }
+
+    @Override
+    public TrackSession getTrackSession(Long chatId) {
+        try {
+            return toTrackSession(scrapperRestApi.getTrackSession(chatId));
+        } catch (RestClientResponseException ex) {
+            throw mapResponseException(
+                    ex, "Failed to get track session from scrapper", "Invalid chat id", "Track session doesn't exist", null);
+        } catch (RestClientException ex) {
+            throw mapRestClientException(ex, "Failed to get track session from scrapper");
+        }
+    }
+
+    @Override
+    public boolean trackSessionExists(Long chatId) {
+        try {
+            return scrapperRestApi.trackSessionExists(chatId).exists();
+        } catch (RestClientResponseException ex) {
+            int status = ex.getStatusCode().value();
+
+            if (status == 400) {
+                throw new BadRequestException("Invalid chat id", ex);
+            }
+
+            throw new RequestException(resolveMessage(ex, "Failed to check track session in scrapper"), ex);
+        } catch (RestClientException ex) {
+            throw mapRestClientException(ex, "Failed to check track session in scrapper");
+        }
+    }
+
+    @Override
+    public TrackSession saveTrackSessionLink(Long chatId, String link) {
+        try {
+            return toTrackSession(scrapperRestApi.saveTrackSessionLink(chatId, new SaveTrackSessionLinkRequest(link)));
+        } catch (RestClientResponseException ex) {
+            throw mapResponseException(ex, "Failed to save track session link in scrapper", "Invalid link request", null, null);
+        } catch (RestClientException ex) {
+            throw mapRestClientException(ex, "Failed to save track session link in scrapper");
+        }
+    }
+
+    @Override
+    public void deleteTrackSession(Long chatId) {
+        try {
+            scrapperRestApi.deleteTrackSession(chatId);
+        } catch (RestClientResponseException ex) {
+            throw mapResponseException(ex, "Failed to delete track session in scrapper", "Invalid chat id", null, null);
+        } catch (RestClientException ex) {
+            throw mapRestClientException(ex, "Failed to delete track session in scrapper");
         }
     }
 
@@ -137,5 +201,9 @@ public class ScrapperRestClient implements ScrapperClient {
         } catch (Exception ignored) {
             return fallback;
         }
+    }
+
+    private TrackSession toTrackSession(backend.academy.linktracker.bot.responses.TrackSessionResponse response) {
+        return new TrackSession(response.chatId(), response.step(), response.link());
     }
 }

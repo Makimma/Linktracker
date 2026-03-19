@@ -16,6 +16,10 @@ import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
 import backend.academy.linktracker.bot.responses.ChatExistsResponse;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
+import backend.academy.linktracker.bot.responses.TrackSessionExistsResponse;
+import backend.academy.linktracker.bot.responses.TrackSessionResponse;
+import backend.academy.linktracker.bot.state.TrackSession;
+import backend.academy.linktracker.bot.state.TrackStep;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -136,6 +140,36 @@ class ScrapperRestClientTest {
         when(scrapperRestApi.chatExists(1L)).thenReturn(new ChatExistsResponse(false));
 
         boolean result = client.chatExists(1L);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    void startTrackSession_whenSuccess_thenReturnsMappedSession() {
+        when(scrapperRestApi.startTrackSession(1L))
+                .thenReturn(new TrackSessionResponse(1L, TrackStep.WAITING_LINK, null));
+
+        TrackSession result = client.startTrackSession(1L);
+
+        assertThat(result.getChatId()).isEqualTo(1L);
+        assertThat(result.getStep()).isEqualTo(TrackStep.WAITING_LINK);
+        assertThat(result.getLink()).isNull();
+    }
+
+    @Test
+    void getTrackSession_whenMissing_thenThrowsNotFoundException() {
+        when(scrapperRestApi.getTrackSession(1L)).thenThrow(httpClientErrorWithMessage(HttpStatus.NOT_FOUND, "Track session doesn't exist"));
+
+        assertThatThrownBy(() -> client.getTrackSession(1L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Track session doesn't exist");
+    }
+
+    @Test
+    void trackSessionExists_whenEndpointReturnsFalse_thenReturnsFalse() {
+        when(scrapperRestApi.trackSessionExists(1L)).thenReturn(new TrackSessionExistsResponse(false));
+
+        boolean result = client.trackSessionExists(1L);
 
         assertThat(result).isFalse();
     }

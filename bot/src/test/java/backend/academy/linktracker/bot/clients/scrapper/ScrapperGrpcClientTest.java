@@ -15,6 +15,8 @@ import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
 import backend.academy.linktracker.bot.responses.LinkResponse;
 import backend.academy.linktracker.bot.responses.ListLinksResponse;
+import backend.academy.linktracker.bot.state.TrackSession;
+import backend.academy.linktracker.bot.state.TrackStep;
 import backend.academy.linktracker.grpc.common.Empty;
 import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import io.grpc.Status;
@@ -113,6 +115,45 @@ class ScrapperGrpcClientTest {
                         .build());
 
         boolean result = client.chatExists(1L);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    void startTrackSession_whenGrpcCallSucceeds_thenReturnsMappedSession() {
+        when(scrapperServiceBlockingStub.startTrackSession(any()))
+                .thenReturn(backend.academy.linktracker.grpc.scrapper.TrackSessionResponse.newBuilder()
+                        .setChatId(1L)
+                        .setStep(TrackStep.WAITING_LINK.name())
+                        .build());
+
+        TrackSession result = client.startTrackSession(1L);
+
+        assertThat(result.getChatId()).isEqualTo(1L);
+        assertThat(result.getStep()).isEqualTo(TrackStep.WAITING_LINK);
+        assertThat(result.getLink()).isNull();
+    }
+
+    @Test
+    void getTrackSession_whenStatusIsNotFound_thenThrowsNotFoundException() {
+        when(scrapperServiceBlockingStub.getTrackSession(any()))
+                .thenThrow(Status.NOT_FOUND
+                        .withDescription("Track session doesn't exist")
+                        .asRuntimeException());
+
+        assertThatThrownBy(() -> client.getTrackSession(1L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Track session doesn't exist");
+    }
+
+    @Test
+    void trackSessionExists_whenGrpcExistsReturnsFalse_thenReturnsFalse() {
+        when(scrapperServiceBlockingStub.trackSessionExists(any()))
+                .thenReturn(backend.academy.linktracker.grpc.scrapper.TrackSessionExistsResponse.newBuilder()
+                        .setExists(false)
+                        .build());
+
+        boolean result = client.trackSessionExists(1L);
 
         assertThat(result).isFalse();
     }
