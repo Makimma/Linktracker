@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Component;
 
@@ -58,6 +59,11 @@ public class InMemoryLinkRepository implements LinkRepository {
         if (removed != null && removed.getUrl() != null) {
             idsByUrl.remove(normalizeUrl(removed.getUrl()));
         }
+    }
+
+    @Override
+    public void deleteAll(Set<Long> ids) {
+        ids.forEach(this::delete);
     }
 
     @Override

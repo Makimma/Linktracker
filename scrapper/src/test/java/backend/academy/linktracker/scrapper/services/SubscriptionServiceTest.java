@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -123,16 +124,12 @@ class SubscriptionServiceTest {
     void removeAllByChatId_whenSomeLinksBecomeUnused_thenDeletesOnlyUnusedLinks() {
         Subscription first = subscription(10L, List.of("work"));
         Subscription second = subscription(20L, List.of("docs"));
-        Link firstLink = link(10L, "https://github.com/user/repo1");
         when(subscriptionRepository.deleteByChatId(CHAT_ID)).thenReturn(List.of(first, second));
-        when(subscriptionRepository.existsByLinkId(10L)).thenReturn(false);
-        when(subscriptionRepository.existsByLinkId(20L)).thenReturn(true);
-        when(linkService.getLink(10L)).thenReturn(firstLink);
+        when(subscriptionRepository.findExistingLinkIds(Set.of(10L, 20L))).thenReturn(Set.of(20L));
 
         service.removeSubscriptionsByChatId(CHAT_ID);
 
-        verify(linkService).delete(firstLink);
-        verify(linkService, never()).getLink(20L);
+        verify(linkService).deleteAllByIds(Set.of(10L));
     }
 
     private void existingChat() {
