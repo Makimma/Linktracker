@@ -6,8 +6,10 @@ import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @AllArgsConstructor
 public class StartCommand implements Command {
@@ -32,10 +34,21 @@ public class StartCommand implements Command {
             telegramClient.sendMessage(
                     commandContext.chatId(), "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды");
         } catch (AlreadyExistsException ex) {
+            log.atInfo()
+                    .addKeyValue("chatId", commandContext.chatId())
+                    .addKeyValue("command", name())
+                    .log("Chat already registered in scrapper");
+
             telegramClient.sendMessage(
                     commandContext.chatId(),
                     "Вы уже зарегистрированы. Используйте /help, чтобы посмотреть доступные команды.");
         } catch (RequestException | UnavailableException ex) {
+            log.atWarn()
+                    .addKeyValue("chatId", commandContext.chatId())
+                    .addKeyValue("command", name())
+                    .setCause(ex)
+                    .log("Failed to register chat in scrapper");
+
             telegramClient.sendMessage(commandContext.chatId(), "Не получилось зарегистрировать чат, попробуйте позже");
         }
     }
