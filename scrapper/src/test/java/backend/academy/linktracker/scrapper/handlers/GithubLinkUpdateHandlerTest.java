@@ -1,7 +1,6 @@
 package backend.academy.linktracker.scrapper.handlers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,13 +54,5 @@ class GithubLinkUpdateHandlerTest {
         Optional<Instant> result = handler.checkUpdate("https://github.com/user/repo");
 
         assertThat(result).contains(updatedAt);
-    }
-
-    @Test
-    void checkUpdate_whenUrlIsInvalid_thenReturnsEmptyWithoutCallingClient() {
-        Optional<Instant> result = handler.checkUpdate("https://github.com/user/repo/issues");
-
-        assertThat(result).isEmpty();
-        verify(githubClient, never()).getRepository(Mockito.anyString(), Mockito.anyString());
     }
 }

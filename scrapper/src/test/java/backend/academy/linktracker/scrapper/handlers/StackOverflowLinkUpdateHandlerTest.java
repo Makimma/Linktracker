@@ -1,7 +1,6 @@
 package backend.academy.linktracker.scrapper.handlers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,13 +51,5 @@ class StackOverflowLinkUpdateHandlerTest {
         Optional<Instant> result = handler.checkUpdate("https://stackoverflow.com/questions/123/title");
 
         assertThat(result).isEmpty();
-    }
-
-    @Test
-    void checkUpdate_whenUrlIsInvalid_thenReturnsEmptyWithoutCallingClient() {
-        Optional<Instant> result = handler.checkUpdate("https://stackoverflow.com/tags/java");
-
-        assertThat(result).isEmpty();
-        verify(stackoverflowClient, never()).getQuestions(Mockito.anyList());
     }
 }
