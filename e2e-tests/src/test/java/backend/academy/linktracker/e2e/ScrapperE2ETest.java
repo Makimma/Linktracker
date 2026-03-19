@@ -6,28 +6,36 @@ import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.testcontainers.shaded.com.fasterxml.jackson.databind.JsonNode;
+import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 
 class ScrapperE2ETest extends BaseE2ETest {
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
     void linksEndpoint_whenChatRegisteredAndLinkAdded_thenReturnsTrackedLink()
             throws IOException, InterruptedException {
+        String link = "https://github.com/user/repo";
+
         HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/1");
         assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
         HttpResponse<String> addLinkResponse = postJson(scrapperBaseUrl() + "/links", """
                 {
-                  "link": "https://github.com/user/repo",
+                  "link": "%s",
                   "tags": ["work"]
                 }
-                """, Map.of("Tg-Chat-Id", "1"));
+                """.formatted(link), Map.of("Tg-Chat-Id", "1"));
         assertThat(addLinkResponse.statusCode()).isEqualTo(200);
 
         HttpResponse<String> getLinksResponse = get(scrapperBaseUrl() + "/links", Map.of("Tg-Chat-Id", "1"));
+        JsonNode json = objectMapper.readTree(getLinksResponse.body());
 
         assertThat(getLinksResponse.statusCode()).isEqualTo(200);
-        assertThat(getLinksResponse.body()).contains("https://github.com/user/repo");
-        assertThat(getLinksResponse.body()).contains("\"size\":1");
+        assertThat(json.get("size").asInt()).isEqualTo(1);
+        assertThat(json.get("links")).hasSize(1);
+        assertThat(json.get("links").get(0).get("url").asText()).isEqualTo(link);
     }
 
     @Test
@@ -53,37 +61,42 @@ class ScrapperE2ETest extends BaseE2ETest {
 
         HttpResponse<String> getLinksResponse = get(scrapperBaseUrl() + "/links", Map.of("Tg-Chat-Id", "2"));
 
+        JsonNode json = objectMapper.readTree(getLinksResponse.body());
         assertThat(getLinksResponse.statusCode()).isEqualTo(200);
-        assertThat(getLinksResponse.body()).contains("\"size\":0");
+        assertThat(json.get("size").asInt()).isEqualTo(0);
     }
 
     @Test
     void linksEndpoint_whenDeletingFromUnknownChat_thenReturnsErrorAndKeepsLink()
             throws IOException, InterruptedException {
+        String link = "https://github.com/user/repo-keep";
+
         HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/3");
         assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
         HttpResponse<String> addLinkResponse = postJson(scrapperBaseUrl() + "/links", """
                 {
-                  "link": "https://github.com/user/repo-keep",
+                  "link": "%s",
                   "tags": ["keep"]
                 }
-                """, Map.of("Tg-Chat-Id", "3"));
+                """.formatted(link), Map.of("Tg-Chat-Id", "3"));
         assertThat(addLinkResponse.statusCode()).isEqualTo(200);
 
         HttpResponse<String> deleteLinkResponse =
                 deleteJson(scrapperBaseUrl() + "/links", """
                 {
-                  "link": "https://github.com/user/repo-keep"
+                  "link": "%s"
                 }
-                """, Map.of("Tg-Chat-Id", "999"));
-        assertThat(deleteLinkResponse.statusCode()).isNotEqualTo(200);
+                """.formatted(link), Map.of("Tg-Chat-Id", "999"));
+        assertThat(deleteLinkResponse.statusCode()).isEqualTo(404);
 
         HttpResponse<String> getLinksResponse = get(scrapperBaseUrl() + "/links", Map.of("Tg-Chat-Id", "3"));
+        JsonNode json = objectMapper.readTree(getLinksResponse.body());
 
         assertThat(getLinksResponse.statusCode()).isEqualTo(200);
-        assertThat(getLinksResponse.body()).contains("https://github.com/user/repo-keep");
-        assertThat(getLinksResponse.body()).contains("\"size\":1");
+        assertThat(json.get("size").asInt()).isEqualTo(1);
+        assertThat(json.get("links")).hasSize(1);
+        assertThat(json.get("links").get(0).get("url").asText()).isEqualTo(link);
     }
 
     @Test
@@ -98,7 +111,7 @@ class ScrapperE2ETest extends BaseE2ETest {
                 }
                 """, Map.of("Tg-Chat-Id", "404"));
 
-        assertThat(addLinkResponse.statusCode()).isNotEqualTo(200);
+        assertThat(addLinkResponse.statusCode()).isEqualTo(404);
     }
 
     @Test
@@ -116,7 +129,7 @@ class ScrapperE2ETest extends BaseE2ETest {
                 }
                 """, Map.of("Tg-Chat-Id", "5"));
 
-        assertThat(addLinkResponse.statusCode()).isNotEqualTo(200);
+        assertThat(addLinkResponse.statusCode()).isEqualTo(404);
     }
 
     @Test

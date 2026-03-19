@@ -41,7 +41,7 @@ abstract class BaseE2ETest {
             .withEnv("APP_TELEGRAM_URL", "http://telegram-mock:8080/bot")
             .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
             .withEnv("APP_TELEGRAM_POLLING_ENABLED", "false")
-            .waitingFor(Wait.forListeningPort());
+            .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
     @Container
     protected static final GenericContainer<?> SCRAPPER = new GenericContainer<>(
@@ -51,7 +51,7 @@ abstract class BaseE2ETest {
             .withNetworkAliases("scrapper")
             .withEnv("APP_BOT_URL", "http://bot:8080")
             .withEnv("GITHUB_TOKEN", "dummy-token")
-            .waitingFor(Wait.forListeningPort());
+            .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
     protected final HttpClient httpClient = HttpClient.newHttpClient();
 
@@ -69,7 +69,7 @@ abstract class BaseE2ETest {
         return "http://" + SCRAPPER.getHost() + ":" + SCRAPPER.getMappedPort(SCRAPPER_PORT);
     }
 
-    private String telegramMockBaseUrl() {
+    protected String telegramMockBaseUrl() {
         return "http://" + TELEGRAM_MOCK.getHost() + ":" + TELEGRAM_MOCK.getMappedPort(TELEGRAM_MOCK_PORT);
     }
 
@@ -152,6 +152,15 @@ abstract class BaseE2ETest {
 
         HttpRequest request = builder.method("DELETE", HttpRequest.BodyPublishers.ofString(body))
                 .build();
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    protected HttpResponse<String> getWithoutHeaders(String url) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .GET()
+            .build();
+
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }
