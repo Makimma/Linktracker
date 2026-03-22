@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.services;
 
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.TelegramChatRepository;
@@ -16,7 +17,7 @@ public class TelegramChatService {
         if (telegramChatRepository.existsById(id)) {
             throw new AlreadyExistsException("Chat already exists");
         }
-        telegramChatRepository.save(id);
+        telegramChatRepository.save(new TelegramChat(id));
     }
 
     public boolean exists(Long id) {

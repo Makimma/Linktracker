@@ -36,10 +36,10 @@ public class LinkService {
     }
 
     public void delete(Link link) {
-        linkRepository.delete(link.getId());
+        linkRepository.deleteById(link.getId());
     }
 
     public void deleteAllByIds(Set<Long> ids) {
-        linkRepository.deleteAll(ids);
+        linkRepository.deleteAllByIds(ids);
     }
 }
