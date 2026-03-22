@@ -15,9 +15,11 @@ public interface LinkRepository {
 
     boolean existsByUrl(String url);
 
-    void delete(Long id);
+    void deleteById(Long id);
 
-    void deleteAll(Set<Long> ids);
+    void deleteAllByIds(Set<Long> ids);
 
     List<Link> findAll();
+
+    List<Link> findPage(int limit, long offset);
 }

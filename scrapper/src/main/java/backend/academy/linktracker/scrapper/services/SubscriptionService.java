@@ -2,7 +2,8 @@ package backend.academy.linktracker.scrapper.services;
 
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
-import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
+import backend.academy.linktracker.scrapper.entities.Tag;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
@@ -34,9 +35,16 @@ public class SubscriptionService {
             throw new AlreadyExistsException("Already subscribed to this link");
         });
 
-        Subscription subscription = new Subscription();
-        subscription.setKey(new SubscriptionKey(chatId, link.getId()));
-        subscription.setTags(tags != null ? tags : List.of());
+        Set<Tag> tagEntities = tags == null
+                ? Set.of()
+                : tags.stream()
+                        .map(String::trim)
+                        .filter(tag -> !tag.isBlank())
+                        .distinct()
+                        .map(Tag::new)
+                        .collect(Collectors.toSet());
+
+        Subscription subscription = new Subscription(new TelegramChat(chatId), link, tagEntities);
 
         return subscriptionRepository.save(subscription);
     }
@@ -49,7 +57,7 @@ public class SubscriptionService {
         Subscription subscription = subscriptionRepository
                 .findByChatIdAndLinkId(chatId, link.getId())
                 .orElseThrow(() -> new NotFoundException("Subscription not found"));
-        subscriptionRepository.delete(subscription.getKey());
+        subscriptionRepository.deleteById(subscription.getId());
 
         if (!subscriptionRepository.existsByLinkId(link.getId())) {
             linkService.delete(link);
@@ -75,7 +83,8 @@ public class SubscriptionService {
     public void removeSubscriptionsByChatId(Long chatId) {
         List<Subscription> removedSubscriptions = subscriptionRepository.deleteByChatId(chatId);
         Set<Long> affectedLinkIds = removedSubscriptions.stream()
-                .map(subscription -> subscription.getKey().linkId())
+                .map(Subscription::getLink)
+                .map(Link::getId)
                 .collect(Collectors.toSet());
 
         Set<Long> stillUsedLinkIds = subscriptionRepository.findExistingLinkIds(affectedLinkIds);

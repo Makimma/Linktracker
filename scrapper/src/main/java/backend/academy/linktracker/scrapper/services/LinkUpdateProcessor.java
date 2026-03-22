@@ -3,7 +3,7 @@ package backend.academy.linktracker.scrapper.services;
 import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
-import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
@@ -43,8 +43,8 @@ public class LinkUpdateProcessor {
             if (hasUpdate) {
                 var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
                 var chatIds = subscriptions.stream()
-                        .map(Subscription::getKey)
-                        .map(SubscriptionKey::chatId)
+                        .map(Subscription::getTelegramChat)
+                        .map(TelegramChat::getChatId)
                         .toList();
                 LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
 
