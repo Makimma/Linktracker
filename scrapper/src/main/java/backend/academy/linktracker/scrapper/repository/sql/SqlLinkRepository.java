@@ -3,6 +3,8 @@ package backend.academy.linktracker.scrapper.repository.sql;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -44,7 +46,7 @@ public class SqlLinkRepository implements LinkRepository {
         return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(
                         rs.getLong("id"),
                         rs.getString("url"),
-                        rs.getObject("last_updated_at", Instant.class)))
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()))
                 .stream()
                 .findFirst();
     }
@@ -63,7 +65,7 @@ public class SqlLinkRepository implements LinkRepository {
         return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(
                         rs.getLong("id"),
                         rs.getString("url"),
-                        rs.getObject("last_updated_at", Instant.class)))
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()))
                 .stream()
                 .findFirst();
     }
@@ -126,7 +128,7 @@ public class SqlLinkRepository implements LinkRepository {
         return jdbcTemplate.query(sql, (rs, rowNum) -> mapLink(
                 rs.getLong("id"),
                 rs.getString("url"),
-                rs.getObject("last_updated_at", Instant.class)));
+                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     @Override
@@ -145,7 +147,7 @@ public class SqlLinkRepository implements LinkRepository {
         return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(
                 rs.getLong("id"),
                 rs.getString("url"),
-                rs.getObject("last_updated_at", Instant.class)));
+                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     private Link insert(Link link) {
@@ -157,12 +159,12 @@ public class SqlLinkRepository implements LinkRepository {
 
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("url", link.getUrl())
-                .addValue("lastUpdatedAt", link.getLastUpdatedAt());
+                .addValue("lastUpdatedAt", toOffsetDateTime(link.getLastUpdatedAt()));
 
         return jdbcTemplate.queryForObject(sql, params, (rs, rowNum) -> mapLink(
                 rs.getLong("id"),
                 rs.getString("url"),
-                rs.getObject("last_updated_at", Instant.class)));
+                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     private Link update(Link link) {
@@ -177,15 +179,19 @@ public class SqlLinkRepository implements LinkRepository {
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("id", link.getId())
                 .addValue("url", link.getUrl())
-                .addValue("lastUpdatedAt", link.getLastUpdatedAt());
+                .addValue("lastUpdatedAt", toOffsetDateTime(link.getLastUpdatedAt()));
 
         return jdbcTemplate.queryForObject(sql, params, (rs, rowNum) -> mapLink(
                 rs.getLong("id"),
                 rs.getString("url"),
-                rs.getObject("last_updated_at", Instant.class)));
+                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     private Link mapLink(Long id, String url, Instant lastUpdatedAt) {
         return new Link(id, url, lastUpdatedAt);
+    }
+
+    private OffsetDateTime toOffsetDateTime(Instant instant) {
+        return instant == null ? null : OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
     }
 }
