@@ -282,7 +282,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
         return backend.academy.linktracker.grpc.scrapper.TrackSessionResponse.newBuilder()
                 .setChatId(session.getChatId())
                 .setStep(session.getStep().name())
-                .setLink(session.getLink() == null ? "" : session.getLink())
+                .setLink(session.getLinkUrl() == null ? "" : session.getLinkUrl())
                 .build();
     }
 

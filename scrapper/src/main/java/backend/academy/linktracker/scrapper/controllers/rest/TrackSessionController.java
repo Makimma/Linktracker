@@ -93,6 +93,6 @@ public class TrackSessionController {
     }
 
     private TrackSessionResponse toResponse(backend.academy.linktracker.scrapper.entities.TrackSession session) {
-        return new TrackSessionResponse(session.getChatId(), session.getStep(), session.getLink());
+        return new TrackSessionResponse(session.getChatId(), session.getStep(), session.getLinkUrl());
     }
 }
