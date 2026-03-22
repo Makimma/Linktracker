@@ -1,0 +1,106 @@
+package backend.academy.linktracker.scrapper.repository;
+
+import backend.academy.linktracker.scrapper.entities.Link;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBase {
+
+    @Autowired
+    protected LinkRepository linkRepository;
+
+    @Test
+    void save_whenLinkIdIsNull_thenInsertLink() {
+        Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
+
+        assertThat(saved.getId()).isNotNull();
+        assertThat(saved.getUrl()).isEqualTo("https://example.com");
+        assertThat(saved.getLastUpdatedAt()).isNotNull();
+        assertThat(linkRepository.findById(saved.getId()))
+                .isPresent()
+                .get()
+                .satisfies(link -> {
+                    assertThat(link.getId()).isEqualTo(saved.getId());
+                    assertThat(link.getUrl()).isEqualTo(saved.getUrl());
+                });
+    }
+
+    @Test
+    void findByUrl_whenLinkExists_thenReturnLink() {
+        Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
+
+        assertThat(linkRepository.findByUrl(saved.getUrl()))
+                .isPresent()
+                .get()
+                .satisfies(link -> {
+                    assertThat(link.getId()).isEqualTo(saved.getId());
+                    assertThat(link.getUrl()).isEqualTo(saved.getUrl());
+                });
+    }
+
+    @Test
+    void existsByUrl_whenLinkExists_thenReturnTrue() {
+        linkRepository.save(new Link("https://example.com", Instant.now()));
+
+        assertThat(linkRepository.existsByUrl("https://example.com")).isTrue();
+        assertThat(linkRepository.existsByUrl("https://missing.example.com")).isFalse();
+    }
+
+    @Test
+    void deleteById_whenLinkExists_thenRemoveLink() {
+        Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
+
+        linkRepository.deleteById(saved.getId());
+
+        assertThat(linkRepository.findById(saved.getId())).isEmpty();
+        assertThat(linkRepository.existsByUrl(saved.getUrl())).isFalse();
+    }
+
+    @Test
+    void save_whenLinkUrlIsDuplicate_thenThrowException() {
+        linkRepository.save(new Link("https://example.com", Instant.now()));
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> linkRepository.save(new Link("https://example.com", Instant.now()))
+        );
+    }
+
+    @Test
+    void findPage_whenPageExists_thenReturnOnlyRequestedBatch() {
+        Link first = linkRepository.save(new Link("https://example-1.com", Instant.now()));
+        Link second = linkRepository.save(new Link("https://example-2.com", Instant.now()));
+        Link third = linkRepository.save(new Link("https://example-3.com", Instant.now()));
+
+        List<Link> page = linkRepository.findPage(2, 0);
+
+        assertThat(page)
+                .extracting(Link::getId)
+                .containsExactly(first.getId(), second.getId());
+        assertThat(page)
+                .extracting(Link::getUrl)
+                .containsExactly(first.getUrl(), second.getUrl());
+        assertThat(page)
+                .extracting(Link::getId)
+                .doesNotContain(third.getId());
+    }
+
+    @Test
+    void findPage_whenOffsetIsShifted_thenReturnNextBatch() {
+        linkRepository.save(new Link("https://example-1.com", Instant.now()));
+        linkRepository.save(new Link("https://example-2.com", Instant.now()));
+        Link third = linkRepository.save(new Link("https://example-3.com", Instant.now()));
+
+        List<Link> page = linkRepository.findPage(2, 2);
+
+        assertThat(page).hasSize(1);
+        assertThat(page.getFirst().getId()).isEqualTo(third.getId());
+        assertThat(page.getFirst().getUrl()).isEqualTo(third.getUrl());
+    }
+}
