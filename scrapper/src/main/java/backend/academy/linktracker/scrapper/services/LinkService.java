@@ -42,4 +42,8 @@ public class LinkService {
     public void deleteAllByIds(Set<Long> ids) {
         linkRepository.deleteAllByIds(ids);
     }
+
+    public List<Link> getPage(int limit, long offset) {
+        return linkRepository.findPage(limit, offset);
+    }
 }

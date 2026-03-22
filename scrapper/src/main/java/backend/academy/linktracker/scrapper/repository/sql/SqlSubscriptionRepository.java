@@ -6,6 +6,7 @@ import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -386,7 +387,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                             rs.getLong("chat_id"),
                             rs.getLong("link_id"),
                             rs.getString("url"),
-                            rs.getObject("last_updated_at", Instant.class));
+                            rs.getObject("last_updated_at", OffsetDateTime.class).toInstant());
                     subscriptions.put(subscriptionId, accumulator);
                 }
 
@@ -422,4 +423,5 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                     tags);
         }
     }
+
 }
