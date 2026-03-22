@@ -3,13 +3,15 @@ package backend.academy.linktracker.scrapper.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
-import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
+import backend.academy.linktracker.scrapper.entities.Tag;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
@@ -19,6 +21,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -27,6 +30,7 @@ import org.mockito.Mockito;
 class SubscriptionServiceTest {
 
     private static final Long CHAT_ID = 1L;
+    private static final Long SUBSCRIPTION_ID = 100L;
     private static final Long LINK_ID = 10L;
     private static final String URL = "https://github.com/user/repo";
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
@@ -61,14 +65,15 @@ class SubscriptionServiceTest {
         verify(linkService).save(linkCaptor.capture());
         assertThat(linkCaptor.getValue().getUrl()).isEqualTo(URL);
         assertThat(linkCaptor.getValue().getLastUpdatedAt()).isEqualTo(NOW);
-        assertThat(result.getKey()).isEqualTo(new SubscriptionKey(CHAT_ID, LINK_ID));
-        assertThat(result.getTags()).containsExactly("work");
+        assertThat(result.getTelegramChat().getChatId()).isEqualTo(CHAT_ID);
+        assertThat(result.getLink().getId()).isEqualTo(LINK_ID);
+        assertThat(result.getTags().stream().map(Tag::getName).collect(Collectors.toSet())).containsExactly("work");
     }
 
     @Test
     void subscribe_whenSubscriptionAlreadyExists_thenThrowsAlreadyExistsException() {
         Link link = link(LINK_ID, URL);
-        Subscription existing = subscription(LINK_ID, List.of("work"));
+        Subscription existing = subscription(SUBSCRIPTION_ID, LINK_ID, URL, List.of("work"));
         existingChat();
         existingLink(link);
         existingSubscription(existing);
@@ -92,7 +97,7 @@ class SubscriptionServiceTest {
     @Test
     void unsubscribe_whenLastSubscriptionRemoved_thenDeletesLink() {
         Link link = link(LINK_ID, URL);
-        Subscription existing = subscription(LINK_ID, List.of("work"));
+        Subscription existing = subscription(SUBSCRIPTION_ID, LINK_ID, URL, List.of("work"));
         existingChat();
         existingTrackedLink(link);
         existingSubscription(existing);
@@ -100,7 +105,7 @@ class SubscriptionServiceTest {
 
         Subscription result = service.unsubscribe(CHAT_ID, URL);
 
-        verify(subscriptionRepository).delete(new SubscriptionKey(CHAT_ID, LINK_ID));
+        verify(subscriptionRepository).deleteById(SUBSCRIPTION_ID);
         verify(linkService).delete(link);
         assertThat(result).isSameAs(existing);
     }
@@ -108,7 +113,7 @@ class SubscriptionServiceTest {
     @Test
     void unsubscribe_whenOtherSubscribersRemain_thenDoesNotDeleteLink() {
         Link link = link(LINK_ID, URL);
-        Subscription existing = subscription(LINK_ID, List.of("work"));
+        Subscription existing = subscription(SUBSCRIPTION_ID, LINK_ID, URL, List.of("work"));
         existingChat();
         existingTrackedLink(link);
         existingSubscription(existing);
@@ -116,14 +121,14 @@ class SubscriptionServiceTest {
 
         service.unsubscribe(CHAT_ID, URL);
 
-        verify(subscriptionRepository).delete(new SubscriptionKey(CHAT_ID, LINK_ID));
+        verify(subscriptionRepository).deleteById(SUBSCRIPTION_ID);
         verify(linkService, never()).delete(any());
     }
 
     @Test
     void removeAllByChatId_whenSomeLinksBecomeUnused_thenDeletesOnlyUnusedLinks() {
-        Subscription first = subscription(10L, List.of("work"));
-        Subscription second = subscription(20L, List.of("docs"));
+        Subscription first = subscription(100L, 10L, "https://github.com/user/repo1", List.of("work"));
+        Subscription second = subscription(101L, 20L, "https://github.com/user/repo2", List.of("docs"));
         when(subscriptionRepository.deleteByChatId(CHAT_ID)).thenReturn(List.of(first, second));
         when(subscriptionRepository.findExistingLinkIds(Set.of(10L, 20L))).thenReturn(Set.of(20L));
 
@@ -149,15 +154,14 @@ class SubscriptionServiceTest {
     }
 
     private static Link link(Long id, String url) {
-        Link link = new Link(url, NOW);
-        link.setId(id);
-        return link;
+        return new Link(id, url, NOW);
     }
 
-    private static Subscription subscription(Long linkId, List<String> tags) {
-        Subscription subscription = new Subscription();
-        subscription.setKey(new SubscriptionKey(SubscriptionServiceTest.CHAT_ID, linkId));
-        subscription.setTags(tags);
-        return subscription;
+    private static Subscription subscription(Long subscriptionId, Long linkId, String url, List<String> tags) {
+        return new Subscription(
+                subscriptionId,
+                new TelegramChat(CHAT_ID),
+                new Link(linkId, url, NOW),
+                tags.stream().map(Tag::new).collect(Collectors.toSet()));
     }
 }
