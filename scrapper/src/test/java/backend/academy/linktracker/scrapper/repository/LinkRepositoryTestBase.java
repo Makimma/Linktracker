@@ -1,14 +1,14 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import backend.academy.linktracker.scrapper.entities.Link;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBase {
 
@@ -22,26 +22,20 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getUrl()).isEqualTo("https://example.com");
         assertThat(saved.getLastUpdatedAt()).isNotNull();
-        assertThat(linkRepository.findById(saved.getId()))
-                .isPresent()
-                .get()
-                .satisfies(link -> {
-                    assertThat(link.getId()).isEqualTo(saved.getId());
-                    assertThat(link.getUrl()).isEqualTo(saved.getUrl());
-                });
+        assertThat(linkRepository.findById(saved.getId())).isPresent().get().satisfies(link -> {
+            assertThat(link.getId()).isEqualTo(saved.getId());
+            assertThat(link.getUrl()).isEqualTo(saved.getUrl());
+        });
     }
 
     @Test
     void findByUrl_whenLinkExists_thenReturnLink() {
         Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
 
-        assertThat(linkRepository.findByUrl(saved.getUrl()))
-                .isPresent()
-                .get()
-                .satisfies(link -> {
-                    assertThat(link.getId()).isEqualTo(saved.getId());
-                    assertThat(link.getUrl()).isEqualTo(saved.getUrl());
-                });
+        assertThat(linkRepository.findByUrl(saved.getUrl())).isPresent().get().satisfies(link -> {
+            assertThat(link.getId()).isEqualTo(saved.getId());
+            assertThat(link.getUrl()).isEqualTo(saved.getUrl());
+        });
     }
 
     @Test
@@ -68,8 +62,7 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
         assertThrows(
                 DataIntegrityViolationException.class,
-                () -> linkRepository.save(new Link("https://example.com", Instant.now()))
-        );
+                () -> linkRepository.save(new Link("https://example.com", Instant.now())));
     }
 
     @Test
@@ -80,15 +73,9 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
         List<Link> page = linkRepository.findPage(2, 0);
 
-        assertThat(page)
-                .extracting(Link::getId)
-                .containsExactly(first.getId(), second.getId());
-        assertThat(page)
-                .extracting(Link::getUrl)
-                .containsExactly(first.getUrl(), second.getUrl());
-        assertThat(page)
-                .extracting(Link::getId)
-                .doesNotContain(third.getId());
+        assertThat(page).extracting(Link::getId).containsExactly(first.getId(), second.getId());
+        assertThat(page).extracting(Link::getUrl).containsExactly(first.getUrl(), second.getUrl());
+        assertThat(page).extracting(Link::getId).doesNotContain(third.getId());
     }
 
     @Test

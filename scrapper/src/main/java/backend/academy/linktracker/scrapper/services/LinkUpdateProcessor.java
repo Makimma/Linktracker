@@ -40,9 +40,9 @@ public class LinkUpdateProcessor {
 
     private void processLink(Link link) {
         var handler = updateHandlers.stream()
-            .filter(candidate -> candidate.supports(link.getUrl()))
-            .findFirst()
-            .orElse(null);
+                .filter(candidate -> candidate.supports(link.getUrl()))
+                .findFirst()
+                .orElse(null);
 
         if (handler == null) {
             return;
@@ -51,22 +51,22 @@ public class LinkUpdateProcessor {
         Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
         Instant currentUpdatedAt = link.getLastUpdatedAt();
         boolean hasUpdate =
-            newUpdatedAt != null && (currentUpdatedAt == null || newUpdatedAt.isAfter(currentUpdatedAt));
+                newUpdatedAt != null && (currentUpdatedAt == null || newUpdatedAt.isAfter(currentUpdatedAt));
 
         if (hasUpdate) {
             var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
             var chatIds = subscriptions.stream()
-                .map(Subscription::getTelegramChat)
-                .map(TelegramChat::getChatId)
-                .toList();
+                    .map(Subscription::getTelegramChat)
+                    .map(TelegramChat::getChatId)
+                    .toList();
             LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
 
             if (!chatIds.isEmpty() && !isValid(update)) {
                 log.atWarn()
-                    .addKeyValue("linkId", update.id())
-                    .addKeyValue("url", update.url())
-                    .addKeyValue("chatCount", update.tgChatIds().size())
-                    .log("Skip bot notification: invalid update payload");
+                        .addKeyValue("linkId", update.id())
+                        .addKeyValue("url", update.url())
+                        .addKeyValue("chatCount", update.tgChatIds().size())
+                        .log("Skip bot notification: invalid update payload");
                 return;
             }
 

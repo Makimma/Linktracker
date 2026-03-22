@@ -3,7 +3,6 @@ package backend.academy.linktracker.scrapper.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,7 +66,8 @@ class SubscriptionServiceTest {
         assertThat(linkCaptor.getValue().getLastUpdatedAt()).isEqualTo(NOW);
         assertThat(result.getTelegramChat().getChatId()).isEqualTo(CHAT_ID);
         assertThat(result.getLink().getId()).isEqualTo(LINK_ID);
-        assertThat(result.getTags().stream().map(Tag::getName).collect(Collectors.toSet())).containsExactly("work");
+        assertThat(result.getTags().stream().map(Tag::getName).collect(Collectors.toSet()))
+                .containsExactly("work");
     }
 
     @Test

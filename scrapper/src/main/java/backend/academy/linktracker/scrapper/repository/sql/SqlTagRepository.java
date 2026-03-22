@@ -29,12 +29,10 @@ public class SqlTagRepository implements TagRepository {
             returning id, name
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("name", tag.getName());
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("name", tag.getName());
 
-        return jdbcTemplate.queryForObject(sql, params, (rs, rowNum) -> new Tag(
-                rs.getLong("id"),
-                rs.getString("name")));
+        return jdbcTemplate.queryForObject(
+                sql, params, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name")));
     }
 
     @Override
@@ -55,13 +53,9 @@ public class SqlTagRepository implements TagRepository {
             where id = :id
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("id", id);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(
-                        rs.getLong("id"),
-                        rs.getString("name")))
-                .stream()
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name"))).stream()
                 .findFirst();
     }
 
@@ -73,13 +67,9 @@ public class SqlTagRepository implements TagRepository {
             where name = :name
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("name", name);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("name", name);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(
-                        rs.getLong("id"),
-                        rs.getString("name")))
-                .stream()
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name"))).stream()
                 .findFirst();
     }
 
@@ -96,12 +86,9 @@ public class SqlTagRepository implements TagRepository {
             order by id
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("names", names);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("names", names);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(
-                rs.getLong("id"),
-                rs.getString("name")));
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name")));
     }
 
     @Override
@@ -114,8 +101,7 @@ public class SqlTagRepository implements TagRepository {
             )
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("name", name);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("name", name);
 
         Boolean exists = jdbcTemplate.queryForObject(sql, params, Boolean.class);
         return Boolean.TRUE.equals(exists);
@@ -129,8 +115,7 @@ public class SqlTagRepository implements TagRepository {
             where id = :id
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("id", id);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 
         jdbcTemplate.update(sql, params);
     }
@@ -143,9 +128,7 @@ public class SqlTagRepository implements TagRepository {
             order by id
             """;
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> new Tag(
-                rs.getLong("id"),
-                rs.getString("name")));
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name")));
     }
 
     @Override
@@ -157,12 +140,9 @@ public class SqlTagRepository implements TagRepository {
             limit :limit offset :offset
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("limit", limit)
-                .addValue("offset", offset);
+        MapSqlParameterSource params =
+                new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(
-                rs.getLong("id"),
-                rs.getString("name")));
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name")));
     }
 }

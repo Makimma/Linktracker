@@ -1,11 +1,11 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.scrapper.entities.Tag;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class TagRepositoryTestBase extends IntegrationRepositoryTestBase {
 
@@ -18,10 +18,8 @@ public abstract class TagRepositoryTestBase extends IntegrationRepositoryTestBas
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getName()).isEqualTo("java");
-        assertThat(tagRepository.findById(saved.getId()))
-                .isPresent()
-                .get()
-                .satisfies(tag -> assertThat(tag.getName()).isEqualTo("java"));
+        assertThat(tagRepository.findById(saved.getId())).isPresent().get().satisfies(tag -> assertThat(tag.getName())
+                .isEqualTo("java"));
     }
 
     @Test
@@ -41,9 +39,7 @@ public abstract class TagRepositoryTestBase extends IntegrationRepositoryTestBas
 
         List<Tag> tags = tagRepository.findAllByNameIn(List.of("spring", "java"));
 
-        assertThat(tags)
-                .extracting(Tag::getId)
-                .containsExactly(java.getId(), spring.getId());
+        assertThat(tags).extracting(Tag::getId).containsExactly(java.getId(), spring.getId());
     }
 
     @Test
@@ -51,9 +47,7 @@ public abstract class TagRepositoryTestBase extends IntegrationRepositoryTestBas
         List<Tag> tags = tagRepository.saveAll(List.of(new Tag("java"), new Tag("spring")));
 
         assertThat(tags).hasSize(2);
-        assertThat(tagRepository.findAll())
-                .extracting(Tag::getName)
-                .containsExactly("java", "spring");
+        assertThat(tagRepository.findAll()).extracting(Tag::getName).containsExactly("java", "spring");
     }
 
     @Test

@@ -4,5 +4,4 @@ import backend.academy.linktracker.scrapper.repository.SubscriptionRepositoryTes
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest(properties = "app.database.access-type=orm")
-public class OrmSubscriptionRepositoryTest extends SubscriptionRepositoryTestBase {
-}
+public class OrmSubscriptionRepositoryTest extends SubscriptionRepositoryTestBase {}

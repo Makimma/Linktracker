@@ -5,17 +5,16 @@ import java.nio.file.Path;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 public abstract class IntegrationRepositoryTestBase {
 
-    static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:17-alpine");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
 
     static {
         POSTGRES.start();
@@ -45,9 +44,8 @@ public abstract class IntegrationRepositoryTestBase {
     }
 
     private void initializeSchemaIfNeeded() {
-        Boolean linkTableExists = jdbcTemplate.queryForObject(
-                "select to_regclass('public.link') is not null",
-                Boolean.class);
+        Boolean linkTableExists =
+                jdbcTemplate.queryForObject("select to_regclass('public.link') is not null", Boolean.class);
 
         if (Boolean.TRUE.equals(linkTableExists)) {
             return;
@@ -63,8 +61,7 @@ public abstract class IntegrationRepositoryTestBase {
 
     private Path resolveMigrationPath() {
         Path[] candidates = {
-            Path.of("..", "migrations", "001-init-schema.sql"),
-            Path.of("migrations", "001-init-schema.sql")
+            Path.of("..", "migrations", "001-init-schema.sql"), Path.of("migrations", "001-init-schema.sql")
         };
 
         for (Path candidate : candidates) {
