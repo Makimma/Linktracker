@@ -9,11 +9,13 @@ import static org.mockito.Mockito.when;
 import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
-import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
+import backend.academy.linktracker.scrapper.entities.Tag;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -130,15 +132,14 @@ class LinkUpdateProcessorTest {
     }
 
     private static Link link(String url) {
-        Link link = new Link(url, CURRENT_UPDATED_AT);
-        link.setId(LINK_ID);
-        return link;
+        return new Link(LINK_ID, url, CURRENT_UPDATED_AT);
     }
 
     private static Subscription subscription() {
-        Subscription subscription = new Subscription();
-        subscription.setKey(new SubscriptionKey(CHAT_ID, LINK_ID));
-        subscription.setTags(List.of("work"));
-        return subscription;
+        return new Subscription(
+                100L,
+                new TelegramChat(CHAT_ID),
+                new Link(LINK_ID, GITHUB_URL, CURRENT_UPDATED_AT),
+                Set.of(new Tag("work")));
     }
 }

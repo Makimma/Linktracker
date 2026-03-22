@@ -27,7 +27,7 @@ class TrackSessionServiceTest {
 
         assertThat(result.getChatId()).isEqualTo(CHAT_ID);
         assertThat(result.getStep()).isEqualTo(TrackStep.WAITING_LINK);
-        assertThat(result.getLink()).isNull();
+        assertThat(result.getLinkUrl()).isNull();
     }
 
     @Test
@@ -59,7 +59,7 @@ class TrackSessionServiceTest {
         TrackSession result = service.saveLink(CHAT_ID, "https://github.com/user/repo");
 
         assertThat(result.getStep()).isEqualTo(TrackStep.WAITING_TAGS);
-        assertThat(result.getLink()).isEqualTo("https://github.com/user/repo");
+        assertThat(result.getLinkUrl()).isEqualTo("https://github.com/user/repo");
         verify(trackSessionRepository).save(session);
     }
 

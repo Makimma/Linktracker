@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,7 +26,7 @@ class TelegramChatServiceTest {
 
         service.createChat(CHAT_ID);
 
-        verify(telegramChatRepository).save(CHAT_ID);
+        verify(telegramChatRepository).save(argThat(chat -> chat.getChatId().equals(CHAT_ID)));
     }
 
     @Test
