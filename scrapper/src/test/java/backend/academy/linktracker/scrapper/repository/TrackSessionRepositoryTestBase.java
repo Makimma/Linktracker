@@ -1,12 +1,12 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.entities.TrackSession;
 import backend.academy.linktracker.scrapper.entities.TrackStep;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class TrackSessionRepositoryTestBase extends IntegrationRepositoryTestBase {
 
@@ -32,19 +32,16 @@ public abstract class TrackSessionRepositoryTestBase extends IntegrationReposito
         telegramChatRepository.save(new TelegramChat(1L));
         trackSessionRepository.save(new TrackSession(1L, TrackStep.WAITING_LINK, null));
 
-        TrackSession saved = trackSessionRepository.save(
-                new TrackSession(1L, TrackStep.WAITING_TAGS, "https://example.com"));
+        TrackSession saved =
+                trackSessionRepository.save(new TrackSession(1L, TrackStep.WAITING_TAGS, "https://example.com"));
 
         assertThat(saved.getChatId()).isEqualTo(1L);
         assertThat(saved.getStep()).isEqualTo(TrackStep.WAITING_TAGS);
         assertThat(saved.getLinkUrl()).isEqualTo("https://example.com");
-        assertThat(trackSessionRepository.findByChatId(1L))
-                .isPresent()
-                .get()
-                .satisfies(session -> {
-                    assertThat(session.getStep()).isEqualTo(TrackStep.WAITING_TAGS);
-                    assertThat(session.getLinkUrl()).isEqualTo("https://example.com");
-                });
+        assertThat(trackSessionRepository.findByChatId(1L)).isPresent().get().satisfies(session -> {
+            assertThat(session.getStep()).isEqualTo(TrackStep.WAITING_TAGS);
+            assertThat(session.getLinkUrl()).isEqualTo("https://example.com");
+        });
     }
 
     @Test

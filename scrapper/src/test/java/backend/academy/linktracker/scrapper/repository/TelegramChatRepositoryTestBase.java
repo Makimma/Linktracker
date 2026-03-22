@@ -1,10 +1,10 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class TelegramChatRepositoryTestBase extends IntegrationRepositoryTestBase {
 
@@ -16,10 +16,8 @@ public abstract class TelegramChatRepositoryTestBase extends IntegrationReposito
         TelegramChat saved = telegramChatRepository.save(new TelegramChat(1L));
 
         assertThat(saved.getChatId()).isEqualTo(1L);
-        assertThat(telegramChatRepository.findById(1L))
-                .isPresent()
-                .get()
-                .satisfies(chat -> assertThat(chat.getChatId()).isEqualTo(1L));
+        assertThat(telegramChatRepository.findById(1L)).isPresent().get().satisfies(chat -> assertThat(chat.getChatId())
+                .isEqualTo(1L));
     }
 
     @Test

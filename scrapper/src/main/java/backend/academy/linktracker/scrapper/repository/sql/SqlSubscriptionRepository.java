@@ -32,9 +32,11 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     @Override
     @Transactional
     public Subscription save(Subscription subscription) {
-        Set<Tag> persistedTags = new HashSet<>(sqlTagRepository.saveAll(subscription.getTags().stream().toList()));
+        Set<Tag> persistedTags = new HashSet<>(
+                sqlTagRepository.saveAll(subscription.getTags().stream().toList()));
 
-        Long subscriptionId = subscription.getId() == null ? insertSubscription(subscription) : updateSubscription(subscription);
+        Long subscriptionId =
+                subscription.getId() == null ? insertSubscription(subscription) : updateSubscription(subscription);
         replaceSubscriptionTags(subscriptionId, persistedTags);
 
         return findById(subscriptionId).orElseThrow();
@@ -42,8 +44,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public Optional<Subscription> findById(Long id) {
-        return querySubscriptions(
-                        """
+        return querySubscriptions("""
                         select s.id as subscription_id,
                                tc.chat_id,
                                l.id as link_id,
@@ -58,16 +59,13 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                         left join tag t on t.id = st.tag_id
                         where s.id = :id
                         order by s.id, t.id
-                        """,
-                        new MapSqlParameterSource().addValue("id", id))
-                .stream()
+                        """, new MapSqlParameterSource().addValue("id", id)).stream()
                 .findFirst();
     }
 
     @Override
     public List<Subscription> findByChatId(Long chatId) {
-        return querySubscriptions(
-                """
+        return querySubscriptions("""
                 select s.id as subscription_id,
                        tc.chat_id,
                        l.id as link_id,
@@ -82,14 +80,12 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 left join tag t on t.id = st.tag_id
                 where s.chat_id = :chatId
                 order by s.id, t.id
-                """,
-                new MapSqlParameterSource().addValue("chatId", chatId));
+                """, new MapSqlParameterSource().addValue("chatId", chatId));
     }
 
     @Override
     public List<Subscription> findByLinkId(Long linkId) {
-        return querySubscriptions(
-                """
+        return querySubscriptions("""
                 select s.id as subscription_id,
                        tc.chat_id,
                        l.id as link_id,
@@ -104,8 +100,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 left join tag t on t.id = st.tag_id
                 where s.link_id = :linkId
                 order by s.id, t.id
-                """,
-                new MapSqlParameterSource().addValue("linkId", linkId));
+                """, new MapSqlParameterSource().addValue("linkId", linkId));
     }
 
     @Override
@@ -128,9 +123,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                           and s.link_id = :linkId
                         order by s.id, t.id
                         """,
-                        new MapSqlParameterSource()
-                                .addValue("chatId", chatId)
-                                .addValue("linkId", linkId))
+                        new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId))
                 .stream()
                 .findFirst();
     }
@@ -145,8 +138,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             )
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("linkId", linkId);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("linkId", linkId);
 
         Boolean exists = jdbcTemplate.queryForObject(sql, params, Boolean.class);
         return Boolean.TRUE.equals(exists);
@@ -160,8 +152,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             where id = :id
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("id", id);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 
         jdbcTemplate.update(sql, params);
     }
@@ -176,8 +167,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             where chat_id = :chatId
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("chatId", chatId);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("chatId", chatId);
 
         jdbcTemplate.update(sql, params);
         return subscriptions;
@@ -185,8 +175,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findAll() {
-        return querySubscriptions(
-                """
+        return querySubscriptions("""
                 select s.id as subscription_id,
                        tc.chat_id,
                        l.id as link_id,
@@ -200,8 +189,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 left join subscription_tag st on st.subscription_id = s.id
                 left join tag t on t.id = st.tag_id
                 order by s.id, t.id
-                """,
-                new MapSqlParameterSource());
+                """, new MapSqlParameterSource());
     }
 
     @Override
@@ -216,8 +204,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             where link_id in (:linkIds)
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("linkIds", linkIds);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("linkIds", linkIds);
 
         return new HashSet<>(jdbcTemplate.query(sql, params, (rs, rowNum) -> rs.getLong("link_id")));
     }
@@ -246,10 +233,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 left join subscription_tag st on st.subscription_id = s.id
                 left join tag t on t.id = st.tag_id
                 order by s.id, t.id
-                """,
-                new MapSqlParameterSource()
-                        .addValue("limit", limit)
-                        .addValue("offset", offset));
+                """, new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset));
     }
 
     @Override
@@ -348,12 +332,10 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     }
 
     private void replaceSubscriptionTags(Long subscriptionId, Set<Tag> tags) {
-        jdbcTemplate.update(
-                """
+        jdbcTemplate.update("""
                 delete from subscription_tag
                 where subscription_id = :subscriptionId
-                """,
-                new MapSqlParameterSource().addValue("subscriptionId", subscriptionId));
+                """, new MapSqlParameterSource().addValue("subscriptionId", subscriptionId));
 
         if (tags == null || tags.isEmpty()) {
             return;
@@ -387,7 +369,8 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                             rs.getLong("chat_id"),
                             rs.getLong("link_id"),
                             rs.getString("url"),
-                            rs.getObject("last_updated_at", OffsetDateTime.class).toInstant());
+                            rs.getObject("last_updated_at", OffsetDateTime.class)
+                                    .toInstant());
                     subscriptions.put(subscriptionId, accumulator);
                 }
 
@@ -398,30 +381,22 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             }
 
             return subscriptions.values().stream()
-                .map(SubscriptionAccumulator::toSubscription)
-                .toList();
+                    .map(SubscriptionAccumulator::toSubscription)
+                    .toList();
         });
     }
 
     private record SubscriptionAccumulator(
-            Long subscriptionId,
-            Long chatId,
-            Long linkId,
-            String url,
-            Instant lastUpdatedAt,
-            Set<Tag> tags) {
+            Long subscriptionId, Long chatId, Long linkId, String url, Instant lastUpdatedAt, Set<Tag> tags) {
 
-        private SubscriptionAccumulator(Long subscriptionId, Long chatId, Long linkId, String url, Instant lastUpdatedAt) {
+        private SubscriptionAccumulator(
+                Long subscriptionId, Long chatId, Long linkId, String url, Instant lastUpdatedAt) {
             this(subscriptionId, chatId, linkId, url, lastUpdatedAt, new HashSet<>());
         }
 
         private Subscription toSubscription() {
             return new Subscription(
-                    subscriptionId,
-                    new TelegramChat(chatId),
-                    new Link(linkId, url, lastUpdatedAt),
-                    tags);
+                    subscriptionId, new TelegramChat(chatId), new Link(linkId, url, lastUpdatedAt), tags);
         }
     }
-
 }

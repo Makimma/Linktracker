@@ -1,7 +1,5 @@
 package backend.academy.linktracker.scrapper.entities;
 
-import java.util.HashSet;
-import java.util.Set;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -13,15 +11,14 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
 @Entity
-@Table(name = "subscription",
-    uniqueConstraints = @UniqueConstraint(columnNames = {
-        "chat_id", "link_id"
-    }))
+@Table(name = "subscription", uniqueConstraints = @UniqueConstraint(columnNames = {"chat_id", "link_id"}))
 @NoArgsConstructor
 public class Subscription {
 
@@ -39,10 +36,9 @@ public class Subscription {
 
     @ManyToMany
     @JoinTable(
-        name = "subscription_tag",
-        joinColumns = @JoinColumn(name = "subscription_id"),
-        inverseJoinColumns = @JoinColumn(name = "tag_id")
-    )
+            name = "subscription_tag",
+            joinColumns = @JoinColumn(name = "subscription_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private Set<Tag> tags = new HashSet<>();
 
     public Subscription(TelegramChat telegramChat, Link link) {

@@ -30,10 +30,11 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     @Override
     @Transactional
     public Subscription save(Subscription subscription) {
-        TelegramChat chatReference =
-                jpaTelegramChatStorageRepository.getReferenceById(subscription.getTelegramChat().getChatId());
+        TelegramChat chatReference = jpaTelegramChatStorageRepository.getReferenceById(
+                subscription.getTelegramChat().getChatId());
 
-        Link linkReference = jpaLinkStorageRepository.getReferenceById(subscription.getLink().getId());
+        Link linkReference =
+                jpaLinkStorageRepository.getReferenceById(subscription.getLink().getId());
 
         Set<Tag> persistedTags = subscription.getTags().stream()
                 .map(this::saveOrReuseTag)
@@ -102,8 +103,7 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findPage(int limit, long offset) {
-        return loadDetailedSubscriptions(
-                jpaSubscriptionStorageRepository.findPageIds(pageRequest(limit, offset)));
+        return loadDetailedSubscriptions(jpaSubscriptionStorageRepository.findPageIds(pageRequest(limit, offset)));
     }
 
     @Override

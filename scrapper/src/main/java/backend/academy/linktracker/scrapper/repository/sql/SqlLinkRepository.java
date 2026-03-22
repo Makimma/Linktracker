@@ -40,13 +40,17 @@ public class SqlLinkRepository implements LinkRepository {
             where id = :id
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("id", id);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(
-                        rs.getLong("id"),
-                        rs.getString("url"),
-                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()))
+        return jdbcTemplate
+                .query(
+                        sql,
+                        params,
+                        (rs, rowNum) -> mapLink(
+                                rs.getLong("id"),
+                                rs.getString("url"),
+                                rs.getObject("last_updated_at", OffsetDateTime.class)
+                                        .toInstant()))
                 .stream()
                 .findFirst();
     }
@@ -59,13 +63,17 @@ public class SqlLinkRepository implements LinkRepository {
             where url = :url
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("url", url);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("url", url);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(
-                        rs.getLong("id"),
-                        rs.getString("url"),
-                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()))
+        return jdbcTemplate
+                .query(
+                        sql,
+                        params,
+                        (rs, rowNum) -> mapLink(
+                                rs.getLong("id"),
+                                rs.getString("url"),
+                                rs.getObject("last_updated_at", OffsetDateTime.class)
+                                        .toInstant()))
                 .stream()
                 .findFirst();
     }
@@ -80,8 +88,7 @@ public class SqlLinkRepository implements LinkRepository {
             )
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("url", url);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("url", url);
 
         Boolean exists = jdbcTemplate.queryForObject(sql, params, Boolean.class);
         return Boolean.TRUE.equals(exists);
@@ -111,8 +118,7 @@ public class SqlLinkRepository implements LinkRepository {
             where id in (:ids)
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("ids", ids);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("ids", ids);
 
         jdbcTemplate.update(sql, params);
     }
@@ -125,10 +131,12 @@ public class SqlLinkRepository implements LinkRepository {
             order by id
             """;
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> mapLink(
-                rs.getLong("id"),
-                rs.getString("url"),
-                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
+        return jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> mapLink(
+                        rs.getLong("id"),
+                        rs.getString("url"),
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     @Override
@@ -140,14 +148,16 @@ public class SqlLinkRepository implements LinkRepository {
             limit :limit offset :offset
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("limit", limit)
-            .addValue("offset", offset);
+        MapSqlParameterSource params =
+                new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(
-                rs.getLong("id"),
-                rs.getString("url"),
-                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
+        return jdbcTemplate.query(
+                sql,
+                params,
+                (rs, rowNum) -> mapLink(
+                        rs.getLong("id"),
+                        rs.getString("url"),
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     private Link insert(Link link) {
@@ -161,10 +171,13 @@ public class SqlLinkRepository implements LinkRepository {
                 .addValue("url", link.getUrl())
                 .addValue("lastUpdatedAt", toOffsetDateTime(link.getLastUpdatedAt()));
 
-        return jdbcTemplate.queryForObject(sql, params, (rs, rowNum) -> mapLink(
-                rs.getLong("id"),
-                rs.getString("url"),
-                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
+        return jdbcTemplate.queryForObject(
+                sql,
+                params,
+                (rs, rowNum) -> mapLink(
+                        rs.getLong("id"),
+                        rs.getString("url"),
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     private Link update(Link link) {
@@ -181,10 +194,13 @@ public class SqlLinkRepository implements LinkRepository {
                 .addValue("url", link.getUrl())
                 .addValue("lastUpdatedAt", toOffsetDateTime(link.getLastUpdatedAt()));
 
-        return jdbcTemplate.queryForObject(sql, params, (rs, rowNum) -> mapLink(
-                rs.getLong("id"),
-                rs.getString("url"),
-                rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
+        return jdbcTemplate.queryForObject(
+                sql,
+                params,
+                (rs, rowNum) -> mapLink(
+                        rs.getLong("id"),
+                        rs.getString("url"),
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
     }
 
     private Link mapLink(Long id, String url, Instant lastUpdatedAt) {

@@ -28,8 +28,7 @@ public class SqlTelegramChatRepository implements TelegramChatRepository {
             returning chat_id
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("chatId", chat.getChatId());
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("chatId", chat.getChatId());
 
         Long chatId = jdbcTemplate.queryForObject(sql, params, Long.class);
         return new TelegramChat(chatId);
@@ -43,13 +42,10 @@ public class SqlTelegramChatRepository implements TelegramChatRepository {
             where chat_id = :chatId
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("chatId", chatId);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("chatId", chatId);
 
-        return jdbcTemplate.query(sql, params, (rs, rowNum) ->
-                new TelegramChat(rs.getLong("chat_id")))
-            .stream()
-            .findFirst();
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new TelegramChat(rs.getLong("chat_id"))).stream()
+                .findFirst();
     }
 
     @Override
@@ -61,8 +57,7 @@ public class SqlTelegramChatRepository implements TelegramChatRepository {
                 where chat_id = :chatId)
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("chatId", chatId);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("chatId", chatId);
 
         Boolean exists = jdbcTemplate.queryForObject(sql, params, Boolean.class);
         return Boolean.TRUE.equals(exists);
@@ -76,8 +71,7 @@ public class SqlTelegramChatRepository implements TelegramChatRepository {
             where chat_id = :chatId
             """;
 
-        MapSqlParameterSource params = new MapSqlParameterSource()
-            .addValue("chatId", chatId);
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("chatId", chatId);
 
         jdbcTemplate.update(sql, params);
     }

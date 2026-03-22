@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.Tag;
@@ -9,8 +11,6 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 public abstract class SubscriptionRepositoryTestBase extends IntegrationRepositoryTestBase {
 
@@ -28,15 +28,13 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         TelegramChat chat = telegramChatRepository.save(new TelegramChat(1L));
         Link link = linkRepository.save(new Link("https://example.com", Instant.now()));
 
-        Subscription saved = subscriptionRepository.save(
-                new Subscription(chat, link, Set.of(new Tag("java"), new Tag("spring"))));
+        Subscription saved =
+                subscriptionRepository.save(new Subscription(chat, link, Set.of(new Tag("java"), new Tag("spring"))));
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getTelegramChat().getChatId()).isEqualTo(chat.getChatId());
         assertThat(saved.getLink().getId()).isEqualTo(link.getId());
-        assertThat(saved.getTags())
-                .extracting(Tag::getName)
-                .containsExactlyInAnyOrder("java", "spring");
+        assertThat(saved.getTags()).extracting(Tag::getName).containsExactlyInAnyOrder("java", "spring");
     }
 
     @Test
@@ -62,15 +60,15 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         Link secondLink = linkRepository.save(new Link("https://example-2.com", Instant.now()));
         Link thirdLink = linkRepository.save(new Link("https://example-3.com", Instant.now()));
 
-        Subscription first = subscriptionRepository.save(new Subscription(firstChat, firstLink, Set.of(new Tag("java"))));
-        Subscription second = subscriptionRepository.save(new Subscription(firstChat, secondLink, Set.of(new Tag("spring"))));
+        Subscription first =
+                subscriptionRepository.save(new Subscription(firstChat, firstLink, Set.of(new Tag("java"))));
+        Subscription second =
+                subscriptionRepository.save(new Subscription(firstChat, secondLink, Set.of(new Tag("spring"))));
         subscriptionRepository.save(new Subscription(secondChat, thirdLink, Set.of(new Tag("kotlin"))));
 
         List<Subscription> subscriptions = subscriptionRepository.findByChatId(firstChat.getChatId());
 
-        assertThat(subscriptions)
-                .extracting(Subscription::getId)
-                .containsExactly(first.getId(), second.getId());
+        assertThat(subscriptions).extracting(Subscription::getId).containsExactly(first.getId(), second.getId());
     }
 
     @Test
@@ -79,14 +77,14 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         TelegramChat secondChat = telegramChatRepository.save(new TelegramChat(2L));
         Link sharedLink = linkRepository.save(new Link("https://example.com", Instant.now()));
 
-        Subscription first = subscriptionRepository.save(new Subscription(firstChat, sharedLink, Set.of(new Tag("java"))));
-        Subscription second = subscriptionRepository.save(new Subscription(secondChat, sharedLink, Set.of(new Tag("spring"))));
+        Subscription first =
+                subscriptionRepository.save(new Subscription(firstChat, sharedLink, Set.of(new Tag("java"))));
+        Subscription second =
+                subscriptionRepository.save(new Subscription(secondChat, sharedLink, Set.of(new Tag("spring"))));
 
         List<Subscription> subscriptions = subscriptionRepository.findByLinkId(sharedLink.getId());
 
-        assertThat(subscriptions)
-                .extracting(Subscription::getId)
-                .containsExactly(first.getId(), second.getId());
+        assertThat(subscriptions).extracting(Subscription::getId).containsExactly(first.getId(), second.getId());
     }
 
     @Test
@@ -116,13 +114,12 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         Link firstLink = linkRepository.save(new Link("https://example-1.com", Instant.now()));
         Link secondLink = linkRepository.save(new Link("https://example-2.com", Instant.now()));
         Subscription first = subscriptionRepository.save(new Subscription(chat, firstLink, Set.of(new Tag("java"))));
-        Subscription second = subscriptionRepository.save(new Subscription(chat, secondLink, Set.of(new Tag("spring"))));
+        Subscription second =
+                subscriptionRepository.save(new Subscription(chat, secondLink, Set.of(new Tag("spring"))));
 
         List<Subscription> deleted = subscriptionRepository.deleteByChatId(chat.getChatId());
 
-        assertThat(deleted)
-                .extracting(Subscription::getId)
-                .containsExactly(first.getId(), second.getId());
+        assertThat(deleted).extracting(Subscription::getId).containsExactly(first.getId(), second.getId());
         assertThat(subscriptionRepository.findByChatId(chat.getChatId())).isEmpty();
     }
 
@@ -134,7 +131,8 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         subscriptionRepository.save(new Subscription(chat, firstLink, Set.of(new Tag("java"))));
         subscriptionRepository.save(new Subscription(chat, secondLink, Set.of(new Tag("spring"))));
 
-        Set<Long> existing = subscriptionRepository.findExistingLinkIds(Set.of(firstLink.getId(), secondLink.getId(), 999L));
+        Set<Long> existing =
+                subscriptionRepository.findExistingLinkIds(Set.of(firstLink.getId(), secondLink.getId(), 999L));
 
         assertThat(existing).containsExactlyInAnyOrder(firstLink.getId(), secondLink.getId());
     }

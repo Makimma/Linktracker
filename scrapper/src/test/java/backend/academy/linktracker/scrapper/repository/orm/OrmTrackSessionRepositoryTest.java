@@ -4,5 +4,4 @@ import backend.academy.linktracker.scrapper.repository.TrackSessionRepositoryTes
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest(properties = "app.database.access-type=orm")
-public class OrmTrackSessionRepositoryTest extends TrackSessionRepositoryTestBase {
-}
+public class OrmTrackSessionRepositoryTest extends TrackSessionRepositoryTestBase {}
