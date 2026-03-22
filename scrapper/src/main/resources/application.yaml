@@ -2,6 +2,10 @@ server:
   port: 8081
 
 spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5332/link_tracker
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
   grpc:
     server:
       port: 9091
@@ -9,6 +13,8 @@ spring:
     name: scrapper
 
 app:
+  database:
+    access-type: sql
   bot-client:
     transport: rest
   bot:
