@@ -20,10 +20,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(
-        prefix = "app.scrapper-client",
-        name = "transport",
-        havingValue = "grpc")
+@ConditionalOnProperty(prefix = "app.scrapper-client", name = "transport", havingValue = "grpc")
 @AllArgsConstructor
 public class ScrapperGrpcClient implements ScrapperClient {
 

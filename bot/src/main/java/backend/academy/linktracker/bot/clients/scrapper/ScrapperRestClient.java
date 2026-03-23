@@ -24,11 +24,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(
-        prefix = "app.scrapper-client",
-        name = "transport",
-        havingValue = "rest",
-        matchIfMissing = true)
+@ConditionalOnProperty(prefix = "app.scrapper-client", name = "transport", havingValue = "rest", matchIfMissing = true)
 @AllArgsConstructor
 public class ScrapperRestClient implements ScrapperClient {
 

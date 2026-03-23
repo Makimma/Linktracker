@@ -88,16 +88,12 @@ class LinkUpdateProcessorTest {
 
         when(linkService.getAll()).thenReturn(List.of(failedLink, successfulLink));
         when(firstHandler.supports(any())).thenReturn(true);
-        when(firstHandler.checkUpdate(GITHUB_URL))
-            .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+        when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
         when(firstHandler.checkUpdate("https://github.com/user/another-repo"))
-            .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+                .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
         when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(failedSubscription));
         when(subscriptionService.getSubscriptionsByLinkId(20L)).thenReturn(List.of(successfulSubscription));
-        doThrow(new IllegalStateException("boom"))
-                .doNothing()
-                .when(botClient)
-                .sendUpdate(any(LinkUpdate.class));
+        doThrow(new IllegalStateException("boom")).doNothing().when(botClient).sendUpdate(any(LinkUpdate.class));
 
         processor.process();
 
