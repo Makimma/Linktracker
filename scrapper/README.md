@@ -64,5 +64,8 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 
 ## Примечание по transport
 
-REST остается основным путем взаимодействия.
-gRPC сервер и клиент в `scrapper` реализованы, но runtime-переключатель между REST и gRPC пока не настроен отдельной property.
+Поддерживаются оба варианта взаимодействия: REST и gRPC.
+Транспорт для клиента `bot` в модуле `scrapper` выбирается через property `app.bot-client.transport`.
+Поддерживаемые значения:
+- `rest`
+- `grpc`

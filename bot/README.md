@@ -66,5 +66,8 @@ $env:APP_TELEGRAM_POLLING_ENABLED="false"
 
 ## Примечание по transport
 
-REST остается основным путем взаимодействия.
-gRPC сервер и клиент в `bot` реализованы, но runtime-переключатель между REST и gRPC пока не настроен отдельной property.
+Поддерживаются оба варианта взаимодействия: REST и gRPC.
+Транспорт для клиента `scrapper` в модуле `bot` выбирается через property `app.scrapper-client.transport`.
+Поддерживаемые значения:
+- `rest`
+- `grpc`
