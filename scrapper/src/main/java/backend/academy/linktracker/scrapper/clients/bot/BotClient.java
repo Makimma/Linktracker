@@ -4,5 +4,5 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 
 public interface BotClient {
 
-    boolean sendUpdate(LinkUpdate update);
+    void sendUpdate(LinkUpdate update);
 }

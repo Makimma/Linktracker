@@ -57,7 +57,22 @@ public class LinkUpdateProcessor {
                     continue;
                 }
 
-                boolean notificationSent = chatIds.isEmpty() || botClient.sendUpdate(update);
+                boolean notificationSent = chatIds.isEmpty();
+
+                if (!chatIds.isEmpty()) {
+                    try {
+                        botClient.sendUpdate(update);
+                        notificationSent = true;
+                    } catch (Exception ex) {
+                        log.atWarn()
+                                .addKeyValue("linkId", update.id())
+                                .addKeyValue("url", update.url())
+                                .addKeyValue("chatCount", update.tgChatIds().size())
+                                .addKeyValue("errorMessage", ex.getMessage())
+                                .setCause(ex)
+                                .log("Bot notification failed");
+                    }
+                }
 
                 if (notificationSent) {
                     link.setLastUpdatedAt(newUpdatedAt);
