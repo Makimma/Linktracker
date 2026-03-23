@@ -1,11 +1,10 @@
 package backend.academy.linktracker.scrapper.clients.bot;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,30 +18,27 @@ import org.springframework.web.client.RestClientException;
 class BotRestClientTest {
 
     private final BotRestApi botRestApi = Mockito.mock(BotRestApi.class);
-    private final BotRestClient client = new BotRestClient(botRestApi, new ObjectMapper());
+    private final BotRestClient client = new BotRestClient(botRestApi);
 
     @Test
-    void sendUpdate_whenPayloadIsValid_thenReturnsTrue() {
+    void sendUpdate_whenPayloadIsValid_thenDelegatesToRestApi() {
         LinkUpdate update = validUpdate();
 
-        boolean result = client.sendUpdate(update);
+        client.sendUpdate(update);
 
-        assertThat(result).isTrue();
         verify(botRestApi).sendNotifications(update);
     }
 
     @Test
-    void sendUpdate_whenClientErrorOccurs_thenReturnsFalse() {
+    void sendUpdate_whenClientErrorOccurs_thenThrowsException() {
         LinkUpdate update = validUpdate();
         doThrow(httpClientError(HttpStatus.BAD_REQUEST)).when(botRestApi).sendNotifications(update);
 
-        boolean result = client.sendUpdate(update);
-
-        assertThat(result).isFalse();
+        assertThatThrownBy(() -> client.sendUpdate(update)).isInstanceOf(HttpClientErrorException.class);
     }
 
     @Test
-    void sendUpdate_whenServerErrorOccurs_thenReturnsFalse() {
+    void sendUpdate_whenServerErrorOccurs_thenThrowsException() {
         LinkUpdate update = validUpdate();
         doThrow(HttpServerErrorException.create(
                         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -53,29 +49,23 @@ class BotRestClientTest {
                 .when(botRestApi)
                 .sendNotifications(update);
 
-        boolean result = client.sendUpdate(update);
-
-        assertThat(result).isFalse();
+        assertThatThrownBy(() -> client.sendUpdate(update)).isInstanceOf(HttpServerErrorException.class);
     }
 
     @Test
-    void sendUpdate_whenTransportFails_thenReturnsFalse() {
+    void sendUpdate_whenTransportFails_thenThrowsException() {
         LinkUpdate update = validUpdate();
         doThrow(new RestClientException("down")).when(botRestApi).sendNotifications(update);
 
-        boolean result = client.sendUpdate(update);
-
-        assertThat(result).isFalse();
+        assertThatThrownBy(() -> client.sendUpdate(update)).isInstanceOf(RestClientException.class);
     }
 
     @Test
-    void sendUpdate_whenUnexpectedErrorOccurs_thenReturnsFalse() {
+    void sendUpdate_whenUnexpectedErrorOccurs_thenThrowsException() {
         LinkUpdate update = validUpdate();
         doThrow(new IllegalStateException("boom")).when(botRestApi).sendNotifications(update);
 
-        boolean result = client.sendUpdate(update);
-
-        assertThat(result).isFalse();
+        assertThatThrownBy(() -> client.sendUpdate(update)).isInstanceOf(IllegalStateException.class);
     }
 
     private static LinkUpdate validUpdate() {

@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.services;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -39,7 +40,6 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
-        when(botClient.sendUpdate(any(LinkUpdate.class))).thenReturn(true);
 
         processor.process();
 
@@ -69,12 +69,39 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
-        when(botClient.sendUpdate(any(LinkUpdate.class))).thenReturn(false);
+        doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
 
         processor.process();
 
         verify(botClient).sendUpdate(any(LinkUpdate.class));
         verify(linkService, never()).save(any());
+    }
+
+    @Test
+    void process_whenBotNotificationFailsForOneLink_thenContinuesProcessingNextLink() {
+        Link failedLink = trackedGithubLink();
+        Link successfulLink = link("https://github.com/user/another-repo");
+
+        successfulLink.setId(20L);
+        Subscription failedSubscription = trackedSubscription();
+        Subscription successfulSubscription = subscription(2L, 20L);
+
+        when(linkService.getAll()).thenReturn(List.of(failedLink, successfulLink));
+        when(firstHandler.supports(any())).thenReturn(true);
+        when(firstHandler.checkUpdate(GITHUB_URL))
+            .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+        when(firstHandler.checkUpdate("https://github.com/user/another-repo"))
+            .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(failedSubscription));
+        when(subscriptionService.getSubscriptionsByLinkId(20L)).thenReturn(List.of(successfulSubscription));
+        doThrow(new IllegalStateException("boom"))
+                .doNothing()
+                .when(botClient)
+                .sendUpdate(any(LinkUpdate.class));
+
+        processor.process();
+
+        verify(linkService).save(successfulLink);
     }
 
     @Test
@@ -126,7 +153,7 @@ class LinkUpdateProcessorTest {
     }
 
     private static Subscription trackedSubscription() {
-        return subscription();
+        return subscription(CHAT_ID, LINK_ID);
     }
 
     private static Link link(String url) {
@@ -135,9 +162,9 @@ class LinkUpdateProcessorTest {
         return link;
     }
 
-    private static Subscription subscription() {
+    private static Subscription subscription(Long chatId, Long linkId) {
         Subscription subscription = new Subscription();
-        subscription.setKey(new SubscriptionKey(CHAT_ID, LINK_ID));
+        subscription.setKey(new SubscriptionKey(chatId, linkId));
         subscription.setTags(List.of("work"));
         return subscription;
     }
