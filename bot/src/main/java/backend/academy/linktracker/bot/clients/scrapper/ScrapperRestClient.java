@@ -253,10 +253,10 @@ public class ScrapperRestClient implements ScrapperClient {
 
     private RuntimeException mapRestClientException(RestClientException ex, String defaultMessage) {
         if (ex instanceof ResourceAccessException resourceAccessException) {
-            throw new UnavailableException("Scrapper is unavailable", resourceAccessException);
+            return new UnavailableException("Scrapper is unavailable", resourceAccessException);
         }
 
-        throw new RequestException(defaultMessage, ex);
+        return new RequestException(defaultMessage, ex);
     }
 
     private String resolveMessage(RestClientResponseException ex) {
