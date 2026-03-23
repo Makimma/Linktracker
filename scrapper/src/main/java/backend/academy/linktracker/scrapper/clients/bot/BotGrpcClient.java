@@ -5,10 +5,15 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import io.grpc.StatusRuntimeException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
+@ConditionalOnProperty(
+    prefix = "app.bot-client",
+    name = "transport",
+    havingValue = "grpc")
 @AllArgsConstructor
 public class BotGrpcClient implements BotClient {
 

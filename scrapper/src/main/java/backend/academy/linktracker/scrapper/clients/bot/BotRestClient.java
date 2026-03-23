@@ -6,12 +6,18 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Component
+@ConditionalOnProperty(
+    prefix = "app.bot-client",
+    name = "transport",
+    havingValue = "rest",
+    matchIfMissing = true)
 @AllArgsConstructor
 public class BotRestClient implements BotClient {
 

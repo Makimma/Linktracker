@@ -15,12 +15,18 @@ import backend.academy.linktracker.bot.state.TrackSession;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 @Component
+@ConditionalOnProperty(
+        prefix = "app.scrapper-client",
+        name = "transport",
+        havingValue = "rest",
+        matchIfMissing = true)
 @AllArgsConstructor
 public class ScrapperRestClient implements ScrapperClient {
 
