@@ -14,9 +14,14 @@ import backend.academy.linktracker.bot.state.TrackStep;
 import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import io.grpc.StatusRuntimeException;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(
+    prefix = "app.scrapper-client",
+    name = "transport",
+    havingValue = "grpc")
 @AllArgsConstructor
 public class ScrapperGrpcClient implements ScrapperClient {
 
