@@ -39,7 +39,8 @@ class UntrackCommandTest {
         command.handle(new CommandContext(CHAT_ID, "   "));
 
         verify(scrapperClient, never()).deleteLink(any(), any());
-        assertThat(captureSentMessage()).contains("/untrack <url>");
+        assertThat(captureSentMessage())
+                .isEqualTo("Укажите ссылку аргументом, например: /untrack https://example.com");
     }
 
     @Test
