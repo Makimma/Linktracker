@@ -14,14 +14,16 @@ import backend.academy.linktracker.bot.state.TrackStep;
 import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import io.grpc.StatusRuntimeException;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @ConditionalOnProperty(
-    prefix = "app.scrapper-client",
-    name = "transport",
-    havingValue = "grpc")
+        prefix = "app.scrapper-client",
+        name = "transport",
+        havingValue = "grpc")
 @AllArgsConstructor
 public class ScrapperGrpcClient implements ScrapperClient {
 
@@ -34,6 +36,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                     .setId(id)
                     .build());
         } catch (StatusRuntimeException ex) {
+            logStatusException("createChat", id, null, ex);
             throw mapException(ex, "Failed to create chat in scrapper", "Invalid chat id", null, "Chat already exists");
         }
     }
@@ -45,6 +48,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                     .setId(id)
                     .build());
         } catch (StatusRuntimeException ex) {
+            logStatusException("deleteChat", id, null, ex);
             throw mapException(ex, "Failed to delete chat in scrapper", "Invalid chat id", "Chat doesn't exist", null);
         }
     }
@@ -62,6 +66,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .toList(),
                     response.getSize());
         } catch (StatusRuntimeException ex) {
+            logStatusException("getLinks", chatId, null, ex);
             throw mapException(ex, "Failed to get links from scrapper", "Invalid chat id", "Chat doesn't exist", null);
         }
     }
@@ -75,6 +80,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .build())
                     .getExists();
         } catch (StatusRuntimeException ex) {
+            logStatusException("chatExists", chatId, null, ex);
             switch (ex.getStatus().getCode()) {
                 case INVALID_ARGUMENT -> throw new BadRequestException("Invalid chat id", ex);
                 case UNAVAILABLE -> throw new UnavailableException("Scrapper is unavailable", ex);
@@ -91,6 +97,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .setId(chatId)
                             .build()));
         } catch (StatusRuntimeException ex) {
+            logStatusException("startTrackSession", chatId, null, ex);
             throw mapException(ex, "Failed to start track session in scrapper", "Invalid chat id", null, null);
         }
     }
@@ -103,6 +110,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .setId(chatId)
                             .build()));
         } catch (StatusRuntimeException ex) {
+            logStatusException("getTrackSession", chatId, null, ex);
             throw mapException(
                     ex,
                     "Failed to get track session from scrapper",
@@ -121,6 +129,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .build())
                     .getExists();
         } catch (StatusRuntimeException ex) {
+            logStatusException("trackSessionExists", chatId, null, ex);
             switch (ex.getStatus().getCode()) {
                 case INVALID_ARGUMENT -> throw new BadRequestException("Invalid chat id", ex);
                 case UNAVAILABLE -> throw new UnavailableException("Scrapper is unavailable", ex);
@@ -138,6 +147,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .setLink(link)
                             .build()));
         } catch (StatusRuntimeException ex) {
+            logStatusException("saveTrackSessionLink", chatId, link, ex);
             throw mapException(ex, "Failed to save track session link in scrapper", "Invalid link request", null, null);
         }
     }
@@ -150,6 +160,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .setId(chatId)
                             .build());
         } catch (StatusRuntimeException ex) {
+            logStatusException("deleteTrackSession", chatId, null, ex);
             throw mapException(ex, "Failed to delete track session in scrapper", "Invalid chat id", null, null);
         }
     }
@@ -165,6 +176,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .build());
             return new LinkResponse(response.getId(), response.getUrl(), response.getTagsList());
         } catch (StatusRuntimeException ex) {
+            logStatusException("createLink", chatId, request.link(), ex);
             throw mapException(
                     ex,
                     "Failed to create link in scrapper",
@@ -184,6 +196,7 @@ public class ScrapperGrpcClient implements ScrapperClient {
                             .build());
             return new LinkResponse(response.getId(), response.getUrl(), response.getTagsList());
         } catch (StatusRuntimeException ex) {
+            logStatusException("deleteLink", chatId, request.link(), ex);
             throw mapException(
                     ex,
                     "Failed to delete link in scrapper",
@@ -191,6 +204,17 @@ public class ScrapperGrpcClient implements ScrapperClient {
                     "Chat or link doesn't exist",
                     null);
         }
+    }
+
+    private void logStatusException(String operation, Long chatId, String link, StatusRuntimeException ex) {
+        log.atWarn()
+                .addKeyValue("operation", operation)
+                .addKeyValue("chatId", chatId)
+                .addKeyValue("link", link)
+                .addKeyValue("grpcStatus", ex.getStatus().getCode().name())
+                .addKeyValue("errorMessage", resolveMessage(ex))
+                .setCause(ex)
+                .log("Scrapper gRPC request failed");
     }
 
     private RuntimeException mapException(
@@ -217,6 +241,10 @@ public class ScrapperGrpcClient implements ScrapperClient {
     private String resolveMessage(StatusRuntimeException ex, String fallback) {
         String description = ex.getStatus().getDescription();
         return description == null || description.isBlank() ? fallback : description;
+    }
+
+    private String resolveMessage(StatusRuntimeException ex) {
+        return resolveMessage(ex, ex.getMessage());
     }
 
     private TrackSession toTrackSession(backend.academy.linktracker.grpc.scrapper.TrackSessionResponse response) {
