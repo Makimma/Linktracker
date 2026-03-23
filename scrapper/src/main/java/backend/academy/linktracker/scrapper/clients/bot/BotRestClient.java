@@ -6,11 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(
-    prefix = "app.bot-client",
-    name = "transport",
-    havingValue = "rest",
-    matchIfMissing = true)
+@ConditionalOnProperty(prefix = "app.bot-client", name = "transport", havingValue = "rest", matchIfMissing = true)
 @AllArgsConstructor
 public class BotRestClient implements BotClient {
 

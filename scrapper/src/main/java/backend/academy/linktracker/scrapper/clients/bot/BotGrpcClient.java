@@ -7,10 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(
-    prefix = "app.bot-client",
-    name = "transport",
-    havingValue = "grpc")
+@ConditionalOnProperty(prefix = "app.bot-client", name = "transport", havingValue = "grpc")
 @AllArgsConstructor
 public class BotGrpcClient implements BotClient {
 
