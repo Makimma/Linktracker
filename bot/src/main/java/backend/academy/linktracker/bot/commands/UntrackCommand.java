@@ -33,13 +33,17 @@ public class UntrackCommand implements Command {
     public void handle(CommandContext commandContext) {
         String link = commandContext.args().trim();
         if (link.isBlank()) {
-            telegramClient.sendMessage(commandContext.chatId(), "Отправьте ссылку в формате: /untrack <url>");
+            telegramClient.sendMessage(
+                    commandContext.chatId(),
+                    "Укажите ссылку аргументом, например: /untrack https://example.com");
             return;
         }
 
         try {
             scrapperClient.deleteLink(commandContext.chatId(), new RemoveLinkRequest(link));
-            telegramClient.sendMessage(commandContext.chatId(), "Ссылка удалена из отслеживания");
+            telegramClient.sendMessage(
+                    commandContext.chatId(),
+                    "Ссылка удалена из отслеживания");
         } catch (BadRequestException ex) {
             log.atInfo()
                     .addKeyValue("chatId", commandContext.chatId())
@@ -47,7 +51,9 @@ public class UntrackCommand implements Command {
                     .addKeyValue("link", link)
                     .log("Received invalid link for untrack command");
 
-            telegramClient.sendMessage(commandContext.chatId(), "Некорректная ссылка. Отправьте корректный URL");
+            telegramClient.sendMessage(
+                    commandContext.chatId(),
+                    "Некорректная ссылка. Отправьте корректный URL");
         } catch (NotFoundException ex) {
             log.atInfo()
                     .addKeyValue("chatId", commandContext.chatId())
@@ -55,7 +61,9 @@ public class UntrackCommand implements Command {
                     .addKeyValue("link", link)
                     .log("Tracked link or chat was not found in scrapper");
 
-            telegramClient.sendMessage(commandContext.chatId(), "Ссылка не найдена в отслеживаемых");
+            telegramClient.sendMessage(
+                    commandContext.chatId(),
+                    "Ссылка не найдена в отслеживаемых");
         } catch (RequestException ex) {
             log.atWarn()
                     .addKeyValue("chatId", commandContext.chatId())
@@ -73,7 +81,9 @@ public class UntrackCommand implements Command {
                     .setCause(ex)
                     .log("Scrapper is unavailable while removing tracked link");
 
-            telegramClient.sendMessage(commandContext.chatId(), "Отслеживание временно недоступно");
+            telegramClient.sendMessage(
+                    commandContext.chatId(),
+                    "Отслеживание временно недоступно");
         }
     }
 }
