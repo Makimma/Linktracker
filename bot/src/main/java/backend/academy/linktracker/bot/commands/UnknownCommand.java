@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.commands;
 
-import backend.academy.linktracker.bot.updates.TelegramClient;
+import backend.academy.linktracker.bot.clients.TelegramClient;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 

@@ -84,14 +84,14 @@
         <!-- </dependency> -->
 
         <!-- gRPC: -->
-        <!-- <dependency>-->
-        <!--     <groupId>org.springframework.grpc</groupId> -->
-        <!--     <artifactId>spring-grpc-spring-boot-starter</artifactId> -->
-        <!-- </dependency> -->
-        <!-- <dependency> -->
-        <!--     <groupId>io.grpc</groupId> -->
-        <!--     <artifactId>grpc-services</artifactId> -->
-        <!-- </dependency> -->
+        <dependency>
+            <groupId>org.springframework.grpc</groupId>
+            <artifactId>spring-grpc-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-services</artifactId>
+        </dependency>
 
         <!-- GraphQL: -->
         <!-- <dependency> -->
@@ -152,11 +152,11 @@
             <artifactId>testcontainers-kafka</artifactId>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>com.redis</groupId>
-            <artifactId>testcontainers-redis</artifactId>
-            <scope>test</scope>
-        </dependency>
+        <!-- <dependency> -->
+        <!--     <groupId>com.redis</groupId> -->
+        <!--     <artifactId>testcontainers-redis</artifactId> -->
+        <!--     <scope>test</scope> -->
+        <!-- </dependency> -->
         <dependency>
             <groupId>org.wiremock.integrations</groupId>
             <artifactId>wiremock-spring-boot-standalone</artifactId>
@@ -187,22 +187,27 @@
             <artifactId>awaitility</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>backend.academy.link-tracker</groupId>
+            <artifactId>grpc-contract</artifactId>
+            <version>${revision}</version>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
             <!-- .proto gRPC compilation: -->
-            <!-- <plugin> -->
-            <!--     <groupId>io.github.ascopes</groupId> -->
-            <!--     <artifactId>protobuf-maven-plugin</artifactId> -->
-            <!--     <executions> -->
-            <!--         <execution> -->
-            <!--             <goals> -->
-            <!--                 <goal>generate</goal> -->
-            <!--             </goals> -->
-            <!--         </execution> -->
-            <!--     </executions> -->
-            <!-- </plugin> -->
+            <!--             <plugin>-->
+            <!--                 <groupId>io.github.ascopes</groupId>-->
+            <!--                 <artifactId>protobuf-maven-plugin</artifactId>-->
+            <!--                 <executions>-->
+            <!--                     <execution>-->
+            <!--                         <goals>-->
+            <!--                             <goal>generate</goal>-->
+            <!--                         </goals>-->
+            <!--                     </execution>-->
+            <!--                 </executions>-->
+            <!--             </plugin>-->
             <!-- To build OCI image: https://docs.spring.io/spring-boot/maven-plugin/build-image.html -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>

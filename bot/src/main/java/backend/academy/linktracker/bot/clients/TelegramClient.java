@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.updates;
+package backend.academy.linktracker.bot.clients;
 
 import backend.academy.linktracker.bot.properties.TelegramProperties;
 import com.pengrad.telegrambot.TelegramBot;

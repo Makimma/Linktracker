@@ -22,7 +22,7 @@ import org.mockito.Mockito;
 class TelegramCommandDispatcherTest {
 
     @Test
-    void dispatchesKnownCommandWithArgs() {
+    void dispatch_whenKnownCommandWithArgsProvided_thenDelegatesToCommand() {
         Command start = command("/start");
         DispatcherFixture fixture = dispatcherFixture(start);
 
@@ -36,7 +36,7 @@ class TelegramCommandDispatcherTest {
     }
 
     @Test
-    void dispatchesKnownCommandWithBotNameWithoutEntities() {
+    void dispatch_whenKnownCommandContainsBotNameWithoutEntities_thenDelegatesToCommand() {
         Command help = command("/help");
         DispatcherFixture fixture = dispatcherFixture(help);
 
@@ -50,7 +50,7 @@ class TelegramCommandDispatcherTest {
     }
 
     @Test
-    void dispatchesKnownCommandWithBotNameAndCommandEntity() {
+    void dispatch_whenKnownCommandContainsBotNameAndCommandEntity_thenDelegatesToCommand() {
         Command help = command("/help");
         DispatcherFixture fixture = dispatcherFixture(help);
 
@@ -69,7 +69,7 @@ class TelegramCommandDispatcherTest {
     }
 
     @Test
-    void dispatchesUnknownCommandForMissingToken() {
+    void dispatch_whenCommandTokenMissing_thenDelegatesToUnknownCommand() {
         Command start = command("/start");
         DispatcherFixture fixture = dispatcherFixture(start);
 
@@ -83,7 +83,7 @@ class TelegramCommandDispatcherTest {
     }
 
     @Test
-    void fallsBackToUnknownWhenNoBotCommandEntityAtOffsetZero() {
+    void dispatch_whenCommandEntityOffsetIsNotZero_thenDelegatesToUnknownCommand() {
         Command start = command("/start");
         DispatcherFixture fixture = dispatcherFixture(start);
 
@@ -102,7 +102,7 @@ class TelegramCommandDispatcherTest {
     }
 
     @Test
-    void throwsOnDuplicateCommandNames() {
+    void constructor_whenDuplicateCommandNamesProvided_thenThrowsException() {
         Command first = command("/start");
         Command second = command("/start");
         UnknownCommand unknown = unknown();

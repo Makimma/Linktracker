@@ -1,14 +1,17 @@
 # LinkTracker
 
-LinkTracker — многомодульный проект с сервисами:
-- `bot` — Telegram-бот
-- `scrapper` — мониторинг изменений по ссылкам
-- `ai-agent` — интеллектуальная обработка данных
+Многомодульный проект для отслеживания обновлений по ссылкам.
+
+Сервисы:
+- `bot` — telegram-бот
+- `scrapper` — хранение подписок, проверка ссылок и отправка уведомлений
+- `grpc-contract` — общий protobuf-контракт для gRPC
+- `e2e-tests` — blackbox и Testcontainers тесты
 
 ## Документация по модулям
 
-- Подробная инструкция по запуску и проверке Telegram-бота:
-  [bot/README.md](./bot/README.md)
+- [bot/README.md](./bot/README.md)
+- [scrapper/README.md](./scrapper/README.md)
 
 ## Полезные ссылки
 

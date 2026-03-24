@@ -1,6 +1,5 @@
 package backend.academy.linktracker.bot;
 
-import com.redis.testcontainers.RedisContainer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -8,6 +7,8 @@ import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
+
+    // import com.redis.testcontainers.RedisContainer;
 
     // Uncomment to start PostgreSQLContainer
     // @Bean
@@ -19,9 +20,9 @@ class TestcontainersConfiguration {
     // Uncomment to start RedisContainer
     // @Bean
     // @ServiceConnection
-    RedisContainer redisContainer() {
-        return new RedisContainer(DockerImageName.parse("redis:8.2-alpine"));
-    }
+    // RedisContainer redisContainer() {
+    //     return new RedisContainer(DockerImageName.parse("redis:8.2-alpine"));
+    // }
 
     // Uncomment to start KafkaContainer
     // @Bean

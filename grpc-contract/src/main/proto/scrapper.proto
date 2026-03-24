@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package linktracker;
+
+import "common.proto";
+
+option java_multiple_files = true;
+option java_package = "backend.academy.linktracker.grpc.scrapper";
+
+service ScrapperService {
+    rpc RegisterChat(TgChatId) returns (Empty);
+    rpc DeleteChat(TgChatId) returns (Empty);
+    rpc ChatExists(TgChatId) returns (ChatExistsResponse);
+    rpc StartTrackSession(TgChatId) returns (TrackSessionResponse);
+    rpc GetTrackSession(TgChatId) returns (TrackSessionResponse);
+    rpc TrackSessionExists(TgChatId) returns (TrackSessionExistsResponse);
+    rpc SaveTrackSessionLink(SaveTrackSessionLinkRequest) returns (TrackSessionResponse);
+    rpc DeleteTrackSession(TgChatId) returns (Empty);
+    rpc GetLinks(GetLinksRequest) returns (ListLinksResponse);
+    rpc AddLink(AddLinkRequest) returns (LinkResponse);
+    rpc RemoveLink(RemoveLinkRequest) returns (LinkResponse);
+}
+
+message TgChatId {
+    int64 id = 1;
+}
+
+message LinkResponse {
+    int64 id = 1;
+    string url = 2;
+    repeated string tags = 3;
+}
+
+message GetLinksRequest {
+    int64 chat_id = 1;
+}
+
+message ChatExistsResponse {
+    bool exists = 1;
+}
+
+message TrackSessionResponse {
+    int64 chat_id = 1;
+    string step = 2;
+    string link = 3;
+}
+
+message TrackSessionExistsResponse {
+    bool exists = 1;
+}
+
+message SaveTrackSessionLinkRequest {
+    int64 chat_id = 1;
+    string link = 2;
+}
+
+message AddLinkRequest {
+    int64 chat_id = 1;
+    string link = 2;
+    repeated string tags = 3;
+}
+
+message ListLinksResponse {
+    repeated LinkResponse links = 1;
+    int32 size = 2;
+}
+
+message RemoveLinkRequest {
+    int64 chat_id = 1;
+    string link = 2;
+}

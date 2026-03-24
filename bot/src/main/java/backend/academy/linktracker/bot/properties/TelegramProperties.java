@@ -32,6 +32,8 @@ public class TelegramProperties {
     @DurationUnit(ChronoUnit.MILLIS)
     private Duration updateListenerSleep = Duration.ofSeconds(1);
 
+    private boolean pollingEnabled = true;
+
     private boolean debug;
 
     @Min(1)
