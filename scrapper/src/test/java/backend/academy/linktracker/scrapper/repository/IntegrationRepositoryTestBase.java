@@ -14,7 +14,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 public abstract class IntegrationRepositoryTestBase {
 
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:18-alpine");
 
     static {
         POSTGRES.start();
