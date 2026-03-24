@@ -23,7 +23,7 @@ class CommandUpdateHandlerTest {
     }
 
     @Test
-    void supportsOnlySlashCommands() {
+    void supports_whenUpdateContainsSlashCommand_thenReturnsTrueOnlyForCommands() {
         assertThat(handler.supports(updateWithText("/start"))).isTrue();
         assertThat(handler.supports(updateWithText("   /help arg"))).isTrue();
         assertThat(handler.supports(updateWithText("hello"))).isFalse();
@@ -34,7 +34,7 @@ class CommandUpdateHandlerTest {
     }
 
     @Test
-    void delegatesHandlingToCommandDispatcher() {
+    void handle_whenCommandUpdateReceived_thenDelegatesToDispatcher() {
         Update update = updateWithText("/start");
 
         handler.handle(update);
@@ -43,7 +43,7 @@ class CommandUpdateHandlerTest {
     }
 
     @Test
-    void doesNotDelegateForNonCommandWhenUsedWithSupports() {
+    void handle_whenUpdateIsNotCommandAndSupportsGuardUsed_thenDoesNotDelegate() {
         Update update = updateWithText("plain text");
 
         if (handler.supports(update)) {

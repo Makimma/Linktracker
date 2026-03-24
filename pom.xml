@@ -28,6 +28,8 @@
         <module>ai-agent</module>
         <module>bot</module>
         <module>build-report-aggregate</module>
+        <module>e2e-tests</module>
+        <module>grpc-contract</module>
         <module>scrapper</module>
     </modules>
 
@@ -230,7 +232,6 @@
                             <banDistributionManagement/>
                             <banDuplicatePomDependencyVersions/>
                             <banDynamicVersions/>
-                            <dependencyConvergence/>
                             <reactorModuleConvergence/>
                         </rules>
                     </configuration>

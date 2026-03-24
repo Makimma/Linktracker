@@ -1,79 +1,73 @@
-# Bot Module
+# Bot
 
-Модуль `bot` — Telegram-бот для первого этапа проекта LinkTracker.
+Сервис `bot` отвечает за взаимодействие с пользователем через Telegram и принимает уведомления от `scrapper`.
 
-## Инструкция для ассистента: запуск и проверка `bot`
+## Что реализовано
 
-### 1. Требования
+- команды `/start`, `/help`, `/track`, `/untrack`, `/list`
+- диалоговый сценарий для `/track`
+- отмена диалога через `/cancel`
+- регистрация Telegram-чата в `scrapper`
+- получение обновлений по REST: `POST /updates`
+- gRPC сервер для приема обновлений от `scrapper`
+- REST и gRPC клиенты для вызова `scrapper`
+- unit, contract, blackbox и e2e тесты
 
-- JDK 25+
-- Maven 3.9.12+ (или запуск через Maven Wrapper `mvnw`)
+## Порты
 
-### 2. Настройка токена Telegram
+- HTTP: `8080`
+- gRPC: `9090`
 
-Токен хранится во внешнем конфиге `bot/telegram-token.env`:
+## Конфигурация
 
-```properties
-APP_TELEGRAM_TOKEN=<your_telegram_bot_token>
-```
+Основные настройки лежат в [application.yaml](/C:/Users/wifid/IdeaProjects/link-tracker/bot/src/main/resources/application.yaml).
 
-Файл `.env` игнорируется git.
-
-### 3. Запуск бота
-
-Windows (PowerShell):
-
-```powershell
-$env:APP_TELEGRAM_TOKEN="<your_telegram_bot_token>"
-.\mvnw.cmd -f .\bot\pom.xml spring-boot:run
-```
-
-Linux/macOS:
-
-```bash
-export APP_TELEGRAM_TOKEN="<your_telegram_bot_token>"
-./mvnw -f ./bot/pom.xml spring-boot:run
-```
-
-### 4. Сборка и тесты
-
-Запуск тестов модуля `bot`:
-
-Windows:
+Обязательная переменная окружения:
 
 ```powershell
-.\mvnw.cmd -f .\bot\pom.xml test -DskipITs
+$env:APP_TELEGRAM_TOKEN="<telegram-bot-token>"
 ```
 
-Linux/macOS:
+Основные параметры:
+- `app.telegram.token` — токен Telegram-бота
+- `app.telegram.polling-enabled` — включает polling Telegram API
+- `app.scrapper.url` — REST URL `scrapper`
+- `app.scrapper-grpc.host` / `app.scrapper-grpc.port` — gRPC адрес `scrapper`
 
-```bash
-./mvnw -f ./bot/pom.xml test -DskipITs
-```
-
-Запустить полную проверку проекта:
-
-Windows:
+## Запуск
 
 ```powershell
-.\mvnw.cmd clean verify
+.\mvnw.cmd -pl bot -am spring-boot:run
 ```
 
-Linux/macOS:
+Если нужен запуск без Telegram polling, например для e2e:
 
-```bash
-./mvnw clean verify
+```powershell
+$env:APP_TELEGRAM_POLLING_ENABLED="false"
+.\mvnw.cmd -pl bot -am spring-boot:run
 ```
 
-### 5. Что реализовано в `bot`
+## Проверка
 
-- Команда `/start`
-- Команда `/help`
-- Обработка неизвестных команд
-- Автоматическая регистрация меню команд в Telegram через `setMyCommands`
-- Unit + blackbox тесты для базовых сценариев команд
+Запуск тестов модуля:
 
-### 6. Полезные ссылки
+```powershell
+.\mvnw.cmd -pl bot -am test
+```
 
-- Общая справка по проекту: [../HELP.md](../HELP.md)
+Контрактный HTTP endpoint:
+- `POST /updates`
 
+Ручная проверка gRPC endpoint:
+
+```powershell
+.\tools\grpcurl\grpcurl.exe -plaintext localhost:9090 list
+```
+
+## Примечание по transport
+
+Поддерживаются оба варианта взаимодействия: REST и gRPC.
+Транспорт для клиента `scrapper` в модуле `bot` выбирается через property `app.scrapper-client.transport`.
+Поддерживаемые значения:
+- `rest`
+- `grpc`

@@ -2,6 +2,9 @@ server:
   port: 8080
 
 spring:
+  grpc:
+    server:
+      port: 9090
   application:
     name: bot
 
@@ -13,9 +16,19 @@ logging:
     backend.academy.linktracker.bot: DEBUG
 
 app:
+  scrapper-client:
+    transport: rest
+  scrapper:
+    url: http://localhost:8081
+    connect-timeout: 5s
+    read-timeout: 10s
+  scrapper-grpc:
+    host: localhost
+    port: 9091
   telegram:
     url: https://api.telegram.org/bot
     token: ${APP_TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    polling-enabled: true
     update-listener-sleep: 1s
     updates-limit: 100
     updates-timeout: 20s

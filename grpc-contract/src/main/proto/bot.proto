@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package linktracker;
+
+import "common.proto";
+
+option java_multiple_files = true;
+option java_package = "backend.academy.linktracker.grpc.bot";
+
+service BotService {
+    rpc SendUpdates(LinkUpdate) returns (Empty);
+}
+
+message LinkUpdate {
+    int64 id = 1;
+    string url = 2;
+    string description = 3;
+    repeated int64 tg_chat_ids = 4;
+}

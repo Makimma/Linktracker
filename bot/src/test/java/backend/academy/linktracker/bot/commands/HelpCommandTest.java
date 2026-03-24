@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
-import backend.academy.linktracker.bot.updates.TelegramClient;
+import backend.academy.linktracker.bot.clients.TelegramClient;
 import java.util.Arrays;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -15,7 +15,7 @@ import org.springframework.beans.factory.ObjectProvider;
 class HelpCommandTest {
 
     @Test
-    void sendsSortedKnownCommandsWithoutUnknown() {
+    void handle_whenCalled_thenSendsSortedKnownCommandsWithoutUnknown() {
         TelegramClient telegramClient = Mockito.mock(TelegramClient.class);
         @SuppressWarnings("unchecked")
         ObjectProvider<Command> provider = Mockito.mock(ObjectProvider.class);

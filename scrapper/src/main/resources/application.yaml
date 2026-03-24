@@ -2,12 +2,32 @@ server:
   port: 8081
 
 spring:
+  grpc:
+    server:
+      port: 9091
   application:
     name: scrapper
 
 app:
+  bot-client:
+    transport: rest
+  bot:
+    url: http://localhost:8080
+    connect-timeout: 5s
+    read-timeout: 10s
+  bot-grpc:
+    host: localhost
+    port: 9090
+  scheduler:
+    delay: 60s
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    url: https://api.stackexchange.com/2.3
+    key: ${STACKOVERFLOW_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
+    access-token: ${STACKOVERFLOW_ACCESS_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
+    connect-timeout: 5s
+    read-timeout: 10s
   github:
+    url: https://api.github.com
     token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    connect-timeout: 5s
+    read-timeout: 10s

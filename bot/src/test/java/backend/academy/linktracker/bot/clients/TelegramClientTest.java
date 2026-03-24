@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.updates;
+package backend.academy.linktracker.bot.clients;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,7 +38,7 @@ class TelegramClientTest {
     }
 
     @Test
-    void getUpdatesUsesConfiguredLimitTimeoutAndOffset() {
+    void getUpdates_whenCalled_thenUsesConfiguredLimitTimeoutAndOffset() {
         Update update = Mockito.mock(Update.class);
         List<Update> updates = List.of(update);
         GetUpdatesResponse response = Mockito.mock(GetUpdatesResponse.class);
@@ -57,7 +57,7 @@ class TelegramClientTest {
     }
 
     @Test
-    void sendMessageDelegatesToTelegramBot() {
+    void sendMessage_whenCalled_thenDelegatesToTelegramBot() {
         Message expectedMessage = Mockito.mock(Message.class);
         SendResponse response = Mockito.mock(SendResponse.class);
         Mockito.when(response.isOk()).thenReturn(true);
@@ -74,7 +74,7 @@ class TelegramClientTest {
     }
 
     @Test
-    void setMyCommandsReturnsIsOk() {
+    void setMyCommands_whenTelegramApiReturnsOk_thenReturnsTrue() {
         BaseResponse response = Mockito.mock(BaseResponse.class);
         Mockito.when(response.isOk()).thenReturn(true);
         Mockito.when(telegramBot.execute(any(com.pengrad.telegrambot.request.SetMyCommands.class)))
@@ -86,7 +86,7 @@ class TelegramClientTest {
     }
 
     @Test
-    void throwsWhenTelegramApiReturnsError() {
+    void sendMessage_whenTelegramApiReturnsError_thenThrowsException() {
         SendResponse response = Mockito.mock(SendResponse.class);
         Mockito.when(response.isOk()).thenReturn(false);
         Mockito.when(response.description()).thenReturn("Bad Request");
