@@ -35,7 +35,7 @@ class TelegramLongPollingListenerTest {
     }
 
     @Test
-    void startRegistersUpdatesListenerWithConfiguredRequest() {
+    void start_whenCalled_thenRegistersUpdatesListenerWithConfiguredRequest() {
         TelegramLongPollingListener customListener =
                 newListener(properties(Duration.ofMillis(1), 50, Duration.ofSeconds(15)));
 
@@ -56,14 +56,14 @@ class TelegramLongPollingListenerTest {
     }
 
     @Test
-    void stopRemovesUpdatesListener() {
+    void stop_whenCalled_thenRemovesUpdatesListener() {
         listener.stop();
 
         verify(telegramBot).removeGetUpdatesListener();
     }
 
     @Test
-    void updatesListenerDispatchesUpdatesAndConfirmsAllProcessedUpdates() {
+    void updatesListener_whenUpdatesProcessedSuccessfully_thenConfirmsLastUpdate() {
         listener.start();
         UpdatesListener updatesListener = captureUpdatesListener();
 
@@ -82,7 +82,7 @@ class TelegramLongPollingListenerTest {
     }
 
     @Test
-    void updatesListenerSkipsFailedUpdate() {
+    void updatesListener_whenDispatcherThrows_thenSkipsFailedUpdate() {
         listener.start();
         UpdatesListener updatesListener = captureUpdatesListener();
 
@@ -98,7 +98,7 @@ class TelegramLongPollingListenerTest {
     }
 
     @Test
-    void updatesListenerReturnsNoneForEmptyBatch() {
+    void updatesListener_whenBatchIsEmpty_thenReturnsNone() {
         listener.start();
         UpdatesListener updatesListener = captureUpdatesListener();
 
