@@ -13,6 +13,7 @@ workflow:
 stages:
   - build
   - lint
+  - migrate
   - test
 
 cache:
@@ -32,6 +33,43 @@ lint:
     - build
   script:
     - ./mvnw -B -ntp compile -am spotless:check modernizer:modernizer spotbugs:check pmd:check pmd:cpd-check
+
+migrate:
+  stage: migrate
+  needs:
+    - build
+  services:
+    - name: docker:29.0.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: postgres
+  tags:
+    - dind
+  before_script:
+    - apt-get update
+    - apt-get install -y docker.io docker-compose-plugin
+    - |
+      for i in 1 2 3 4 5; do
+        if docker info >/dev/null 2>&1; then
+          break
+        fi
+        if [ "$i" -eq 5 ]; then
+          echo "Docker daemon is unavailable"
+          exit 1
+        fi
+        echo "Waiting for Docker daemon (attempt $i)..."
+        sleep $((i * 3))
+      done
+  script:
+    - docker compose up -d db
+    - docker compose run --rm liquibase-migrations
+  after_script:
+    - docker compose down -v --remove-orphans
 
 test:
   stage: test
