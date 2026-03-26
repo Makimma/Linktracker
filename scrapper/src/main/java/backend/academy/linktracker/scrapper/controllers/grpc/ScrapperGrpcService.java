@@ -12,6 +12,7 @@ import backend.academy.linktracker.grpc.scrapper.ScrapperServiceGrpc;
 import backend.academy.linktracker.grpc.scrapper.TgChatId;
 import backend.academy.linktracker.grpc.scrapper.TrackSessionExistsResponse;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.scrapper.exceptions.ConflictException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.services.LinkManagementService;
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
@@ -269,6 +270,8 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                 switch (ex) {
                     case AlreadyExistsException alreadyExistsException ->
                         Status.ALREADY_EXISTS.withDescription(alreadyExistsException.getMessage());
+                    case ConflictException conflictException ->
+                        Status.ALREADY_EXISTS.withDescription(conflictException.getMessage());
                     case NotFoundException notFoundException ->
                         Status.NOT_FOUND.withDescription(notFoundException.getMessage());
                     default -> Status.INTERNAL.withDescription(fallbackMessage);

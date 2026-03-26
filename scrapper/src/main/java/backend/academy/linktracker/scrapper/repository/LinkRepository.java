@@ -9,6 +9,8 @@ public interface LinkRepository {
 
     Link save(Link link);
 
+    Link getOrCreate(Link link);
+
     Optional<Link> findById(Long id);
 
     Optional<Link> findByUrl(String url);

@@ -66,6 +66,29 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
     }
 
     @Test
+    void getOrCreate_whenLinkDoesNotExist_thenInsertAndReturnLink() {
+        Instant now = Instant.now();
+
+        Link saved = linkRepository.getOrCreate(new Link("https://example.com", now));
+
+        assertThat(saved.getId()).isNotNull();
+        assertThat(saved.getUrl()).isEqualTo("https://example.com");
+        assertThat(saved.getLastUpdatedAt()).isEqualTo(now);
+    }
+
+    @Test
+    void getOrCreate_whenLinkAlreadyExists_thenReturnExistingLink() {
+        Link existing = linkRepository.save(new Link("https://example.com", Instant.now()));
+
+        Link loaded = linkRepository.getOrCreate(
+                new Link("https://example.com", Instant.now().plusSeconds(60)));
+
+        assertThat(loaded.getId()).isEqualTo(existing.getId());
+        assertThat(loaded.getUrl()).isEqualTo(existing.getUrl());
+        assertThat(linkRepository.findAll()).hasSize(1);
+    }
+
+    @Test
     void findPage_whenPageExists_thenReturnOnlyRequestedBatch() {
         Link first = linkRepository.save(new Link("https://example-1.com", Instant.now()));
         Link second = linkRepository.save(new Link("https://example-2.com", Instant.now()));

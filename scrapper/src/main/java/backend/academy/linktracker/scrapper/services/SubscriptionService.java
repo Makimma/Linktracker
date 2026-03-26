@@ -5,6 +5,7 @@ import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.scrapper.exceptions.ConflictException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.time.Clock;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,10 +32,8 @@ public class SubscriptionService {
     public Subscription subscribe(Long chatId, String url, List<String> tags) {
         ensureChatExists(chatId);
 
-        // if link doesn't exist, create new one, otherwise get it from db
-        Link link = linkService.findByUrl(url).orElseGet(() -> linkService.save(new Link(url, clock.instant())));
+        Link link = linkService.getOrCreate(new Link(url, clock.instant()));
 
-        // if already subscribed, throw exception
         subscriptionRepository.findByChatIdAndLinkId(chatId, link.getId()).ifPresent(subscription -> {
             throw new AlreadyExistsException("Already subscribed to this link");
         });
@@ -49,7 +49,11 @@ public class SubscriptionService {
 
         Subscription subscription = new Subscription(new TelegramChat(chatId), link, tagEntities);
 
-        return subscriptionRepository.save(subscription);
+        try {
+            return subscriptionRepository.save(subscription);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException("Already subscribed to this link");
+        }
     }
 
     @Transactional

@@ -39,6 +39,11 @@ public class LinkService {
     }
 
     @Transactional
+    public Link getOrCreate(Link link) {
+        return linkRepository.getOrCreate(link);
+    }
+
+    @Transactional
     public void delete(Link link) {
         linkRepository.deleteById(link.getId());
     }

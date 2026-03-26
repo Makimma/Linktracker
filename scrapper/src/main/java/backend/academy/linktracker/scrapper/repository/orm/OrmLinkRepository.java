@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
@@ -20,6 +21,11 @@ public class OrmLinkRepository implements LinkRepository {
     @Override
     public Link save(Link link) {
         return jpaLinkStorageRepository.save(link);
+    }
+
+    @Override
+    public Link getOrCreate(Link link) {
+        return jpaLinkStorageRepository.findByUrl(link.getUrl()).orElseGet(() -> saveOrLoadExisting(link));
     }
 
     @Override
@@ -61,5 +67,13 @@ public class OrmLinkRepository implements LinkRepository {
         return jpaLinkStorageRepository
                 .findAll(OrmPageUtils.pageRequest(limit, offset))
                 .getContent();
+    }
+
+    private Link saveOrLoadExisting(Link link) {
+        try {
+            return jpaLinkStorageRepository.saveAndFlush(link);
+        } catch (DataIntegrityViolationException exception) {
+            return jpaLinkStorageRepository.findByUrl(link.getUrl()).orElseThrow(() -> exception);
+        }
     }
 }

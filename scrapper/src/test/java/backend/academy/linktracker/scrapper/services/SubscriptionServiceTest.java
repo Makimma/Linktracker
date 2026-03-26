@@ -12,6 +12,7 @@ import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.scrapper.exceptions.ConflictException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.time.Clock;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.dao.DataIntegrityViolationException;
 
 class SubscriptionServiceTest {
 
@@ -52,8 +54,7 @@ class SubscriptionServiceTest {
     void subscribe_whenChatExistsAndLinkIsNew_thenCreatesSubscription() {
         Link link = link(LINK_ID, URL);
         existingChat();
-        when(linkService.findByUrl(URL)).thenReturn(Optional.empty());
-        when(linkService.save(any(Link.class))).thenReturn(link);
+        when(linkService.getOrCreate(any(Link.class))).thenReturn(link);
         when(subscriptionRepository.findByChatIdAndLinkId(CHAT_ID, LINK_ID)).thenReturn(Optional.empty());
         when(subscriptionRepository.save(any(Subscription.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0, Subscription.class));
@@ -61,7 +62,7 @@ class SubscriptionServiceTest {
         Subscription result = service.subscribe(CHAT_ID, URL, List.of("work"));
 
         ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
-        verify(linkService).save(linkCaptor.capture());
+        verify(linkService).getOrCreate(linkCaptor.capture());
         assertThat(linkCaptor.getValue().getUrl()).isEqualTo(URL);
         assertThat(linkCaptor.getValue().getLastUpdatedAt()).isEqualTo(NOW);
         assertThat(result.getTelegramChat().getChatId()).isEqualTo(CHAT_ID);
@@ -83,6 +84,20 @@ class SubscriptionServiceTest {
                 .hasMessage("Already subscribed to this link");
 
         verify(subscriptionRepository, never()).save(any());
+    }
+
+    @Test
+    void subscribe_whenConcurrentDuplicateIsDetectedByDatabase_thenThrowsConflictException() {
+        Link link = link(LINK_ID, URL);
+        existingChat();
+        existingLink(link);
+        when(subscriptionRepository.findByChatIdAndLinkId(CHAT_ID, LINK_ID)).thenReturn(Optional.empty());
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Already subscribed to this link");
     }
 
     @Test
@@ -142,7 +157,7 @@ class SubscriptionServiceTest {
     }
 
     private void existingLink(Link link) {
-        when(linkService.findByUrl(URL)).thenReturn(Optional.of(link));
+        when(linkService.getOrCreate(any(Link.class))).thenReturn(link);
     }
 
     private void existingTrackedLink(Link link) {

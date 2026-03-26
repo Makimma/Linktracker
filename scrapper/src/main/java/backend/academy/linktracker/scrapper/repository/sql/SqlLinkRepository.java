@@ -30,6 +30,29 @@ public class SqlLinkRepository implements LinkRepository {
     }
 
     @Override
+    public Link getOrCreate(Link link) {
+        String sql = """
+            insert into link(url, last_updated_at)
+            values (:url, :lastUpdatedAt)
+            on conflict (url) do update
+            set url = excluded.url
+            returning id, url, last_updated_at
+            """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("url", link.getUrl())
+                .addValue("lastUpdatedAt", toOffsetDateTime(link.getLastUpdatedAt()));
+
+        return jdbcTemplate.queryForObject(
+                sql,
+                params,
+                (rs, rowNum) -> mapLink(
+                        rs.getLong("id"),
+                        rs.getString("url"),
+                        rs.getObject("last_updated_at", OffsetDateTime.class).toInstant()));
+    }
+
+    @Override
     public Optional<Link> findById(Long id) {
         String sql = """
             select id, url, last_updated_at
