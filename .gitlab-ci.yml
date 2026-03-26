@@ -52,7 +52,7 @@ migrate:
     - dind
   before_script:
     - apt-get update
-    - apt-get install -y docker.io docker-compose-plugin
+    - apt-get install -y docker.io docker-compose-v2
     - |
       for i in 1 2 3 4 5; do
         if docker info >/dev/null 2>&1; then
@@ -69,7 +69,10 @@ migrate:
     - docker compose up -d db
     - docker compose run --rm liquibase-migrations
   after_script:
-    - docker compose down -v --remove-orphans
+    - |
+      if command -v docker >/dev/null 2>&1; then
+        docker compose down -v --remove-orphans
+      fi
 
 test:
   stage: test
