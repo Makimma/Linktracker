@@ -17,17 +17,16 @@ import liquibase.Liquibase;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.DirectoryResourceAccessor;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 import org.testcontainers.utility.DockerImageName;
 
-@Testcontainers
 abstract class BaseE2ETest {
 
     protected static final int BOT_PORT = 8080;
@@ -46,19 +45,12 @@ abstract class BaseE2ETest {
             .withNetwork(NETWORK)
             .withNetworkAliases(POSTGRES_ALIAS);
 
-    static {
-        POSTGRES.start();
-        initializeSchema();
-    }
-
-    @Container
     protected static final GenericContainer<?> TELEGRAM_MOCK = new GenericContainer<>("wiremock/wiremock:3.13.1")
             .withExposedPorts(TELEGRAM_MOCK_PORT)
             .withNetwork(NETWORK)
             .withNetworkAliases("telegram-mock")
             .waitingFor(Wait.forHttp("/__admin").forStatusCode(200));
 
-    @Container
     protected static final GenericContainer<?> BOT = new GenericContainer<>(
                     DockerImageName.parse("localhost/link-tracker-bot:latest"))
             .withExposedPorts(BOT_PORT)
@@ -70,7 +62,6 @@ abstract class BaseE2ETest {
             .withEnv("APP_TELEGRAM_POLLING_ENABLED", "true")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
-    @Container
     protected static final GenericContainer<?> SCRAPPER = new GenericContainer<>(
                     DockerImageName.parse("localhost/link-tracker-scrapper:latest"))
             .withExposedPorts(SCRAPPER_PORT)
@@ -85,6 +76,13 @@ abstract class BaseE2ETest {
 
     protected final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @BeforeAll
+    static void startEnvironment() {
+        POSTGRES.start();
+        initializeSchema();
+        Startables.deepStart(TELEGRAM_MOCK, BOT, SCRAPPER).join();
+    }
 
     @BeforeEach
     void setUpTelegramStubs() throws IOException, InterruptedException {
@@ -314,14 +312,15 @@ abstract class BaseE2ETest {
     private static void initializeSchema() {
         Path masterMigrationPath = resolveMasterMigrationPath();
 
-        try (var connection = POSTGRES.createConnection("");
-                var database = DatabaseFactory.getInstance()
-                        .findCorrectDatabaseImplementation(new JdbcConnection(connection));
-                var liquibase = new Liquibase(
-                        masterMigrationPath.getFileName().toString(),
-                        new DirectoryResourceAccessor(masterMigrationPath.getParent()),
-                        database)) {
-            liquibase.update(new Contexts(), new LabelExpression());
+        try (var connection = POSTGRES.createConnection("")) {
+            var database =
+                    DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            try (var liquibase = new Liquibase(
+                    masterMigrationPath.getFileName().toString(),
+                    new DirectoryResourceAccessor(masterMigrationPath.getParent()),
+                    database)) {
+                liquibase.update(new Contexts(), new LabelExpression());
+            }
         } catch (Exception exception) {
             throw new IllegalStateException("Failed to initialize database schema for e2e tests", exception);
         }
