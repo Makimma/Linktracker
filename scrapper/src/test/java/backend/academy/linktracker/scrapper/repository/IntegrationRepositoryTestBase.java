@@ -1,14 +1,14 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.sql.DataSource;
 import liquibase.Contexts;
 import liquibase.LabelExpression;
 import liquibase.Liquibase;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.DirectoryResourceAccessor;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -57,8 +57,8 @@ public abstract class IntegrationRepositoryTestBase {
 
         Path masterMigrationPath = resolveMasterMigrationPath();
         try (var connection = dataSource.getConnection()) {
-            var database = DatabaseFactory.getInstance()
-                    .findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            var database =
+                    DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
             try (var liquibase = new Liquibase(
                     masterMigrationPath.getFileName().toString(),
                     new DirectoryResourceAccessor(masterMigrationPath.getParent()),
@@ -71,9 +71,7 @@ public abstract class IntegrationRepositoryTestBase {
     }
 
     private Path resolveMasterMigrationPath() {
-        Path[] candidates = {
-            Path.of("..", "migrations", "master.xml"), Path.of("migrations", "master.xml")
-        };
+        Path[] candidates = {Path.of("..", "migrations", "master.xml"), Path.of("migrations", "master.xml")};
 
         for (Path candidate : candidates) {
             if (Files.exists(candidate)) {
