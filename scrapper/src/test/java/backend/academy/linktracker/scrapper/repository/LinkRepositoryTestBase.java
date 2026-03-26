@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import backend.academy.linktracker.scrapper.entities.Link;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +14,14 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBase {
 
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-26T19:11:35.423010Z"), ZoneOffset.UTC);
+
     @Autowired
     protected LinkRepository linkRepository;
 
     @Test
     void save_whenLinkIdIsNull_thenInsertLink() {
-        Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
+        Link saved = linkRepository.save(new Link("https://example.com", CLOCK.instant()));
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getUrl()).isEqualTo("https://example.com");
@@ -30,7 +34,7 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void findByUrl_whenLinkExists_thenReturnLink() {
-        Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
+        Link saved = linkRepository.save(new Link("https://example.com", CLOCK.instant()));
 
         assertThat(linkRepository.findByUrl(saved.getUrl())).isPresent().get().satisfies(link -> {
             assertThat(link.getId()).isEqualTo(saved.getId());
@@ -40,7 +44,7 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void existsByUrl_whenLinkExists_thenReturnTrue() {
-        linkRepository.save(new Link("https://example.com", Instant.now()));
+        linkRepository.save(new Link("https://example.com", CLOCK.instant()));
 
         assertThat(linkRepository.existsByUrl("https://example.com")).isTrue();
         assertThat(linkRepository.existsByUrl("https://missing.example.com")).isFalse();
@@ -48,7 +52,7 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void deleteById_whenLinkExists_thenRemoveLink() {
-        Link saved = linkRepository.save(new Link("https://example.com", Instant.now()));
+        Link saved = linkRepository.save(new Link("https://example.com", CLOCK.instant()));
 
         linkRepository.deleteById(saved.getId());
 
@@ -58,16 +62,17 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void save_whenLinkUrlIsDuplicate_thenThrowException() {
-        linkRepository.save(new Link("https://example.com", Instant.now()));
+        linkRepository.save(new Link("https://example.com", CLOCK.instant()));
 
         assertThrows(
                 DataIntegrityViolationException.class,
-                () -> linkRepository.save(new Link("https://example.com", Instant.now())));
+                () -> linkRepository.save(
+                        new Link("https://example.com", CLOCK.instant().plusSeconds(1))));
     }
 
     @Test
     void getOrCreate_whenLinkDoesNotExist_thenInsertAndReturnLink() {
-        Instant now = Instant.now();
+        Instant now = CLOCK.instant();
 
         Link saved = linkRepository.getOrCreate(new Link("https://example.com", now));
 
@@ -78,10 +83,10 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void getOrCreate_whenLinkAlreadyExists_thenReturnExistingLink() {
-        Link existing = linkRepository.save(new Link("https://example.com", Instant.now()));
+        Link existing = linkRepository.save(new Link("https://example.com", CLOCK.instant()));
 
         Link loaded = linkRepository.getOrCreate(
-                new Link("https://example.com", Instant.now().plusSeconds(60)));
+                new Link("https://example.com", CLOCK.instant().plusSeconds(60)));
 
         assertThat(loaded.getId()).isEqualTo(existing.getId());
         assertThat(loaded.getUrl()).isEqualTo(existing.getUrl());
@@ -90,9 +95,11 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void findPage_whenPageExists_thenReturnOnlyRequestedBatch() {
-        Link first = linkRepository.save(new Link("https://example-1.com", Instant.now()));
-        Link second = linkRepository.save(new Link("https://example-2.com", Instant.now()));
-        Link third = linkRepository.save(new Link("https://example-3.com", Instant.now()));
+        Link first = linkRepository.save(new Link("https://example-1.com", CLOCK.instant()));
+        Link second = linkRepository.save(
+                new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
+        Link third = linkRepository.save(
+                new Link("https://example-3.com", CLOCK.instant().plusSeconds(2)));
 
         List<Link> page = linkRepository.findPage(2, 0);
 
@@ -103,9 +110,10 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
 
     @Test
     void findPage_whenOffsetIsShifted_thenReturnNextBatch() {
-        linkRepository.save(new Link("https://example-1.com", Instant.now()));
-        linkRepository.save(new Link("https://example-2.com", Instant.now()));
-        Link third = linkRepository.save(new Link("https://example-3.com", Instant.now()));
+        linkRepository.save(new Link("https://example-1.com", CLOCK.instant()));
+        linkRepository.save(new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
+        Link third = linkRepository.save(
+                new Link("https://example-3.com", CLOCK.instant().plusSeconds(2)));
 
         List<Link> page = linkRepository.findPage(2, 2);
 
