@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,21 +64,7 @@ public class OrmLinkRepository implements LinkRepository {
     @Override
     public List<Link> findPage(int limit, long offset) {
         return jpaLinkStorageRepository
-                .findAll(PageRequest.of(toPageNumber(limit, offset), limit, Sort.by(Sort.Direction.ASC, "id")))
+                .findAll(OrmPageUtils.pageRequest(limit, offset))
                 .getContent();
-    }
-
-    private int toPageNumber(int limit, long offset) {
-        if (limit <= 0) {
-            throw new IllegalArgumentException("limit must be positive");
-        }
-        if (offset < 0) {
-            throw new IllegalArgumentException("offset must be non-negative");
-        }
-        if (offset % limit != 0) {
-            throw new IllegalArgumentException("offset must be a multiple of limit");
-        }
-
-        return Math.toIntExact(offset / limit);
     }
 }
