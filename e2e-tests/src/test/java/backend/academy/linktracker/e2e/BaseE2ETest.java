@@ -7,11 +7,20 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import liquibase.Contexts;
+import liquibase.LabelExpression;
+import liquibase.Liquibase;
+import liquibase.database.DatabaseFactory;
+import liquibase.database.jvm.JdbcConnection;
+import liquibase.resource.DirectoryResourceAccessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
+import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -25,6 +34,22 @@ abstract class BaseE2ETest {
     protected static final int SCRAPPER_PORT = 8081;
     private static final int TELEGRAM_MOCK_PORT = 8080;
     private static final Network NETWORK = Network.newNetwork();
+    private static final String POSTGRES_ALIAS = "postgres";
+    private static final String POSTGRES_DB = "link_tracker";
+    private static final String POSTGRES_USER = "postgres";
+    private static final String POSTGRES_PASSWORD = "postgres";
+
+    protected static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:18-alpine")
+            .withDatabaseName(POSTGRES_DB)
+            .withUsername(POSTGRES_USER)
+            .withPassword(POSTGRES_PASSWORD)
+            .withNetwork(NETWORK)
+            .withNetworkAliases(POSTGRES_ALIAS);
+
+    static {
+        POSTGRES.start();
+        initializeSchema();
+    }
 
     @Container
     protected static final GenericContainer<?> TELEGRAM_MOCK = new GenericContainer<>("wiremock/wiremock:3.13.1")
@@ -52,6 +77,9 @@ abstract class BaseE2ETest {
             .withNetwork(NETWORK)
             .withNetworkAliases("scrapper")
             .withEnv("APP_BOT_URL", "http://bot:8080")
+            .withEnv("SPRING_DATASOURCE_URL", "jdbc:postgresql://" + POSTGRES_ALIAS + ":5432/" + POSTGRES_DB)
+            .withEnv("SPRING_DATASOURCE_USERNAME", POSTGRES_USER)
+            .withEnv("SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD)
             .withEnv("GITHUB_TOKEN", "dummy-token")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
@@ -281,5 +309,33 @@ abstract class BaseE2ETest {
                 HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
         return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void initializeSchema() {
+        Path masterMigrationPath = resolveMasterMigrationPath();
+
+        try (var connection = POSTGRES.createConnection("");
+                var database = DatabaseFactory.getInstance()
+                        .findCorrectDatabaseImplementation(new JdbcConnection(connection));
+                var liquibase = new Liquibase(
+                        masterMigrationPath.getFileName().toString(),
+                        new DirectoryResourceAccessor(masterMigrationPath.getParent()),
+                        database)) {
+            liquibase.update(new Contexts(), new LabelExpression());
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to initialize database schema for e2e tests", exception);
+        }
+    }
+
+    private static Path resolveMasterMigrationPath() {
+        Path[] candidates = {Path.of("..", "migrations", "master.xml"), Path.of("migrations", "master.xml")};
+
+        for (Path candidate : candidates) {
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+
+        throw new IllegalStateException("Migration file master.xml was not found");
     }
 }
