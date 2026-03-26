@@ -55,7 +55,7 @@ class LinkUpdateProcessorTest {
     @Test
     void process_whenNoHandlerSupportsLink_thenDoesNothing() {
         Link link = link("https://example.com/page");
-        when(linkService.getAll()).thenReturn(List.of(link));
+        mockPages(List.of(link));
         when(firstHandler.supports(link.getUrl())).thenReturn(false);
         when(secondHandler.supports(link.getUrl())).thenReturn(false);
 
@@ -82,13 +82,11 @@ class LinkUpdateProcessorTest {
     @Test
     void process_whenBotNotificationFailsForOneLink_thenContinuesProcessingNextLink() {
         Link failedLink = trackedGithubLink();
-        Link successfulLink = link("https://github.com/user/another-repo");
-
-        successfulLink.setId(20L);
+        Link successfulLink = new Link(20L, "https://github.com/user/another-repo", CURRENT_UPDATED_AT);
         Subscription failedSubscription = trackedSubscription();
         Subscription successfulSubscription = subscription(2L, 20L);
 
-        when(linkService.getAll()).thenReturn(List.of(failedLink, successfulLink));
+        mockPages(List.of(failedLink, successfulLink));
         when(firstHandler.supports(any())).thenReturn(true);
         when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
         when(firstHandler.checkUpdate("https://github.com/user/another-repo"))
@@ -130,7 +128,7 @@ class LinkUpdateProcessorTest {
     @Test
     void process_whenFirstMatchingHandlerHandledLink_thenDoesNotConsultNextHandler() {
         Link link = trackedGithubLink();
-        when(linkService.getAll()).thenReturn(List.of(link));
+        mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
         when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.empty());
 
@@ -141,9 +139,14 @@ class LinkUpdateProcessorTest {
     }
 
     private void matchingHandlerFindsUpdate(Link link) {
-        when(linkService.getAll()).thenReturn(List.of(link));
+        mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
         when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+    }
+
+    private void mockPages(List<Link> firstPage) {
+        when(linkService.getPage(500, 0)).thenReturn(firstPage);
+        when(linkService.getPage(500, 500)).thenReturn(List.of());
     }
 
     private static Link trackedGithubLink() {

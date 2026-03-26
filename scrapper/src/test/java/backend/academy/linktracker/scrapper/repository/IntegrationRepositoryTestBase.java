@@ -1,13 +1,17 @@
 package backend.academy.linktracker.scrapper.repository;
 
+import liquibase.Contexts;
+import liquibase.LabelExpression;
+import liquibase.Liquibase;
+import liquibase.database.DatabaseFactory;
+import liquibase.database.jvm.JdbcConnection;
+import liquibase.resource.DirectoryResourceAccessor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -51,17 +55,24 @@ public abstract class IntegrationRepositoryTestBase {
             return;
         }
 
-        Path migrationPath = resolveMigrationPath();
+        Path masterMigrationPath = resolveMasterMigrationPath();
         try (var connection = dataSource.getConnection()) {
-            ScriptUtils.executeSqlScript(connection, new FileSystemResource(migrationPath));
+            var database = DatabaseFactory.getInstance()
+                    .findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            try (var liquibase = new Liquibase(
+                    masterMigrationPath.getFileName().toString(),
+                    new DirectoryResourceAccessor(masterMigrationPath.getParent()),
+                    database)) {
+                liquibase.update(new Contexts(), new LabelExpression());
+            }
         } catch (Exception exception) {
             throw new IllegalStateException("Failed to initialize database schema for integration tests", exception);
         }
     }
 
-    private Path resolveMigrationPath() {
+    private Path resolveMasterMigrationPath() {
         Path[] candidates = {
-            Path.of("..", "migrations", "001-init-schema.sql"), Path.of("migrations", "001-init-schema.sql")
+            Path.of("..", "migrations", "master.xml"), Path.of("migrations", "master.xml")
         };
 
         for (Path candidate : candidates) {
@@ -70,6 +81,6 @@ public abstract class IntegrationRepositoryTestBase {
             }
         }
 
-        throw new IllegalStateException("Migration file 001-init-schema.sql was not found");
+        throw new IllegalStateException("Migration file master.xml was not found");
     }
 }
