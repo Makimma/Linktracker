@@ -9,18 +9,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "orm")
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class OrmLinkRepository implements LinkRepository {
 
     private final JpaLinkStorageRepository jpaLinkStorageRepository;
 
     @Override
-    @Transactional
     public Link save(Link link) {
         return jpaLinkStorageRepository.save(link);
     }
@@ -41,13 +38,11 @@ public class OrmLinkRepository implements LinkRepository {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long id) {
         jpaLinkStorageRepository.deleteById(id);
     }
 
     @Override
-    @Transactional
     public void deleteAllByIds(Set<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return;

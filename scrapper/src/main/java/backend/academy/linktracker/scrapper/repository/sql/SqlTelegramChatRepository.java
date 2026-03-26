@@ -8,18 +8,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "sql", matchIfMissing = true)
-@Transactional(readOnly = true)
 public class SqlTelegramChatRepository implements TelegramChatRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     @Override
-    @Transactional
     public TelegramChat save(TelegramChat chat) {
         String sql = """
             insert into telegram_chat(chat_id)
@@ -64,7 +61,6 @@ public class SqlTelegramChatRepository implements TelegramChatRepository {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long chatId) {
         String sql = """
             delete from telegram_chat

@@ -9,18 +9,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "sql", matchIfMissing = true)
-@Transactional(readOnly = true)
 public class SqlTrackSessionRepository implements TrackSessionRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     @Override
-    @Transactional
     public TrackSession save(TrackSession session) {
         String sql = """
             insert into track_session(chat_id, step, link_url)
@@ -82,7 +79,6 @@ public class SqlTrackSessionRepository implements TrackSessionRepository {
     }
 
     @Override
-    @Transactional
     public void deleteByChatId(Long chatId) {
         String sql = """
             delete from track_session

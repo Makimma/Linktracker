@@ -14,12 +14,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "orm")
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class OrmSubscriptionRepository implements SubscriptionRepository {
 
     private final JpaSubscriptionStorageRepository jpaSubscriptionStorageRepository;
@@ -28,7 +26,6 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     private final JpaTagStorageRepository jpaTagStorageRepository;
 
     @Override
-    @Transactional
     public Subscription save(Subscription subscription) {
         TelegramChat chatReference = jpaTelegramChatStorageRepository.getReferenceById(
                 subscription.getTelegramChat().getChatId());
@@ -74,13 +71,11 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long id) {
         jpaSubscriptionStorageRepository.deleteById(id);
     }
 
     @Override
-    @Transactional
     public List<Subscription> deleteByChatId(Long chatId) {
         List<Subscription> subscriptions = findByChatId(chatId);
         jpaSubscriptionStorageRepository.deleteAllInBatch(subscriptions);

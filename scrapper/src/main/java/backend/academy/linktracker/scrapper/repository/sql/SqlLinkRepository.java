@@ -13,18 +13,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "sql", matchIfMissing = true)
-@Transactional(readOnly = true)
 public class SqlLinkRepository implements LinkRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     @Override
-    @Transactional
     public Link save(Link link) {
         if (link.getId() == null) {
             return insert(link);
@@ -95,7 +92,6 @@ public class SqlLinkRepository implements LinkRepository {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long id) {
         String sql = """
             delete from link
@@ -107,7 +103,6 @@ public class SqlLinkRepository implements LinkRepository {
     }
 
     @Override
-    @Transactional
     public void deleteAllByIds(Set<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return;

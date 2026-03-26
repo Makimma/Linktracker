@@ -12,11 +12,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class SubscriptionService {
 
     private final Clock clock;
@@ -24,6 +26,7 @@ public class SubscriptionService {
     private final TelegramChatService telegramChatService;
     private final SubscriptionRepository subscriptionRepository;
 
+    @Transactional
     public Subscription subscribe(Long chatId, String url, List<String> tags) {
         ensureChatExists(chatId);
 
@@ -49,6 +52,7 @@ public class SubscriptionService {
         return subscriptionRepository.save(subscription);
     }
 
+    @Transactional
     public Subscription unsubscribe(Long chatId, String url) {
         ensureChatExists(chatId);
 
@@ -80,6 +84,7 @@ public class SubscriptionService {
         return subscriptionRepository.findByLinkId(linkId);
     }
 
+    @Transactional
     public void removeSubscriptionsByChatId(Long chatId) {
         List<Subscription> removedSubscriptions = subscriptionRepository.deleteByChatId(chatId);
         Set<Long> affectedLinkIds = removedSubscriptions.stream()

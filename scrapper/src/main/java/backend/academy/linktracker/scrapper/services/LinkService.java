@@ -6,11 +6,13 @@ import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class LinkService {
 
     private final LinkRepository linkRepository;
@@ -31,14 +33,17 @@ public class LinkService {
         return linkRepository.findAll();
     }
 
+    @Transactional
     public Link save(Link link) {
         return linkRepository.save(link);
     }
 
+    @Transactional
     public void delete(Link link) {
         linkRepository.deleteById(link.getId());
     }
 
+    @Transactional
     public void deleteAllByIds(Set<Long> ids) {
         linkRepository.deleteAllByIds(ids);
     }

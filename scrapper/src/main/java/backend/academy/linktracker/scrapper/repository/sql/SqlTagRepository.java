@@ -9,18 +9,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "sql", matchIfMissing = true)
-@Transactional(readOnly = true)
 public class SqlTagRepository implements TagRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
 
     @Override
-    @Transactional
     public Tag save(Tag tag) {
         String sql = """
             insert into tag(name)
@@ -36,7 +33,6 @@ public class SqlTagRepository implements TagRepository {
     }
 
     @Override
-    @Transactional
     public List<Tag> saveAll(List<Tag> tags) {
         if (tags == null || tags.isEmpty()) {
             return List.of();
@@ -108,7 +104,6 @@ public class SqlTagRepository implements TagRepository {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long id) {
         String sql = """
             delete from tag

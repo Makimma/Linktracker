@@ -8,24 +8,20 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "orm")
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class OrmTagRepository implements TagRepository {
 
     private final JpaTagStorageRepository jpaTagStorageRepository;
 
     @Override
-    @Transactional
     public Tag save(Tag tag) {
         return jpaTagStorageRepository.findByName(tag.getName()).orElseGet(() -> jpaTagStorageRepository.save(tag));
     }
 
     @Override
-    @Transactional
     public List<Tag> saveAll(List<Tag> tags) {
         if (tags == null || tags.isEmpty()) {
             return List.of();
@@ -59,7 +55,6 @@ public class OrmTagRepository implements TagRepository {
     }
 
     @Override
-    @Transactional
     public void deleteById(Long id) {
         jpaTagStorageRepository.deleteById(id);
     }

@@ -4,15 +4,18 @@ import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.TelegramChatRepository;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class TelegramChatService {
 
     private final TelegramChatRepository telegramChatRepository;
 
+    @Transactional
     public void createChat(Long id) {
         if (telegramChatRepository.existsById(id)) {
             throw new AlreadyExistsException("Chat already exists");
@@ -30,6 +33,7 @@ public class TelegramChatService {
         }
     }
 
+    @Transactional
     public void deleteChat(Long id) {
         ensureExists(id);
         telegramChatRepository.deleteById(id);

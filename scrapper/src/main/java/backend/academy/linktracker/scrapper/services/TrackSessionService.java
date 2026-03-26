@@ -5,15 +5,18 @@ import backend.academy.linktracker.scrapper.entities.TrackStep;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.TrackSessionRepository;
 import java.util.Optional;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class TrackSessionService {
 
     private final TrackSessionRepository trackSessionRepository;
 
+    @Transactional
     public TrackSession start(Long chatId) {
         return trackSessionRepository.save(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
     }
@@ -30,10 +33,12 @@ public class TrackSessionService {
         return trackSessionRepository.existsByChatId(chatId);
     }
 
+    @Transactional
     public TrackSession save(TrackSession session) {
         return trackSessionRepository.save(session);
     }
 
+    @Transactional
     public TrackSession saveLink(Long chatId, String link) {
         TrackSession session = trackSessionRepository
                 .findByChatId(chatId)
@@ -43,14 +48,17 @@ public class TrackSessionService {
         return trackSessionRepository.save(session);
     }
 
+    @Transactional
     public void deleteSession(Long chatId) {
         trackSessionRepository.deleteByChatId(chatId);
     }
 
+    @Transactional
     public void cancel(Long chatId) {
         deleteSession(chatId);
     }
 
+    @Transactional
     public void finish(Long chatId) {
         deleteSession(chatId);
     }
