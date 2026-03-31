@@ -45,7 +45,9 @@ public class SqlTagRepository implements TagRepository {
                 .collect(java.util.stream.Collectors.joining(", "));
         String sql = """
             with input(name, ord) as (
-                values %s
+                values
+            """ + valuesClause + """
+
             ),
             upserted as (
                 insert into tag(name)
@@ -58,7 +60,7 @@ public class SqlTagRepository implements TagRepository {
             from upserted u
             join input i on i.name = u.name
             order by i.ord
-            """.formatted(valuesClause);
+            """;
 
         MapSqlParameterSource params = new MapSqlParameterSource();
         for (int index = 0; index < names.size(); index++) {

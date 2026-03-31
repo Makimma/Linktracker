@@ -15,10 +15,10 @@ import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.ConflictException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -98,9 +98,7 @@ class SubscriptionServiceTest {
                 .thenThrow(new DataIntegrityViolationException(
                         "duplicate key",
                         new ConstraintViolationException(
-                                "duplicate key",
-                                new SQLException("duplicate key"),
-                                "uq_subscription_chat_link")));
+                                "duplicate key", new SQLException("duplicate key"), "uq_subscription_chat_link")));
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
                 .isInstanceOf(ConflictException.class)

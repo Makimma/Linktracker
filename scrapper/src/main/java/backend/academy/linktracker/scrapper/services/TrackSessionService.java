@@ -51,8 +51,8 @@ public class TrackSessionService {
 
         try {
             TrackSession session = trackSessionRepository
-                .findByChatId(chatId)
-                .orElse(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
+                    .findByChatId(chatId)
+                    .orElse(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
             session.setLinkUrl(link);
             session.setStep(TrackStep.WAITING_TAGS);
             return trackSessionRepository.save(session);

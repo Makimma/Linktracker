@@ -111,7 +111,8 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
     @Test
     void findPageAfterId_whenCursorIsProvided_thenReturnNextBatch() {
         Link first = linkRepository.save(new Link("https://example-1.com", CLOCK.instant()));
-        Link second = linkRepository.save(new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
+        Link second = linkRepository.save(
+                new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
         Link third = linkRepository.save(
                 new Link("https://example-3.com", CLOCK.instant().plusSeconds(2)));
 

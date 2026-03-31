@@ -110,7 +110,9 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                   and s.link_id = :linkId
                 """ + ORDER_BY_SUBSCRIPTION;
 
-        return querySubscriptions(sql, new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId))
+        return querySubscriptions(
+                        sql,
+                        new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId))
                 .stream()
                 .findFirst();
     }
@@ -191,7 +193,8 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 )
                 """ + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION;
 
-        return querySubscriptions(sql, new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset));
+        return querySubscriptions(
+                sql, new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset));
     }
 
     @Override
@@ -206,10 +209,12 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 )
                 """ + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION;
 
-        return querySubscriptions(sql, new MapSqlParameterSource()
-                .addValue("chatId", chatId)
-                .addValue("limit", limit)
-                .addValue("offset", offset));
+        return querySubscriptions(
+                sql,
+                new MapSqlParameterSource()
+                        .addValue("chatId", chatId)
+                        .addValue("limit", limit)
+                        .addValue("offset", offset));
     }
 
     @Override
@@ -224,10 +229,12 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                 )
                 """ + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION;
 
-        return querySubscriptions(sql, new MapSqlParameterSource()
-                .addValue("linkId", linkId)
-                .addValue("limit", limit)
-                .addValue("offset", offset));
+        return querySubscriptions(
+                sql,
+                new MapSqlParameterSource()
+                        .addValue("linkId", linkId)
+                        .addValue("limit", limit)
+                        .addValue("offset", offset));
     }
 
     private Long insertSubscription(Subscription subscription) {
@@ -278,10 +285,10 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             """;
 
         SqlParameterSource[] batchParams = tags.stream()
-            .map(tag -> new MapSqlParameterSource()
-                .addValue("subscriptionId", subscriptionId)
-                .addValue("tagId", tag.getId()))
-            .toArray(SqlParameterSource[]::new);
+                .map(tag -> new MapSqlParameterSource()
+                        .addValue("subscriptionId", subscriptionId)
+                        .addValue("tagId", tag.getId()))
+                .toArray(SqlParameterSource[]::new);
 
         jdbcTemplate.batchUpdate(sql, batchParams);
     }

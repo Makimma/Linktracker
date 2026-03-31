@@ -69,9 +69,7 @@ public class SqlLinkRepository implements LinkRepository {
 
         MapSqlParameterSource params = new MapSqlParameterSource().addValue("id", id);
 
-        return jdbcTemplate
-                .query(sql, params, (rs, rowNum) -> mapLink(rs))
-                .stream()
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(rs)).stream()
                 .findFirst();
     }
 
@@ -83,9 +81,7 @@ public class SqlLinkRepository implements LinkRepository {
 
         MapSqlParameterSource params = new MapSqlParameterSource().addValue("url", url);
 
-        return jdbcTemplate
-                .query(sql, params, (rs, rowNum) -> mapLink(rs))
-                .stream()
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(rs)).stream()
                 .findFirst();
     }
 
