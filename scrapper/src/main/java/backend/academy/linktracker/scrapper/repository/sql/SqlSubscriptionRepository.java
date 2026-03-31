@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -342,13 +343,13 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
             on conflict (subscription_id, tag_id) do nothing
             """;
 
-        for (Tag tag : tags) {
-            jdbcTemplate.update(
-                    sql,
-                    new MapSqlParameterSource()
-                            .addValue("subscriptionId", subscriptionId)
-                            .addValue("tagId", tag.getId()));
-        }
+        SqlParameterSource[] batchParams = tags.stream()
+            .map(tag -> new MapSqlParameterSource()
+                .addValue("subscriptionId", subscriptionId)
+                .addValue("tagId", tag.getId()))
+            .toArray(SqlParameterSource[]::new);
+
+        jdbcTemplate.batchUpdate(sql, batchParams);
     }
 
     private List<Subscription> querySubscriptions(String sql, MapSqlParameterSource params) {

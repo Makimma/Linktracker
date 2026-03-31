@@ -51,6 +51,16 @@ public abstract class TagRepositoryTestBase extends IntegrationRepositoryTestBas
     }
 
     @Test
+    void saveAll_whenInputContainsDuplicateNames_thenReuseExistingTagAndPreserveOrder() {
+        List<Tag> tags = tagRepository.saveAll(List.of(new Tag("java"), new Tag("spring"), new Tag("java")));
+
+        assertThat(tags).hasSize(3);
+        assertThat(tags).extracting(Tag::getName).containsExactly("java", "spring", "java");
+        assertThat(tags.getFirst().getId()).isEqualTo(tags.get(2).getId());
+        assertThat(tagRepository.findAll()).extracting(Tag::getName).containsExactly("java", "spring");
+    }
+
+    @Test
     void existsByName_whenTagExists_thenReturnTrue() {
         tagRepository.save(new Tag("java"));
 

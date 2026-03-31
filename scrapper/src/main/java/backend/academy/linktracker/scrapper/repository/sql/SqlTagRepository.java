@@ -4,6 +4,7 @@ import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.repository.TagRepository;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -38,7 +39,33 @@ public class SqlTagRepository implements TagRepository {
             return List.of();
         }
 
-        return tags.stream().map(this::save).toList();
+        List<String> names = tags.stream().map(Tag::getName).toList();
+        String valuesClause = IntStream.range(0, names.size())
+                .mapToObj(index -> "(:name" + index + ", " + index + ")")
+                .collect(java.util.stream.Collectors.joining(", "));
+        String sql = """
+            with input(name, ord) as (
+                values %s
+            ),
+            upserted as (
+                insert into tag(name)
+                select distinct name
+                from input
+                on conflict (name) do update set name = excluded.name
+                returning id, name
+            )
+            select u.id, u.name
+            from upserted u
+            join input i on i.name = u.name
+            order by i.ord
+            """.formatted(valuesClause);
+
+        MapSqlParameterSource params = new MapSqlParameterSource();
+        for (int index = 0; index < names.size(); index++) {
+            params.addValue("name" + index, names.get(index));
+        }
+
+        return jdbcTemplate.query(sql, params, (rs, rowNum) -> new Tag(rs.getLong("id"), rs.getString("name")));
     }
 
     @Override
