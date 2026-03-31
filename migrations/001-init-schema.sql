@@ -47,6 +47,4 @@ CREATE TABLE subscription_tag (
     CONSTRAINT uq_subscription_tag UNIQUE (subscription_id, tag_id)
 );
 
-CREATE INDEX idx_subscription_chat_id ON subscription(chat_id);
 CREATE INDEX idx_subscription_link_id ON subscription(link_id);
-CREATE INDEX idx_link_last_updated_at ON link(last_updated_at);
