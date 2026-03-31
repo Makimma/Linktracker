@@ -35,7 +35,6 @@ public class TelegramChatService {
 
     @Transactional
     public void deleteChat(Long id) {
-        ensureExists(id);
         telegramChatRepository.deleteById(id);
     }
 }
