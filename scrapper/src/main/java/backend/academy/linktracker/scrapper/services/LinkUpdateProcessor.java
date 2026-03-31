@@ -50,9 +50,8 @@ public class LinkUpdateProcessor {
 
         Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
         Instant currentUpdatedAt = link.getLastUpdatedAt();
-        boolean hasUpdate =
-                newUpdatedAt != null && (currentUpdatedAt == null || newUpdatedAt.isAfter(currentUpdatedAt));
 
+        boolean hasUpdate = newUpdatedAt != null && newUpdatedAt.isAfter(currentUpdatedAt);
         if (hasUpdate) {
             var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
             var chatIds = subscriptions.stream()
