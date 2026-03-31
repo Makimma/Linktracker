@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,8 +52,11 @@ public class SubscriptionService {
 
         try {
             return subscriptionRepository.save(subscription);
-        } catch (DataIntegrityViolationException exception) {
-            throw new ConflictException("Already subscribed to this link");
+        } catch (DataIntegrityViolationException ex) {
+            if (isConstraintViolation(ex, "uq_subscription_chat_link")) {
+                throw new ConflictException("Already subscribed to this link");
+            }
+            throw ex;
         }
     }
 
@@ -107,5 +111,19 @@ public class SubscriptionService {
         if (!telegramChatService.exists(chatId)) {
             throw new NotFoundException("Chat doesn't exist");
         }
+    }
+
+    private boolean isConstraintViolation(Throwable ex, String constraintName) {
+        Throwable current = ex;
+
+        while (current != null) {
+            if (current instanceof ConstraintViolationException constraintViolationException
+                    && constraintName.equals(constraintViolationException.getConstraintName())) {
+                return true;
+            }
+            current = current.getCause();
+        }
+
+        return false;
     }
 }

@@ -5,6 +5,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.boot.context.properties.bind.BindException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -37,6 +38,7 @@ public class GlobalExceptionHandler {
         MethodArgumentNotValidException.class,
         HandlerMethodValidationException.class,
         ConstraintViolationException.class,
+        DataIntegrityViolationException.class,
         MethodArgumentTypeMismatchException.class,
         MissingRequestHeaderException.class,
         HttpMessageNotReadableException.class,

@@ -18,10 +18,12 @@ import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -93,11 +95,32 @@ class SubscriptionServiceTest {
         existingLink(link);
         when(subscriptionRepository.findByChatIdAndLinkId(CHAT_ID, LINK_ID)).thenReturn(Optional.empty());
         when(subscriptionRepository.save(any(Subscription.class)))
-                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+                .thenThrow(new DataIntegrityViolationException(
+                        "duplicate key",
+                        new ConstraintViolationException(
+                                "duplicate key",
+                                new SQLException("duplicate key"),
+                                "uq_subscription_chat_link")));
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("Already subscribed to this link");
+    }
+
+    @Test
+    void subscribe_whenDataIntegrityViolationIsNotDuplicateSubscription_thenRethrowsOriginalException() {
+        Link link = link(LINK_ID, URL);
+        existingChat();
+        existingLink(link);
+        when(subscriptionRepository.findByChatIdAndLinkId(CHAT_ID, LINK_ID)).thenReturn(Optional.empty());
+        DataIntegrityViolationException exception = new DataIntegrityViolationException(
+                "tag check violation",
+                new ConstraintViolationException(
+                        "tag check violation", new SQLException("tag check violation"), "chk_tag_name_length"));
+        when(subscriptionRepository.save(any(Subscription.class))).thenThrow(exception);
+
+        assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
+                .isSameAs(exception);
     }
 
     @Test
