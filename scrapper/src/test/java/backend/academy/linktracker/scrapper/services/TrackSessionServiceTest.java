@@ -1,22 +1,26 @@
 package backend.academy.linktracker.scrapper.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.entities.TrackSession;
 import backend.academy.linktracker.scrapper.entities.TrackStep;
+import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.TrackSessionRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.dao.DataIntegrityViolationException;
 
 class TrackSessionServiceTest {
 
     private static final Long CHAT_ID = 1L;
 
     private final TrackSessionRepository trackSessionRepository = Mockito.mock(TrackSessionRepository.class);
-    private final TrackSessionService service = new TrackSessionService(trackSessionRepository);
+    private final TelegramChatService telegramChatService = Mockito.mock(TelegramChatService.class);
+    private final TrackSessionService service = new TrackSessionService(trackSessionRepository, telegramChatService);
 
     @Test
     void start_createsNewWaitingLinkSession() {
@@ -28,6 +32,17 @@ class TrackSessionServiceTest {
         assertThat(result.getChatId()).isEqualTo(CHAT_ID);
         assertThat(result.getStep()).isEqualTo(TrackStep.WAITING_LINK);
         assertThat(result.getLinkUrl()).isNull();
+        verify(telegramChatService).ensureExists(CHAT_ID);
+    }
+
+    @Test
+    void start_whenRepositoryReportsMissingChat_thenThrowsNotFound() {
+        when(trackSessionRepository.save(Mockito.any(TrackSession.class)))
+                .thenThrow(new DataIntegrityViolationException("fk_track_session_chat"));
+
+        assertThatThrownBy(() -> service.start(CHAT_ID))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Chat doesn't exist");
     }
 
     @Test
@@ -60,7 +75,19 @@ class TrackSessionServiceTest {
 
         assertThat(result.getStep()).isEqualTo(TrackStep.WAITING_TAGS);
         assertThat(result.getLinkUrl()).isEqualTo("https://github.com/user/repo");
+        verify(telegramChatService).ensureExists(CHAT_ID);
         verify(trackSessionRepository).save(session);
+    }
+
+    @Test
+    void saveLink_whenRepositoryReportsMissingChat_thenThrowsNotFound() {
+        when(trackSessionRepository.findByChatId(CHAT_ID)).thenReturn(Optional.empty());
+        when(trackSessionRepository.save(Mockito.any(TrackSession.class)))
+                .thenThrow(new DataIntegrityViolationException("fk_track_session_chat"));
+
+        assertThatThrownBy(() -> service.saveLink(CHAT_ID, "https://github.com/user/repo"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Chat doesn't exist");
     }
 
     @Test

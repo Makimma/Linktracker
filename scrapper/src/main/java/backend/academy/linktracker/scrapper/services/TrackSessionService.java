@@ -6,6 +6,7 @@ import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.TrackSessionRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +16,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class TrackSessionService {
 
     private final TrackSessionRepository trackSessionRepository;
+    private final TelegramChatService telegramChatService;
 
     @Transactional
     public TrackSession start(Long chatId) {
-        return trackSessionRepository.save(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
+        telegramChatService.ensureExists(chatId);
+        try {
+            return trackSessionRepository.save(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
+        } catch (DataIntegrityViolationException ex) {
+            throw new NotFoundException("Chat doesn't exist");
+        }
     }
 
     public Optional<TrackSession> findByChatId(Long chatId) {
@@ -40,12 +47,18 @@ public class TrackSessionService {
 
     @Transactional
     public TrackSession saveLink(Long chatId, String link) {
-        TrackSession session = trackSessionRepository
+        telegramChatService.ensureExists(chatId);
+
+        try {
+            TrackSession session = trackSessionRepository
                 .findByChatId(chatId)
                 .orElse(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
-        session.setLinkUrl(link);
-        session.setStep(TrackStep.WAITING_TAGS);
-        return trackSessionRepository.save(session);
+            session.setLinkUrl(link);
+            session.setStep(TrackStep.WAITING_TAGS);
+            return trackSessionRepository.save(session);
+        } catch (DataIntegrityViolationException ex) {
+            throw new NotFoundException("Chat doesn't exist");
+        }
     }
 
     @Transactional
