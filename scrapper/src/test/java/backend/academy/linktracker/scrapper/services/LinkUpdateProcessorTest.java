@@ -145,8 +145,9 @@ class LinkUpdateProcessorTest {
     }
 
     private void mockPages(List<Link> firstPage) {
-        when(linkService.getPage(500, 0)).thenReturn(firstPage);
-        when(linkService.getPage(500, 500)).thenReturn(List.of());
+        Long lastSeenId = firstPage.isEmpty() ? null : firstPage.getLast().getId();
+        when(linkService.getPageAfterId(500, null)).thenReturn(firstPage);
+        when(linkService.getPageAfterId(500, lastSeenId)).thenReturn(List.of());
     }
 
     private static Link trackedGithubLink() {

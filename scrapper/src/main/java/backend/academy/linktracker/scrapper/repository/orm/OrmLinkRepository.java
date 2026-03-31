@@ -8,6 +8,8 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
@@ -63,10 +65,14 @@ public class OrmLinkRepository implements LinkRepository {
     }
 
     @Override
-    public List<Link> findPage(int limit, long offset) {
-        return jpaLinkStorageRepository
-                .findAll(OrmPageUtils.pageRequest(limit, offset))
-                .getContent();
+    public List<Link> findPageAfterId(int limit, Long lastSeenId) {
+        Pageable page = PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id"));
+
+        if (lastSeenId == null) {
+            return jpaLinkStorageRepository.findAllByOrderByIdAsc(page);
+        }
+
+        return jpaLinkStorageRepository.findByIdGreaterThanOrderByIdAsc(lastSeenId, page);
     }
 
     private Link saveOrLoadExisting(Link link) {

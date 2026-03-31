@@ -53,7 +53,7 @@ public class LinkService {
         linkRepository.deleteAllByIds(ids);
     }
 
-    public List<Link> getPage(int limit, long offset) {
-        return linkRepository.findPage(limit, offset);
+    public List<Link> getPageAfterId(int limit, Long lastSeenId) {
+        return linkRepository.findPageAfterId(limit, lastSeenId);
     }
 }

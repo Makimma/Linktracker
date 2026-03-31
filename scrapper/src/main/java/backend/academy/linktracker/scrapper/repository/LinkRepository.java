@@ -23,5 +23,5 @@ public interface LinkRepository {
 
     List<Link> findAll();
 
-    List<Link> findPage(int limit, long offset);
+    List<Link> findPageAfterId(int limit, Long lastSeenId);
 }

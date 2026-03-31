@@ -142,14 +142,23 @@ public class SqlLinkRepository implements LinkRepository {
     }
 
     @Override
-    public List<Link> findPage(int limit, long offset) {
-        String sql = LINK_SELECT + """
-                order by id
-                limit :limit offset :offset
-                """;
+    public List<Link> findPageAfterId(int limit, Long lastSeenId) {
+        String sql;
+        MapSqlParameterSource params = new MapSqlParameterSource().addValue("limit", limit);
 
-        MapSqlParameterSource params =
-                new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset);
+        if (lastSeenId == null) {
+            sql = LINK_SELECT + """
+                    order by id
+                    limit :limit
+                    """;
+        } else {
+            sql = LINK_SELECT + """
+                    where id > :lastSeenId
+                    order by id
+                    limit :limit
+                    """;
+            params.addValue("lastSeenId", lastSeenId);
+        }
 
         return jdbcTemplate.query(sql, params, (rs, rowNum) -> mapLink(rs));
     }

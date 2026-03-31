@@ -94,14 +94,14 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
     }
 
     @Test
-    void findPage_whenPageExists_thenReturnOnlyRequestedBatch() {
+    void findPageAfterId_whenCursorIsNull_thenReturnFirstBatch() {
         Link first = linkRepository.save(new Link("https://example-1.com", CLOCK.instant()));
         Link second = linkRepository.save(
                 new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
         Link third = linkRepository.save(
                 new Link("https://example-3.com", CLOCK.instant().plusSeconds(2)));
 
-        List<Link> page = linkRepository.findPage(2, 0);
+        List<Link> page = linkRepository.findPageAfterId(2, null);
 
         assertThat(page).extracting(Link::getId).containsExactly(first.getId(), second.getId());
         assertThat(page).extracting(Link::getUrl).containsExactly(first.getUrl(), second.getUrl());
@@ -109,16 +109,17 @@ public abstract class LinkRepositoryTestBase extends IntegrationRepositoryTestBa
     }
 
     @Test
-    void findPage_whenOffsetIsShifted_thenReturnNextBatch() {
-        linkRepository.save(new Link("https://example-1.com", CLOCK.instant()));
-        linkRepository.save(new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
+    void findPageAfterId_whenCursorIsProvided_thenReturnNextBatch() {
+        Link first = linkRepository.save(new Link("https://example-1.com", CLOCK.instant()));
+        Link second = linkRepository.save(new Link("https://example-2.com", CLOCK.instant().plusSeconds(1)));
         Link third = linkRepository.save(
                 new Link("https://example-3.com", CLOCK.instant().plusSeconds(2)));
 
-        List<Link> page = linkRepository.findPage(2, 2);
+        List<Link> page = linkRepository.findPageAfterId(2, second.getId());
 
         assertThat(page).hasSize(1);
         assertThat(page.getFirst().getId()).isEqualTo(third.getId());
         assertThat(page.getFirst().getUrl()).isEqualTo(third.getUrl());
+        assertThat(page).extracting(Link::getId).doesNotContain(first.getId(), second.getId());
     }
 }

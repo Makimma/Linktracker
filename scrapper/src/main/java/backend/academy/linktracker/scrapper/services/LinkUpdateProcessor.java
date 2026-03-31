@@ -25,17 +25,17 @@ public class LinkUpdateProcessor {
     private final SubscriptionService subscriptionService;
 
     public void process() {
-        long offset = 0;
+        Long lastSeenId = null;
+        List<Link> links;
 
-        List<Link> links = linkService.getPage(PAGE_SIZE, offset);
-        while (!links.isEmpty()) {
+        do {
+            links = linkService.getPageAfterId(PAGE_SIZE, lastSeenId);
+
             for (Link link : links) {
                 processLink(link);
+                lastSeenId = link.getId();
             }
-
-            offset += PAGE_SIZE;
-            links = linkService.getPage(PAGE_SIZE, offset);
-        }
+        } while (!links.isEmpty());
     }
 
     private void processLink(Link link) {
