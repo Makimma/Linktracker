@@ -25,6 +25,41 @@ import org.springframework.stereotype.Repository;
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "sql", matchIfMissing = true)
 public class SqlSubscriptionRepository implements SubscriptionRepository {
 
+    private static final String SUBSCRIPTION_SELECT = """
+            select s.id as subscription_id,
+                   tc.chat_id,
+                   l.id as link_id,
+                   l.url,
+                   l.last_updated_at,
+                   t.id as tag_id,
+                   t.name as tag_name
+            from subscription s
+            join telegram_chat tc on tc.chat_id = s.chat_id
+            join link l on l.id = s.link_id
+            left join subscription_tag st on st.subscription_id = s.id
+            left join tag t on t.id = st.tag_id
+            """;
+
+    private static final String PAGED_SUBSCRIPTION_SELECT = """
+            select s.id as subscription_id,
+                   tc.chat_id,
+                   l.id as link_id,
+                   l.url,
+                   l.last_updated_at,
+                   t.id as tag_id,
+                   t.name as tag_name
+            from subscription s
+            join paged_subscription_ids psi on psi.id = s.id
+            join telegram_chat tc on tc.chat_id = s.chat_id
+            join link l on l.id = s.link_id
+            left join subscription_tag st on st.subscription_id = s.id
+            left join tag t on t.id = st.tag_id
+            """;
+
+    private static final String ORDER_BY_SUBSCRIPTION = """
+            order by s.id, t.id
+            """;
+
     private final NamedParameterJdbcTemplate jdbcTemplate;
     private final SqlTagRepository sqlTagRepository;
 
@@ -42,86 +77,40 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public Optional<Subscription> findById(Long id) {
-        return querySubscriptions("""
-                        select s.id as subscription_id,
-                               tc.chat_id,
-                               l.id as link_id,
-                               l.url,
-                               l.last_updated_at,
-                               t.id as tag_id,
-                               t.name as tag_name
-                        from subscription s
-                        join telegram_chat tc on tc.chat_id = s.chat_id
-                        join link l on l.id = s.link_id
-                        left join subscription_tag st on st.subscription_id = s.id
-                        left join tag t on t.id = st.tag_id
-                        where s.id = :id
-                        order by s.id, t.id
-                        """, new MapSqlParameterSource().addValue("id", id)).stream()
+        String sql = SUBSCRIPTION_SELECT + """
+                where s.id = :id
+                """ + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource().addValue("id", id)).stream()
                 .findFirst();
     }
 
     @Override
     public List<Subscription> findByChatId(Long chatId) {
-        return querySubscriptions("""
-                select s.id as subscription_id,
-                       tc.chat_id,
-                       l.id as link_id,
-                       l.url,
-                       l.last_updated_at,
-                       t.id as tag_id,
-                       t.name as tag_name
-                from subscription s
-                join telegram_chat tc on tc.chat_id = s.chat_id
-                join link l on l.id = s.link_id
-                left join subscription_tag st on st.subscription_id = s.id
-                left join tag t on t.id = st.tag_id
+        String sql = SUBSCRIPTION_SELECT + """
                 where s.chat_id = :chatId
-                order by s.id, t.id
-                """, new MapSqlParameterSource().addValue("chatId", chatId));
+                """ + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource().addValue("chatId", chatId));
     }
 
     @Override
     public List<Subscription> findByLinkId(Long linkId) {
-        return querySubscriptions("""
-                select s.id as subscription_id,
-                       tc.chat_id,
-                       l.id as link_id,
-                       l.url,
-                       l.last_updated_at,
-                       t.id as tag_id,
-                       t.name as tag_name
-                from subscription s
-                join telegram_chat tc on tc.chat_id = s.chat_id
-                join link l on l.id = s.link_id
-                left join subscription_tag st on st.subscription_id = s.id
-                left join tag t on t.id = st.tag_id
+        String sql = SUBSCRIPTION_SELECT + """
                 where s.link_id = :linkId
-                order by s.id, t.id
-                """, new MapSqlParameterSource().addValue("linkId", linkId));
+                """ + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource().addValue("linkId", linkId));
     }
 
     @Override
     public Optional<Subscription> findByChatIdAndLinkId(Long chatId, Long linkId) {
-        return querySubscriptions(
-                        """
-                        select s.id as subscription_id,
-                               tc.chat_id,
-                               l.id as link_id,
-                               l.url,
-                               l.last_updated_at,
-                               t.id as tag_id,
-                               t.name as tag_name
-                        from subscription s
-                        join telegram_chat tc on tc.chat_id = s.chat_id
-                        join link l on l.id = s.link_id
-                        left join subscription_tag st on st.subscription_id = s.id
-                        left join tag t on t.id = st.tag_id
-                        where s.chat_id = :chatId
-                          and s.link_id = :linkId
-                        order by s.id, t.id
-                        """,
-                        new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId))
+        String sql = SUBSCRIPTION_SELECT + """
+                where s.chat_id = :chatId
+                  and s.link_id = :linkId
+                """ + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource().addValue("chatId", chatId).addValue("linkId", linkId))
                 .stream()
                 .findFirst();
     }
@@ -171,21 +160,7 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findAll() {
-        return querySubscriptions("""
-                select s.id as subscription_id,
-                       tc.chat_id,
-                       l.id as link_id,
-                       l.url,
-                       l.last_updated_at,
-                       t.id as tag_id,
-                       t.name as tag_name
-                from subscription s
-                join telegram_chat tc on tc.chat_id = s.chat_id
-                join link l on l.id = s.link_id
-                left join subscription_tag st on st.subscription_id = s.id
-                left join tag t on t.id = st.tag_id
-                order by s.id, t.id
-                """, new MapSqlParameterSource());
+        return querySubscriptions(SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION, new MapSqlParameterSource());
     }
 
     @Override
@@ -207,35 +182,21 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findPage(int limit, long offset) {
-        return querySubscriptions(
-                """
+        String sql = """
                 with paged_subscription_ids as (
                     select s.id
                     from subscription s
                     order by s.id
                     limit :limit offset :offset
                 )
-                select s.id as subscription_id,
-                       tc.chat_id,
-                       l.id as link_id,
-                       l.url,
-                       l.last_updated_at,
-                       t.id as tag_id,
-                       t.name as tag_name
-                from subscription s
-                join paged_subscription_ids psi on psi.id = s.id
-                join telegram_chat tc on tc.chat_id = s.chat_id
-                join link l on l.id = s.link_id
-                left join subscription_tag st on st.subscription_id = s.id
-                left join tag t on t.id = st.tag_id
-                order by s.id, t.id
-                """, new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset));
+                """ + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource().addValue("limit", limit).addValue("offset", offset));
     }
 
     @Override
     public List<Subscription> findByChatId(Long chatId, int limit, long offset) {
-        return querySubscriptions(
-                """
+        String sql = """
                 with paged_subscription_ids as (
                     select s.id
                     from subscription s
@@ -243,31 +204,17 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                     order by s.id
                     limit :limit offset :offset
                 )
-                select s.id as subscription_id,
-                       tc.chat_id,
-                       l.id as link_id,
-                       l.url,
-                       l.last_updated_at,
-                       t.id as tag_id,
-                       t.name as tag_name
-                from subscription s
-                join paged_subscription_ids psi on psi.id = s.id
-                join telegram_chat tc on tc.chat_id = s.chat_id
-                join link l on l.id = s.link_id
-                left join subscription_tag st on st.subscription_id = s.id
-                left join tag t on t.id = st.tag_id
-                order by s.id, t.id
-                """,
-                new MapSqlParameterSource()
-                        .addValue("chatId", chatId)
-                        .addValue("limit", limit)
-                        .addValue("offset", offset));
+                """ + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource()
+                .addValue("chatId", chatId)
+                .addValue("limit", limit)
+                .addValue("offset", offset));
     }
 
     @Override
     public List<Subscription> findByLinkId(Long linkId, int limit, long offset) {
-        return querySubscriptions(
-                """
+        String sql = """
                 with paged_subscription_ids as (
                     select s.id
                     from subscription s
@@ -275,25 +222,12 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                     order by s.id
                     limit :limit offset :offset
                 )
-                select s.id as subscription_id,
-                       tc.chat_id,
-                       l.id as link_id,
-                       l.url,
-                       l.last_updated_at,
-                       t.id as tag_id,
-                       t.name as tag_name
-                from subscription s
-                join paged_subscription_ids psi on psi.id = s.id
-                join telegram_chat tc on tc.chat_id = s.chat_id
-                join link l on l.id = s.link_id
-                left join subscription_tag st on st.subscription_id = s.id
-                left join tag t on t.id = st.tag_id
-                order by s.id, t.id
-                """,
-                new MapSqlParameterSource()
-                        .addValue("linkId", linkId)
-                        .addValue("limit", limit)
-                        .addValue("offset", offset));
+                """ + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION;
+
+        return querySubscriptions(sql, new MapSqlParameterSource()
+                .addValue("linkId", linkId)
+                .addValue("limit", limit)
+                .addValue("offset", offset));
     }
 
     private Long insertSubscription(Subscription subscription) {
