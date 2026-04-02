@@ -1,7 +1,11 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
 import backend.academy.linktracker.scrapper.responses.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.StackExchangePageResponse;
+import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
+import backend.academy.linktracker.scrapper.responses.StackOverflowCommentResponse;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,26 +18,71 @@ import org.springframework.web.client.RestClientResponseException;
 @RequiredArgsConstructor
 public class StackoverflowClient {
 
+    private static final String DEFAULT_ORDER = "desc";
+    private static final String DEFAULT_SORT = "creation";
+
     private final StackoverflowApi stackoverflowApi;
 
     public List<QuestionItem> getQuestions(List<Long> ids) {
+        return getQuestions(ids, null);
+    }
+
+    public List<QuestionItem> getQuestions(List<Long> ids, String filter) {
         if (ids == null || ids.isEmpty()) {
             log.atWarn().log("Skip StackOverflow request: question ids are empty");
             return List.of();
         }
 
         String joined = ids.stream().map(String::valueOf).collect(Collectors.joining(";"));
+        return executeListRequest(joined, "questions", () -> stackoverflowApi.getQuestions(joined, filter));
+    }
 
+    public List<StackOverflowAnswerResponse> getQuestionAnswers(
+            List<Long> ids, Long fromDate, Integer pageSize, String filter) {
+        if (ids == null || ids.isEmpty()) {
+            log.atWarn().log("Skip StackOverflow request: question ids are empty");
+            return List.of();
+        }
+
+        String joined = ids.stream().map(String::valueOf).collect(Collectors.joining(";"));
+        return executeListRequest(
+                joined,
+                "question-answers",
+                () -> stackoverflowApi.getQuestionAnswers(
+                        joined, fromDate, DEFAULT_ORDER, DEFAULT_SORT, pageSize, filter));
+    }
+
+    public List<StackOverflowCommentResponse> getQuestionComments(
+            List<Long> ids, Long fromDate, Integer pageSize, String filter) {
+        if (ids == null || ids.isEmpty()) {
+            log.atWarn().log("Skip StackOverflow request: question ids are empty");
+            return List.of();
+        }
+
+        String joined = ids.stream().map(String::valueOf).collect(Collectors.joining(";"));
+        return executeListRequest(
+                joined,
+                "question-comments",
+                () -> stackoverflowApi.getQuestionComments(
+                        joined, fromDate, DEFAULT_ORDER, DEFAULT_SORT, pageSize, filter));
+    }
+
+    private <T> List<T> executeListRequest(
+            String ids, String resource, Supplier<StackExchangePageResponse<T>> request) {
         try {
-            var response = stackoverflowApi.getQuestions(joined);
+            StackExchangePageResponse<T> response = request.get();
             if (response == null || response.items() == null) {
-                log.atWarn().addKeyValue("ids", joined).log("StackOverflow API returned empty body");
+                log.atWarn()
+                        .addKeyValue("ids", ids)
+                        .addKeyValue("resource", resource)
+                        .log("StackOverflow API returned empty body");
                 return List.of();
             }
             return response.items();
         } catch (RestClientResponseException ex) {
             log.atWarn()
-                    .addKeyValue("ids", joined)
+                    .addKeyValue("ids", ids)
+                    .addKeyValue("resource", resource)
                     .addKeyValue("status", ex.getStatusCode().value())
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
@@ -41,7 +90,8 @@ public class StackoverflowClient {
             return List.of();
         } catch (RestClientException ex) {
             log.atWarn()
-                    .addKeyValue("ids", joined)
+                    .addKeyValue("ids", ids)
+                    .addKeyValue("resource", resource)
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("StackOverflow API request failed");

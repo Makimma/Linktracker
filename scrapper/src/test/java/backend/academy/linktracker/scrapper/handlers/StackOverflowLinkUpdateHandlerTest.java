@@ -36,7 +36,7 @@ class StackOverflowLinkUpdateHandlerTest {
     @Test
     void checkUpdate_whenQuestionExists_thenReturnsLastActivityInstant() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
-                .thenReturn(List.of(new QuestionItem(123L, 1_700_000_000L)));
+                .thenReturn(List.of(new QuestionItem(123L, null, null, null, null, 1_700_000_000L, null)));
 
         Optional<Instant> result = handler.checkUpdate("https://stackoverflow.com/questions/123/title");
 

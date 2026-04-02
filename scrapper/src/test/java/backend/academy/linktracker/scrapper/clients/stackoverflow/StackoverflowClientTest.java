@@ -6,6 +6,9 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.StackExchangePageResponse;
+import backend.academy.linktracker.scrapper.responses.StackExchangeUserResponse;
+import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
+import backend.academy.linktracker.scrapper.responses.StackOverflowCommentResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -28,40 +31,41 @@ class StackoverflowClientTest {
 
     @Test
     void getQuestions_whenResponseIsValid_thenReturnsItems() {
-        QuestionItem item = new QuestionItem(123L, 1_700_000_000L);
-        when(stackoverflowApi.getQuestions("123;456"))
-                .thenReturn(new StackExchangePageResponse<>(List.of(item), false));
+        QuestionItem item = new QuestionItem(123L, null, null, null, null, 1_700_000_000L, null);
+        when(stackoverflowApi.getQuestions("123;456", null))
+                .thenReturn(new StackExchangePageResponse<>(List.of(item), false, null, null, null));
 
         List<QuestionItem> result = client.getQuestions(List.of(123L, 456L));
 
         assertThat(result).containsExactly(item);
-        verify(stackoverflowApi).getQuestions("123;456");
+        verify(stackoverflowApi).getQuestions("123;456", null);
     }
 
     @Test
     void getQuestions_whenBodyIsNull_thenReturnsEmptyList() {
-        when(stackoverflowApi.getQuestions("123")).thenReturn(null);
+        when(stackoverflowApi.getQuestions("123", null)).thenReturn(null);
 
         assertThat(client.getQuestions(List.of(123L))).isEmpty();
     }
 
     @Test
     void getQuestions_whenItemsAreNull_thenReturnsEmptyList() {
-        when(stackoverflowApi.getQuestions("123")).thenReturn(new StackExchangePageResponse<>(null, false));
+        when(stackoverflowApi.getQuestions("123", null))
+                .thenReturn(new StackExchangePageResponse<>(null, false, null, null, null));
 
         assertThat(client.getQuestions(List.of(123L))).isEmpty();
     }
 
     @Test
     void getQuestions_whenClientErrorOccurs_thenReturnsEmptyList() {
-        when(stackoverflowApi.getQuestions("123")).thenThrow(httpClientError());
+        when(stackoverflowApi.getQuestions("123", null)).thenThrow(httpClientError());
 
         assertThat(client.getQuestions(List.of(123L))).isEmpty();
     }
 
     @Test
     void getQuestions_whenServerErrorOccurs_thenReturnsEmptyList() {
-        when(stackoverflowApi.getQuestions("123"))
+        when(stackoverflowApi.getQuestions("123", null))
                 .thenThrow(HttpServerErrorException.create(
                         HttpStatus.INTERNAL_SERVER_ERROR,
                         "server",
@@ -74,9 +78,51 @@ class StackoverflowClientTest {
 
     @Test
     void getQuestions_whenTransportFails_thenReturnsEmptyList() {
-        when(stackoverflowApi.getQuestions("123")).thenThrow(new RestClientException("down"));
+        when(stackoverflowApi.getQuestions("123", null)).thenThrow(new RestClientException("down"));
 
         assertThat(client.getQuestions(List.of(123L))).isEmpty();
+    }
+
+    @Test
+    void getQuestionAnswers_whenResponseIsValid_thenReturnsItems() {
+        StackOverflowAnswerResponse item =
+                new StackOverflowAnswerResponse(
+                        1L,
+                        123L,
+                        "title",
+                        "body",
+                        "link",
+                        1_700_000_000L,
+                        1_700_000_001L,
+                        new StackExchangeUserResponse(10L, "alice", "profile"));
+        when(stackoverflowApi.getQuestionAnswers("123", 1_700_000_000L, "desc", "creation", 50, "withbody"))
+                .thenReturn(new StackExchangePageResponse<>(List.of(item), false, null, null, null));
+
+        List<StackOverflowAnswerResponse> result =
+                client.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody");
+
+        assertThat(result).containsExactly(item);
+        verify(stackoverflowApi).getQuestionAnswers("123", 1_700_000_000L, "desc", "creation", 50, "withbody");
+    }
+
+    @Test
+    void getQuestionComments_whenResponseIsValid_thenReturnsItems() {
+        StackOverflowCommentResponse item = new StackOverflowCommentResponse(
+                1L,
+                123L,
+                "question",
+                "body",
+                "link",
+                1_700_000_000L,
+                new StackExchangeUserResponse(10L, "alice", "profile"));
+        when(stackoverflowApi.getQuestionComments("123", 1_700_000_000L, "desc", "creation", 50, "withbody"))
+                .thenReturn(new StackExchangePageResponse<>(List.of(item), false, null, null, null));
+
+        List<StackOverflowCommentResponse> result =
+                client.getQuestionComments(List.of(123L), 1_700_000_000L, 50, "withbody");
+
+        assertThat(result).containsExactly(item);
+        verify(stackoverflowApi).getQuestionComments("123", 1_700_000_000L, "desc", "creation", 50, "withbody");
     }
 
     private static HttpClientErrorException httpClientError() {
