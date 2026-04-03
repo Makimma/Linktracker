@@ -13,9 +13,11 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
 
 @Slf4j
 @Component
@@ -23,6 +25,8 @@ import org.springframework.stereotype.Component;
 public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
 
     private static final String BODY_FILTER = "withbody";
+    private static final Pattern HTML_TAGS = Pattern.compile("<[^>]+>");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private final StackoverflowClient stackoverflowClient;
     private final SchedulerProperties schedulerProperties;
@@ -117,7 +121,15 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         if (body == null) {
             return null;
         }
+
+        String sanitized = sanitizePreview(body);
         int previewLimit = schedulerProperties.getPreviewLimit();
-        return body.length() <= previewLimit ? body : body.substring(0, previewLimit);
+        return sanitized.length() <= previewLimit ? sanitized : sanitized.substring(0, previewLimit);
+    }
+
+    private String sanitizePreview(String body) {
+        String withoutHtml = HTML_TAGS.matcher(body).replaceAll(" ");
+        String unescaped = HtmlUtils.htmlUnescape(withoutHtml);
+        return WHITESPACE.matcher(unescaped).replaceAll(" ").trim();
     }
 }

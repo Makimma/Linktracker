@@ -142,6 +142,34 @@ class StackOverflowLinkUpdateHandlerTest {
         assertThat(result).singleElement().extracting(DetectedUpdate::preview).isEqualTo("x".repeat(200));
     }
 
+    @Test
+    void checkUpdates_whenAnswerBodyContainsHtml_thenRemovesTagsFromPreview() {
+        when(stackoverflowClient.getQuestions(List.of(123L)))
+                .thenReturn(List.of(new QuestionItem(
+                        123L, "Question title", "Question body", "https://stackoverflow.com/questions/123/title",
+                        null, 1_700_000_000L, new StackExchangeUserResponse(1L, "question-author", null))));
+        when(stackoverflowClient.getQuestionAnswers(List.of(123L), 1_699_920_000L, 100, "withbody"))
+                .thenReturn(List.of(new StackOverflowAnswerResponse(
+                        10L,
+                        123L,
+                        null,
+                        "<p>TEST ONLY &mdash; temporary API answer for integration verification.</p>",
+                        "https://stackoverflow.com/a/10",
+                        1_700_000_000L,
+                        1_700_000_000L,
+                        new StackExchangeUserResponse(2L, "alice", null))));
+        when(stackoverflowClient.getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody"))
+                .thenReturn(List.of());
+
+        List<DetectedUpdate> result = handler.checkUpdates(
+                new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
+
+        assertThat(result)
+                .singleElement()
+                .extracting(DetectedUpdate::preview)
+                .isEqualTo("TEST ONLY — temporary API answer for integration verification.");
+    }
+
     private static SchedulerProperties schedulerProperties() {
         SchedulerProperties properties = new SchedulerProperties();
         properties.setStackoverflowPageSize(100);
