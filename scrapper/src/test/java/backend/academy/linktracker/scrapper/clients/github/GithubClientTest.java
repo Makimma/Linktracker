@@ -5,11 +5,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.responses.GithubIssueResponse;
-import backend.academy.linktracker.scrapper.responses.GithubRepositoryResponse;
 import backend.academy.linktracker.scrapper.responses.GithubUserResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.http.HttpHeaders;
@@ -24,71 +23,8 @@ class GithubClientTest {
     private final GithubClient client = new GithubClient(githubApi);
 
     @Test
-    void getRepository_whenRepositoryExists_thenReturnsResponse() {
-        GithubRepositoryResponse response = new GithubRepositoryResponse(
-                1L,
-                "user/repo",
-                "https://github.com/user/repo",
-                Instant.parse("2026-03-10T10:00:00Z"),
-                Instant.parse("2026-03-10T11:00:00Z"));
-        when(githubApi.getRepository("user", "repo")).thenReturn(response);
-
-        Optional<GithubRepositoryResponse> result = client.getRepository("user", "repo");
-
-        assertThat(result).contains(response);
-        verify(githubApi).getRepository("user", "repo");
-    }
-
-    @Test
-    void getRepository_whenCoordinatesAreInvalid_thenReturnsEmpty() {
-        assertThat(client.getRepository(" ", "repo")).isEmpty();
-        assertThat(client.getRepository("user", "")).isEmpty();
-    }
-
-    @Test
-    void getRepository_whenBodyIsNull_thenReturnsEmpty() {
-        when(githubApi.getRepository("user", "repo")).thenReturn(null);
-
-        assertThat(client.getRepository("user", "repo")).isEmpty();
-    }
-
-    @Test
-    void getRepository_whenUnauthorized_thenReturnsEmpty() {
-        when(githubApi.getRepository("user", "repo")).thenThrow(httpClientError(HttpStatus.UNAUTHORIZED));
-
-        assertThat(client.getRepository("user", "repo")).isEmpty();
-    }
-
-    @Test
-    void getRepository_whenNotFound_thenReturnsEmpty() {
-        when(githubApi.getRepository("user", "repo")).thenThrow(httpClientError(HttpStatus.NOT_FOUND));
-
-        assertThat(client.getRepository("user", "repo")).isEmpty();
-    }
-
-    @Test
-    void getRepository_whenServerError_thenReturnsEmpty() {
-        when(githubApi.getRepository("user", "repo"))
-                .thenThrow(HttpServerErrorException.create(
-                        HttpStatus.INTERNAL_SERVER_ERROR,
-                        "server",
-                        HttpHeaders.EMPTY,
-                        new byte[0],
-                        StandardCharsets.UTF_8));
-
-        assertThat(client.getRepository("user", "repo")).isEmpty();
-    }
-
-    @Test
-    void getRepository_whenTransportFails_thenReturnsEmpty() {
-        when(githubApi.getRepository("user", "repo")).thenThrow(new RestClientException("down"));
-
-        assertThat(client.getRepository("user", "repo")).isEmpty();
-    }
-
-    @Test
-    void getIssue_whenIssueExists_thenReturnsResponse() {
-        GithubIssueResponse response = new GithubIssueResponse(
+    void getRepositoryIssues_whenIssuesExist_thenReturnsResponse() {
+        GithubIssueResponse issue = new GithubIssueResponse(
                 1L,
                 42L,
                 "issue",
@@ -98,12 +34,70 @@ class GithubClientTest {
                 Instant.parse("2026-03-10T11:00:00Z"),
                 new GithubUserResponse("user", "https://github.com/user"),
                 null);
-        when(githubApi.getIssue("user", "repo", 42L)).thenReturn(response);
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+                .thenReturn(List.of(issue));
 
-        Optional<GithubIssueResponse> result = client.getIssue("user", "repo", 42L);
+        List<GithubIssueResponse> result = client.getRepositoryIssues("user", "repo", since, 100);
 
-        assertThat(result).contains(response);
-        verify(githubApi).getIssue("user", "repo", 42L);
+        assertThat(result).containsExactly(issue);
+        verify(githubApi).getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100);
+    }
+
+    @Test
+    void getRepositoryIssues_whenCoordinatesAreInvalid_thenReturnsEmptyList() {
+        assertThat(client.getRepositoryIssues(" ", "repo", Instant.now(), 100)).isEmpty();
+        assertThat(client.getRepositoryIssues("user", "", Instant.now(), 100)).isEmpty();
+    }
+
+    @Test
+    void getRepositoryIssues_whenBodyIsNull_thenReturnsEmptyList() {
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+                .thenReturn(null);
+
+        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+    }
+
+    @Test
+    void getRepositoryIssues_whenUnauthorized_thenReturnsEmptyList() {
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+                .thenThrow(httpClientError(HttpStatus.UNAUTHORIZED));
+
+        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+    }
+
+    @Test
+    void getRepositoryIssues_whenNotFound_thenReturnsEmptyList() {
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+                .thenThrow(httpClientError(HttpStatus.NOT_FOUND));
+
+        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+    }
+
+    @Test
+    void getRepositoryIssues_whenServerError_thenReturnsEmptyList() {
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+                .thenThrow(HttpServerErrorException.create(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "server",
+                        HttpHeaders.EMPTY,
+                        new byte[0],
+                        StandardCharsets.UTF_8));
+
+        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+    }
+
+    @Test
+    void getRepositoryIssues_whenTransportFails_thenReturnsEmptyList() {
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+                .thenThrow(new RestClientException("down"));
+
+        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {

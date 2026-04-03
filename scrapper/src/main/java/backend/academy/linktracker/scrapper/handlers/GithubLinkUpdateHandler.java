@@ -2,9 +2,10 @@ package backend.academy.linktracker.scrapper.handlers;
 
 import backend.academy.linktracker.scrapper.clients.github.GithubClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.responses.GithubIssueResponse;
 import backend.academy.linktracker.scrapper.responses.GithubRepositoryResponse;
 import java.net.URI;
-import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GithubLinkUpdateHandler implements LinkUpdateHandler {
 
+    private static final int ISSUES_PAGE_SIZE = 100;
+
     private final GithubClient githubClient;
 
     @Override
@@ -26,11 +29,11 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
     @Override
     public List<DetectedUpdate> checkUpdates(Link link) {
         RepoCoordinates value = parseCoordinates(link.getUrl()).orElseThrow();
-        return githubClient.getRepository(value.owner(), value.repo())
-                .flatMap(this::toDetectedUpdate)
+        return githubClient.getRepositoryIssues(value.owner(), value.repo(), link.getLastUpdatedAt(), ISSUES_PAGE_SIZE).stream()
+                .flatMap(issue -> toDetectedUpdate(issue).stream())
                 .filter(update -> update.updateTime().isAfter(link.getLastUpdatedAt()))
-                .map(List::of)
-                .orElseGet(List::of);
+                .sorted(Comparator.comparing(DetectedUpdate::updateTime))
+                .toList();
     }
 
     private Optional<RepoCoordinates> parseCoordinates(String rawUrl) {
@@ -56,17 +59,13 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
         return Optional.of(new RepoCoordinates(owner, repo));
     }
 
-    private Optional<DetectedUpdate> toDetectedUpdate(GithubRepositoryResponse response) {
-        if (response == null) {
+    private Optional<DetectedUpdate> toDetectedUpdate(GithubIssueResponse issue) {
+        if (issue == null || issue.createdAt() == null) {
             return Optional.empty();
         }
 
-        Instant eventTime = response.pushedAt() != null ? response.pushedAt() : response.updatedAt();
-        if (eventTime == null) {
-            return Optional.empty();
-        }
-
-        return Optional.of(new DetectedUpdate(eventTime, response.fullName(), null, null, response.htmlUrl()));
+        String author = issue.user() != null ? issue.user().login() : null;
+        return Optional.of(new DetectedUpdate(issue.createdAt(), issue.title(), author, issue.body(), issue.htmlUrl()));
     }
 
     private record RepoCoordinates(String owner, String repo) {}

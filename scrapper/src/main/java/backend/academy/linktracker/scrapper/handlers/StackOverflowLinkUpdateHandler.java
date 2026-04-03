@@ -3,18 +3,27 @@ package backend.academy.linktracker.scrapper.handlers;
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.responses.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
+import backend.academy.linktracker.scrapper.responses.StackOverflowCommentResponse;
 import java.net.URI;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import static java.util.stream.Stream.concat;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
+
+    private static final int PAGE_SIZE = 100;
+    private static final int PREVIEW_LIMIT = 200;
+    private static final String BODY_FILTER = "withbody";
 
     private final StackoverflowClient stackoverflowClient;
 
@@ -27,13 +36,30 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
     public List<DetectedUpdate> checkUpdates(Link link) {
         Long questionId = parseQuestionId(link.getUrl()).orElseThrow();
         List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId));
+        if (questions.isEmpty()) {
+            return List.of();
+        }
 
-        return questions.stream()
-                .findFirst()
-                .flatMap(this::toDetectedUpdate)
+        QuestionItem question = questions.getFirst();
+        String questionTitle = question.title();
+        Long fromDate = link.getLastUpdatedAt().getEpochSecond();
+
+        List<DetectedUpdate> answerUpdates = stackoverflowClient
+                .getQuestionAnswers(List.of(questionId), fromDate, PAGE_SIZE, BODY_FILTER)
+                .stream()
+                .flatMap(answer -> toDetectedUpdate(answer, questionTitle).stream())
+                .toList();
+
+        List<DetectedUpdate> commentUpdates = stackoverflowClient
+                .getQuestionComments(List.of(questionId), fromDate, PAGE_SIZE, BODY_FILTER)
+                .stream()
+                .flatMap(comment -> toDetectedUpdate(comment, questionTitle).stream())
+                .toList();
+
+        return concat(answerUpdates.stream(), commentUpdates.stream())
                 .filter(update -> update.updateTime().isAfter(link.getLastUpdatedAt()))
-                .map(List::of)
-                .orElseGet(List::of);
+                .sorted(Comparator.comparing(DetectedUpdate::updateTime))
+                .toList();
     }
 
     private Optional<Long> parseQuestionId(String rawUrl) {
@@ -58,16 +84,38 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         }
     }
 
-    private Optional<DetectedUpdate> toDetectedUpdate(QuestionItem question) {
-        if (question == null || question.lastActivityDate() == null) {
+    private Optional<DetectedUpdate> toDetectedUpdate(StackOverflowAnswerResponse answer, String questionTitle) {
+        if (answer == null || answer.creationDate() == null) {
             return Optional.empty();
         }
-        String author = question.owner() != null ? question.owner().displayName() : null;
+
+        String author = answer.owner() != null ? answer.owner().displayName() : null;
         return Optional.of(new DetectedUpdate(
-                Instant.ofEpochSecond(question.lastActivityDate()),
-                question.title(),
+                Instant.ofEpochSecond(answer.creationDate()),
+                questionTitle,
                 author,
-                question.body(),
-                question.link()));
+                truncatePreview(answer.body()),
+                answer.link()));
+    }
+
+    private Optional<DetectedUpdate> toDetectedUpdate(StackOverflowCommentResponse comment, String questionTitle) {
+        if (comment == null || comment.creationDate() == null) {
+            return Optional.empty();
+        }
+
+        String author = comment.owner() != null ? comment.owner().displayName() : null;
+        return Optional.of(new DetectedUpdate(
+                Instant.ofEpochSecond(comment.creationDate()),
+                questionTitle,
+                author,
+                truncatePreview(comment.body()),
+                comment.link()));
+    }
+
+    private String truncatePreview(String body) {
+        if (body == null) {
+            return null;
+        }
+        return body.length() <= PREVIEW_LIMIT ? body : body.substring(0, PREVIEW_LIMIT);
     }
 }
