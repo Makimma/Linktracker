@@ -17,6 +17,7 @@ import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.DetectedUpdate;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
 import java.util.List;
@@ -37,8 +38,10 @@ class LinkUpdateProcessorTest {
     private final LinkUpdateHandler firstHandler = Mockito.mock(LinkUpdateHandler.class);
     private final LinkUpdateHandler secondHandler = Mockito.mock(LinkUpdateHandler.class);
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
+    private final SchedulerProperties schedulerProperties = schedulerProperties();
     private final LinkUpdateProcessor processor =
-            new LinkUpdateProcessor(botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService);
+            new LinkUpdateProcessor(
+                    botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService, schedulerProperties);
 
     @Test
     void process_whenMatchingHandlerFindsUpdateAndNotificationSent_thenUpdatesLinkAndSavesIt() {
@@ -276,5 +279,11 @@ class LinkUpdateProcessorTest {
 
     private static DetectedUpdate detectedUpdate(Instant eventTime) {
         return new DetectedUpdate(eventTime, "title", "author", "preview", GITHUB_URL);
+    }
+
+    private static SchedulerProperties schedulerProperties() {
+        SchedulerProperties properties = new SchedulerProperties();
+        properties.setBatchSize(500);
+        return properties;
     }
 }

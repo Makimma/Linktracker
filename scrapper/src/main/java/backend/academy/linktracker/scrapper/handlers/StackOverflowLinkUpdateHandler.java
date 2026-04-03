@@ -1,7 +1,10 @@
 package backend.academy.linktracker.scrapper.handlers;
 
+import static java.util.stream.Stream.concat;
+
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
 import backend.academy.linktracker.scrapper.responses.StackOverflowCommentResponse;
@@ -14,18 +17,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import static java.util.stream.Stream.concat;
-
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
 
-    private static final int PAGE_SIZE = 100;
-    private static final int PREVIEW_LIMIT = 200;
     private static final String BODY_FILTER = "withbody";
 
     private final StackoverflowClient stackoverflowClient;
+    private final SchedulerProperties schedulerProperties;
 
     @Override
     public boolean supports(String url) {
@@ -45,13 +45,14 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         Long fromDate = link.getLastUpdatedAt().getEpochSecond();
 
         List<DetectedUpdate> answerUpdates = stackoverflowClient
-                .getQuestionAnswers(List.of(questionId), fromDate, PAGE_SIZE, BODY_FILTER)
+                .getQuestionAnswers(List.of(questionId), fromDate, schedulerProperties.getStackoverflowPageSize(), BODY_FILTER)
                 .stream()
                 .flatMap(answer -> toDetectedUpdate(answer, questionTitle).stream())
                 .toList();
 
         List<DetectedUpdate> commentUpdates = stackoverflowClient
-                .getQuestionComments(List.of(questionId), fromDate, PAGE_SIZE, BODY_FILTER)
+                .getQuestionComments(
+                        List.of(questionId), fromDate, schedulerProperties.getStackoverflowPageSize(), BODY_FILTER)
                 .stream()
                 .flatMap(comment -> toDetectedUpdate(comment, questionTitle).stream())
                 .toList();
@@ -116,6 +117,7 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         if (body == null) {
             return null;
         }
-        return body.length() <= PREVIEW_LIMIT ? body : body.substring(0, PREVIEW_LIMIT);
+        int previewLimit = schedulerProperties.getPreviewLimit();
+        return body.length() <= previewLimit ? body : body.substring(0, previewLimit);
     }
 }

@@ -26,6 +26,10 @@ app:
     port: 9090
   scheduler:
     delay: 60s
+    batch-size: 500
+    github-issues-page-size: 100
+    stackoverflow-page-size: 100
+    preview-limit: 200
   stackoverflow:
     url: https://api.stackexchange.com/2.3
     key: ${STACKOVERFLOW_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE

@@ -6,6 +6,7 @@ import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.DetectedUpdate;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,19 +22,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LinkUpdateProcessor {
 
-    private static final int PAGE_SIZE = 500;
-
     private final BotClient botClient;
     private final LinkService linkService;
     private final List<LinkUpdateHandler> updateHandlers;
     private final SubscriptionService subscriptionService;
+    private final SchedulerProperties schedulerProperties;
 
     public void process() {
         Long lastSeenId = null;
         List<Link> links;
 
         do {
-            links = linkService.getPageAfterId(PAGE_SIZE, lastSeenId);
+            links = linkService.getPageAfterId(schedulerProperties.getBatchSize(), lastSeenId);
 
             for (Link link : links) {
                 processLink(link);
@@ -102,6 +102,7 @@ public class LinkUpdateProcessor {
 
     private String formatUpdate(DetectedUpdate update) {
         return """
+
                 Заголовок: %s
                 Автор: %s
                 Время: %s

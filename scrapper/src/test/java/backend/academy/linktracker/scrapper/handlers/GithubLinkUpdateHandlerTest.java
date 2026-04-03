@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.clients.github.GithubClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.GithubIssueResponse;
 import backend.academy.linktracker.scrapper.responses.GithubPullRequestMarkerResponse;
 import backend.academy.linktracker.scrapper.responses.GithubUserResponse;
@@ -17,7 +18,8 @@ import org.mockito.Mockito;
 class GithubLinkUpdateHandlerTest {
 
     private final GithubClient githubClient = Mockito.mock(GithubClient.class);
-    private final GithubLinkUpdateHandler handler = new GithubLinkUpdateHandler(githubClient);
+    private final SchedulerProperties schedulerProperties = schedulerProperties();
+    private final GithubLinkUpdateHandler handler = new GithubLinkUpdateHandler(githubClient, schedulerProperties);
 
     @Test
     void supports_whenUrlIsGithubRepository_thenReturnsTrue() {
@@ -103,5 +105,11 @@ class GithubLinkUpdateHandlerTest {
         List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
         assertThat(result).isEmpty();
+    }
+
+    private static SchedulerProperties schedulerProperties() {
+        SchedulerProperties properties = new SchedulerProperties();
+        properties.setGithubIssuesPageSize(100);
+        return properties;
     }
 }

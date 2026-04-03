@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.handlers;
 
 import backend.academy.linktracker.scrapper.clients.github.GithubClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.GithubIssueResponse;
 import java.net.URI;
 import java.util.Comparator;
@@ -16,9 +17,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class GithubLinkUpdateHandler implements LinkUpdateHandler {
 
-    private static final int ISSUES_PAGE_SIZE = 100;
-
     private final GithubClient githubClient;
+    private final SchedulerProperties schedulerProperties;
 
     @Override
     public boolean supports(String rawUrl) {
@@ -28,7 +28,13 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
     @Override
     public List<DetectedUpdate> checkUpdates(Link link) {
         RepoCoordinates value = parseCoordinates(link.getUrl()).orElseThrow();
-        return githubClient.getRepositoryIssues(value.owner(), value.repo(), link.getLastUpdatedAt(), ISSUES_PAGE_SIZE).stream()
+        return githubClient
+                .getRepositoryIssues(
+                        value.owner(),
+                        value.repo(),
+                        link.getLastUpdatedAt(),
+                        schedulerProperties.getGithubIssuesPageSize())
+                .stream()
                 .flatMap(issue -> toDetectedUpdate(issue).stream())
                 .filter(update -> update.updateTime().isAfter(link.getLastUpdatedAt()))
                 .sorted(Comparator.comparing(DetectedUpdate::updateTime))

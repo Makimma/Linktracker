@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.StackExchangeUserResponse;
 import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
@@ -18,7 +19,9 @@ import org.mockito.Mockito;
 class StackOverflowLinkUpdateHandlerTest {
 
     private final StackoverflowClient stackoverflowClient = Mockito.mock(StackoverflowClient.class);
-    private final StackOverflowLinkUpdateHandler handler = new StackOverflowLinkUpdateHandler(stackoverflowClient);
+    private final SchedulerProperties schedulerProperties = schedulerProperties();
+    private final StackOverflowLinkUpdateHandler handler =
+            new StackOverflowLinkUpdateHandler(stackoverflowClient, schedulerProperties);
 
     @Test
     void supports_whenUrlIsStackoverflowQuestion_thenReturnsTrue() {
@@ -137,5 +140,12 @@ class StackOverflowLinkUpdateHandlerTest {
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result).singleElement().extracting(DetectedUpdate::preview).isEqualTo("x".repeat(200));
+    }
+
+    private static SchedulerProperties schedulerProperties() {
+        SchedulerProperties properties = new SchedulerProperties();
+        properties.setStackoverflowPageSize(100);
+        properties.setPreviewLimit(200);
+        return properties;
     }
 }
