@@ -12,9 +12,6 @@ import org.springframework.web.service.annotation.HttpExchange;
 @HttpExchange
 public interface StackoverflowApi {
     @GetExchange("/questions/{ids}")
-    StackExchangePageResponse<QuestionItem> getQuestions(@PathVariable String ids);
-
-    @GetExchange("/questions/{ids}")
     StackExchangePageResponse<QuestionItem> getQuestions(
             @PathVariable String ids, @RequestParam(required = false) String filter);
 
