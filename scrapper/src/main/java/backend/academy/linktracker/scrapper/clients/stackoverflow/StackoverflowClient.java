@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
-import backend.academy.linktracker.scrapper.responses.QuestionItem;
-import backend.academy.linktracker.scrapper.responses.StackExchangePageResponse;
-import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
-import backend.academy.linktracker.scrapper.responses.StackOverflowCommentResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangePageResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;

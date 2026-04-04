@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.responses;
+package backend.academy.linktracker.scrapper.responses.github;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;

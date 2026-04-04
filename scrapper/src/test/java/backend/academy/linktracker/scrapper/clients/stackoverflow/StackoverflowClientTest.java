@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.responses.QuestionItem;
-import backend.academy.linktracker.scrapper.responses.StackExchangePageResponse;
-import backend.academy.linktracker.scrapper.responses.StackExchangeUserResponse;
-import backend.academy.linktracker.scrapper.responses.StackOverflowAnswerResponse;
-import backend.academy.linktracker.scrapper.responses.StackOverflowCommentResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangePageResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangeUserResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;

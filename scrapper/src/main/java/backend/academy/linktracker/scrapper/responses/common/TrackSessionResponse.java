@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.responses;
+package backend.academy.linktracker.scrapper.responses.common;
 
 import backend.academy.linktracker.scrapper.entities.TrackStep;
 

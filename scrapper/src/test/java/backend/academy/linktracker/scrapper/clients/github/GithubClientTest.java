@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.responses.GithubIssueResponse;
-import backend.academy.linktracker.scrapper.responses.GithubUserResponse;
+import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
+import backend.academy.linktracker.scrapper.responses.github.GithubUserResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;

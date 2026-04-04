@@ -1,8 +1,8 @@
 package backend.academy.linktracker.scrapper.controllers.rest;
 
 import backend.academy.linktracker.scrapper.requests.SaveTrackSessionLinkRequest;
-import backend.academy.linktracker.scrapper.responses.TrackSessionExistsResponse;
-import backend.academy.linktracker.scrapper.responses.TrackSessionResponse;
+import backend.academy.linktracker.scrapper.responses.common.TrackSessionExistsResponse;
+import backend.academy.linktracker.scrapper.responses.common.TrackSessionResponse;
 import backend.academy.linktracker.scrapper.services.TrackSessionService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;

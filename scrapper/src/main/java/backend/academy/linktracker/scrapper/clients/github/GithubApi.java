@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.clients.github;
 
-import backend.academy.linktracker.scrapper.responses.GithubIssueResponse;
+import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;

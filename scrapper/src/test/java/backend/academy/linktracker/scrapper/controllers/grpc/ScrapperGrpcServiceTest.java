@@ -16,7 +16,7 @@ import backend.academy.linktracker.scrapper.entities.TrackSession;
 import backend.academy.linktracker.scrapper.entities.TrackStep;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.ConflictException;
-import backend.academy.linktracker.scrapper.responses.ListLinksResponse;
+import backend.academy.linktracker.scrapper.responses.common.ListLinksResponse;
 import backend.academy.linktracker.scrapper.services.LinkManagementService;
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import backend.academy.linktracker.scrapper.services.TrackSessionService;
@@ -131,7 +131,7 @@ class ScrapperGrpcServiceTest {
         StreamObserver<backend.academy.linktracker.grpc.scrapper.ListLinksResponse> responseObserver = mockObserver();
         when(linkManagementService.getLinks(1L))
                 .thenReturn(new ListLinksResponse(
-                        List.of(new backend.academy.linktracker.scrapper.responses.LinkResponse(
+                        List.of(new backend.academy.linktracker.scrapper.responses.common.LinkResponse(
                                 2L, "https://github.com/user/repo", List.of("work"))),
                         1));
 
