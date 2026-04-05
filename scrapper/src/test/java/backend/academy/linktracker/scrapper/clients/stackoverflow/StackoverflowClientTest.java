@@ -1,9 +1,11 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangePageResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangeUserResponse;
@@ -42,29 +44,35 @@ class StackoverflowClientTest {
     }
 
     @Test
-    void getQuestions_whenBodyIsNull_thenReturnsEmptyList() {
+    void getQuestions_whenBodyIsNull_thenThrowsExternalApiException() {
         when(stackoverflowApi.getQuestions("123", null)).thenReturn(null);
 
-        assertThat(client.getQuestions(List.of(123L))).isEmpty();
+        assertThatThrownBy(() -> client.getQuestions(List.of(123L)))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("empty body");
     }
 
     @Test
-    void getQuestions_whenItemsAreNull_thenReturnsEmptyList() {
+    void getQuestions_whenItemsAreNull_thenThrowsExternalApiException() {
         when(stackoverflowApi.getQuestions("123", null))
                 .thenReturn(new StackExchangePageResponse<>(null, false, null, null, null));
 
-        assertThat(client.getQuestions(List.of(123L))).isEmpty();
+        assertThatThrownBy(() -> client.getQuestions(List.of(123L)))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("empty body");
     }
 
     @Test
-    void getQuestions_whenClientErrorOccurs_thenReturnsEmptyList() {
+    void getQuestions_whenClientErrorOccurs_thenThrowsExternalApiException() {
         when(stackoverflowApi.getQuestions("123", null)).thenThrow(httpClientError());
 
-        assertThat(client.getQuestions(List.of(123L))).isEmpty();
+        assertThatThrownBy(() -> client.getQuestions(List.of(123L)))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status");
     }
 
     @Test
-    void getQuestions_whenServerErrorOccurs_thenReturnsEmptyList() {
+    void getQuestions_whenServerErrorOccurs_thenThrowsExternalApiException() {
         when(stackoverflowApi.getQuestions("123", null))
                 .thenThrow(HttpServerErrorException.create(
                         HttpStatus.INTERNAL_SERVER_ERROR,
@@ -73,14 +81,18 @@ class StackoverflowClientTest {
                         new byte[0],
                         StandardCharsets.UTF_8));
 
-        assertThat(client.getQuestions(List.of(123L))).isEmpty();
+        assertThatThrownBy(() -> client.getQuestions(List.of(123L)))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status 500");
     }
 
     @Test
-    void getQuestions_whenTransportFails_thenReturnsEmptyList() {
+    void getQuestions_whenTransportFails_thenThrowsExternalApiException() {
         when(stackoverflowApi.getQuestions("123", null)).thenThrow(new RestClientException("down"));
 
-        assertThat(client.getQuestions(List.of(123L))).isEmpty();
+        assertThatThrownBy(() -> client.getQuestions(List.of(123L)))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("request failed");
     }
 
     @Test

@@ -11,7 +11,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.unauthorized;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import java.time.Instant;
@@ -98,24 +100,24 @@ class GithubClientWiremockTest {
     }
 
     @Test
-    void getRepositoryIssues_whenApiReturnsUnauthorized_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenApiReturnsUnauthorized_thenThrowsExternalApiException() {
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .willReturn(unauthorized()));
 
-        List<GithubIssueResponse> result =
-                githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
-
-        assertThat(result).isEmpty();
+        assertThatThrownBy(
+                        () -> githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("authentication failed");
     }
 
     @Test
-    void getRepositoryIssues_whenApiReturnsServerError_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenApiReturnsServerError_thenThrowsExternalApiException() {
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .willReturn(serverError()));
 
-        List<GithubIssueResponse> result =
-                githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
-
-        assertThat(result).isEmpty();
+        assertThatThrownBy(
+                        () -> githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status 500");
     }
 }

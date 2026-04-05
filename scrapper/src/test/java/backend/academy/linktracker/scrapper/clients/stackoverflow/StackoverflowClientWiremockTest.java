@@ -10,7 +10,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
@@ -166,13 +168,13 @@ class StackoverflowClientWiremockTest {
     }
 
     @Test
-    void getQuestionAnswers_whenApiReturnsServerError_thenReturnsEmptyList() {
+    void getQuestionAnswers_whenApiReturnsServerError_thenThrowsExternalApiException() {
         stubFor(get(urlPathEqualTo("/questions/123/answers"))
                 .willReturn(serverError()));
 
-        List<StackOverflowAnswerResponse> result =
-                stackoverflowClient.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody");
-
-        assertThat(result).isEmpty();
+        assertThatThrownBy(
+                        () -> stackoverflowClient.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody"))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status 500");
     }
 }

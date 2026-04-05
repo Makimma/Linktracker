@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangePageResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
@@ -76,7 +77,7 @@ public class StackoverflowClient {
                         .addKeyValue("ids", ids)
                         .addKeyValue("resource", resource)
                         .log("StackOverflow API returned empty body");
-                return List.of();
+                throw new ExternalApiException("StackOverflow API returned empty body for " + resource);
             }
             return response.items();
         } catch (RestClientResponseException ex) {
@@ -87,7 +88,8 @@ public class StackoverflowClient {
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("StackOverflow API returned error status");
-            return List.of();
+            throw new ExternalApiException(
+                    "StackOverflow API returned error status " + ex.getStatusCode().value() + " for " + resource, ex);
         } catch (RestClientException ex) {
             log.atWarn()
                     .addKeyValue("ids", ids)
@@ -95,7 +97,7 @@ public class StackoverflowClient {
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("StackOverflow API request failed");
-            return List.of();
+            throw new ExternalApiException("StackOverflow API request failed for " + resource, ex);
         }
     }
 }

@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.clients.github;
 
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import java.time.Instant;
 import java.util.List;
@@ -38,7 +39,7 @@ public class GithubClient {
                         .addKeyValue("repo", repo)
                         .addKeyValue("resource", "issues")
                         .log("GitHub API returned empty body");
-                return List.of();
+                throw new ExternalApiException("GitHub API returned empty body for issues");
             }
 
             return response;
@@ -50,7 +51,7 @@ public class GithubClient {
                         .addKeyValue("repo", repo)
                         .addKeyValue("resource", "issues")
                         .log("GitHub authentication failed. Check GITHUB_TOKEN");
-                return List.of();
+                throw new ExternalApiException("GitHub authentication failed", ex);
             }
 
             if (status == 404) {
@@ -59,7 +60,7 @@ public class GithubClient {
                         .addKeyValue("repo", repo)
                         .addKeyValue("resource", "issues")
                         .log("GitHub resource not found");
-                return List.of();
+                throw new ExternalApiException("GitHub resource not found", ex);
             }
 
             log.atWarn()
@@ -70,7 +71,7 @@ public class GithubClient {
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("GitHub API returned error status");
-            return List.of();
+            throw new ExternalApiException("GitHub API returned error status " + status, ex);
         } catch (RestClientException ex) {
             log.atWarn()
                     .addKeyValue("owner", owner)
@@ -79,7 +80,7 @@ public class GithubClient {
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("GitHub API request failed");
-            return List.of();
+            throw new ExternalApiException("GitHub API request failed", ex);
         }
     }
 }

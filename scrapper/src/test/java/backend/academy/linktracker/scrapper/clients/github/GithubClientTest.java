@@ -1,9 +1,11 @@
 package backend.academy.linktracker.scrapper.clients.github;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import backend.academy.linktracker.scrapper.responses.github.GithubUserResponse;
 import java.nio.charset.StandardCharsets;
@@ -51,34 +53,40 @@ class GithubClientTest {
     }
 
     @Test
-    void getRepositoryIssues_whenBodyIsNull_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenBodyIsNull_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
         when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
                 .thenReturn(null);
 
-        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+        assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("empty body");
     }
 
     @Test
-    void getRepositoryIssues_whenUnauthorized_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenUnauthorized_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
         when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
                 .thenThrow(httpClientError(HttpStatus.UNAUTHORIZED));
 
-        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+        assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("authentication failed");
     }
 
     @Test
-    void getRepositoryIssues_whenNotFound_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenNotFound_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
         when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
                 .thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
-        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+        assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("not found");
     }
 
     @Test
-    void getRepositoryIssues_whenServerError_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenServerError_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
         when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
                 .thenThrow(HttpServerErrorException.create(
@@ -88,16 +96,20 @@ class GithubClientTest {
                         new byte[0],
                         StandardCharsets.UTF_8));
 
-        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+        assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status 500");
     }
 
     @Test
-    void getRepositoryIssues_whenTransportFails_thenReturnsEmptyList() {
+    void getRepositoryIssues_whenTransportFails_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
         when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
                 .thenThrow(new RestClientException("down"));
 
-        assertThat(client.getRepositoryIssues("user", "repo", since, 100)).isEmpty();
+        assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("request failed");
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {
