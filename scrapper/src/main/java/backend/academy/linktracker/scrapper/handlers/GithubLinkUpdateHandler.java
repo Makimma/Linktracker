@@ -70,7 +70,21 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
         }
 
         String author = issue.user() != null ? issue.user().login() : null;
-        return Optional.of(new DetectedUpdate(issue.createdAt(), issue.title(), author, issue.body(), issue.htmlUrl()));
+        return Optional.of(new DetectedUpdate(
+                issue.createdAt(),
+                issue.title(),
+                author,
+                truncatePreview(issue.body()),
+                issue.htmlUrl()));
+    }
+
+    private String truncatePreview(String body) {
+        if (body == null) {
+            return null;
+        }
+
+        int previewLimit = schedulerProperties.getPreviewLimit();
+        return body.length() <= previewLimit ? body : body.substring(0, previewLimit);
     }
 
     private record RepoCoordinates(String owner, String repo) {}

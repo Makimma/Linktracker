@@ -107,9 +107,32 @@ class GithubLinkUpdateHandlerTest {
         assertThat(result).isEmpty();
     }
 
+    @Test
+    void checkUpdates_whenIssueBodyIsLong_thenTruncatesPreviewToLimit() {
+        Instant createdAt = Instant.parse("2026-03-10T11:00:00Z");
+        Instant lastUpdatedAt = Instant.parse("2026-03-10T09:00:00Z");
+        String longBody = "x".repeat(250);
+        GithubIssueResponse response = new GithubIssueResponse(
+                1L,
+                42L,
+                "Issue title",
+                longBody,
+                "https://github.com/user/repo/issues/42",
+                createdAt,
+                createdAt,
+                new GithubUserResponse("alice", "https://github.com/alice"),
+                null);
+        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100)).thenReturn(List.of(response));
+
+        List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
+
+        assertThat(result).singleElement().extracting(DetectedUpdate::preview).isEqualTo("x".repeat(200));
+    }
+
     private static SchedulerProperties schedulerProperties() {
         SchedulerProperties properties = new SchedulerProperties();
         properties.setGithubIssuesPageSize(100);
+        properties.setPreviewLimit(200);
         return properties;
     }
 }
