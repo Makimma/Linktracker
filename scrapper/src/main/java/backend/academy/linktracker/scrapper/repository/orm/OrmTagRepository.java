@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
@@ -19,7 +20,7 @@ public class OrmTagRepository implements TagRepository {
 
     @Override
     public Tag save(Tag tag) {
-        return jpaTagStorageRepository.findByName(tag.getName()).orElseGet(() -> jpaTagStorageRepository.save(tag));
+        return jpaTagStorageRepository.findByName(tag.getName()).orElseGet(() -> saveOrLoadExisting(tag));
     }
 
     @Override
@@ -70,5 +71,13 @@ public class OrmTagRepository implements TagRepository {
         return jpaTagStorageRepository
                 .findAll(OrmPageUtils.pageRequest(limit, offset))
                 .getContent();
+    }
+
+    private Tag saveOrLoadExisting(Tag tag) {
+        try {
+            return jpaTagStorageRepository.saveAndFlush(tag);
+        } catch (DataIntegrityViolationException exception) {
+            return jpaTagStorageRepository.findByName(tag.getName()).orElseThrow(() -> exception);
+        }
     }
 }
