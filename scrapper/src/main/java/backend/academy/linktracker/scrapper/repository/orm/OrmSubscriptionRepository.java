@@ -9,10 +9,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import backend.academy.linktracker.scrapper.repository.orm.utils.OrmPageUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import static java.util.stream.Collectors.toCollection;
@@ -100,19 +99,19 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findPage(int limit, long offset) {
-        return loadDetailedSubscriptions(jpaSubscriptionStorageRepository.findPageIds(pageRequest(limit, offset)));
+        return loadDetailedSubscriptions(jpaSubscriptionStorageRepository.findPageIds(OrmPageUtils.pageRequest(limit, offset)));
     }
 
     @Override
     public List<Subscription> findByChatId(Long chatId, int limit, long offset) {
         return loadDetailedSubscriptions(
-                jpaSubscriptionStorageRepository.findPageIdsByChatId(chatId, pageRequest(limit, offset)));
+                jpaSubscriptionStorageRepository.findPageIdsByChatId(chatId, OrmPageUtils.pageRequest(limit, offset)));
     }
 
     @Override
     public List<Subscription> findByLinkId(Long linkId, int limit, long offset) {
         return loadDetailedSubscriptions(
-                jpaSubscriptionStorageRepository.findPageIdsByLinkId(linkId, pageRequest(limit, offset)));
+                jpaSubscriptionStorageRepository.findPageIdsByLinkId(linkId, OrmPageUtils.pageRequest(limit, offset)));
     }
 
     private Tag saveOrReuseTag(Tag tag) {
@@ -125,19 +124,5 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
         }
 
         return jpaSubscriptionStorageRepository.findAllDetailedByIds(ids);
-    }
-
-    private PageRequest pageRequest(int limit, long offset) {
-        if (limit <= 0) {
-            throw new IllegalArgumentException("limit must be positive");
-        }
-        if (offset < 0) {
-            throw new IllegalArgumentException("offset must be non-negative");
-        }
-        if (offset % limit != 0) {
-            throw new IllegalArgumentException("offset must be a multiple of limit");
-        }
-
-        return PageRequest.of(Math.toIntExact(offset / limit), limit, Sort.by(Sort.Direction.ASC, "id"));
     }
 }
