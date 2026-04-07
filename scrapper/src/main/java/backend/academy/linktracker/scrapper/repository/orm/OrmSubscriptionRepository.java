@@ -15,6 +15,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import static java.util.stream.Collectors.toCollection;
+
 @Repository
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "orm")
 @RequiredArgsConstructor
@@ -35,7 +37,7 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
 
         Set<Tag> persistedTags = subscription.getTags().stream()
                 .map(this::saveOrReuseTag)
-                .collect(java.util.stream.Collectors.toCollection(HashSet::new));
+                .collect(toCollection(HashSet::new));
 
         Subscription entity = subscription.getId() == null
                 ? new Subscription(chatReference, linkReference, persistedTags)
