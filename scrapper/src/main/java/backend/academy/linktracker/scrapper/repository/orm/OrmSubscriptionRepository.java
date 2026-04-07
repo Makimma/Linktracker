@@ -5,16 +5,15 @@ import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.repository.TagRepository;
+import backend.academy.linktracker.scrapper.repository.orm.utils.OrmPageUtils;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import backend.academy.linktracker.scrapper.repository.orm.utils.OrmPageUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
-
-import static java.util.stream.Collectors.toCollection;
 
 @Repository
 @ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "orm")
@@ -24,7 +23,7 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     private final JpaSubscriptionStorageRepository jpaSubscriptionStorageRepository;
     private final JpaTelegramChatStorageRepository jpaTelegramChatStorageRepository;
     private final JpaLinkStorageRepository jpaLinkStorageRepository;
-    private final JpaTagStorageRepository jpaTagStorageRepository;
+    private final TagRepository tagRepository;
 
     @Override
     public Subscription save(Subscription subscription) {
@@ -34,9 +33,8 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
         Link linkReference =
                 jpaLinkStorageRepository.getReferenceById(subscription.getLink().getId());
 
-        Set<Tag> persistedTags = subscription.getTags().stream()
-                .map(this::saveOrReuseTag)
-                .collect(toCollection(HashSet::new));
+        Set<Tag> persistedTags = new HashSet<>(
+                tagRepository.saveAll(subscription.getTags().stream().toList()));
 
         Subscription entity = subscription.getId() == null
                 ? new Subscription(chatReference, linkReference, persistedTags)
@@ -99,7 +97,8 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public List<Subscription> findPage(int limit, long offset) {
-        return loadDetailedSubscriptions(jpaSubscriptionStorageRepository.findPageIds(OrmPageUtils.pageRequest(limit, offset)));
+        return loadDetailedSubscriptions(
+                jpaSubscriptionStorageRepository.findPageIds(OrmPageUtils.pageRequest(limit, offset)));
     }
 
     @Override
@@ -112,10 +111,6 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     public List<Subscription> findByLinkId(Long linkId, int limit, long offset) {
         return loadDetailedSubscriptions(
                 jpaSubscriptionStorageRepository.findPageIdsByLinkId(linkId, OrmPageUtils.pageRequest(limit, offset)));
-    }
-
-    private Tag saveOrReuseTag(Tag tag) {
-        return jpaTagStorageRepository.findByName(tag.getName()).orElseGet(() -> jpaTagStorageRepository.save(tag));
     }
 
     private List<Subscription> loadDetailedSubscriptions(List<Long> ids) {
