@@ -102,7 +102,8 @@ class ScrapperGrpcServiceTest {
                 .setLink("https://github.com/user/repo")
                 .addAllTags(List.of("work"))
                 .build();
-        ConflictException cause = new ConflictException("Already subscribed to this link");
+        ConflictException cause = new ConflictException(
+                "Subscription already exists: chatId=1, linkId=10, url=https://github.com/user/repo");
         doThrow(cause)
                 .when(linkManagementService)
                 .addLink(
@@ -120,7 +121,8 @@ class ScrapperGrpcServiceTest {
         assertThat(captor.getValue()).isInstanceOf(StatusRuntimeException.class);
         StatusRuntimeException exception = (StatusRuntimeException) captor.getValue();
         assertThat(exception.getStatus().getCode()).isEqualTo(Status.Code.ALREADY_EXISTS);
-        assertThat(exception.getStatus().getDescription()).isEqualTo("Already subscribed to this link");
+        assertThat(exception.getStatus().getDescription())
+                .isEqualTo("Subscription already exists: chatId=1, linkId=10, url=https://github.com/user/repo");
         assertThat(exception.getCause()).isSameAs(cause);
     }
 

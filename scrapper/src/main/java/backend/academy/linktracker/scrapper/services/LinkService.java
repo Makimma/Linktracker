@@ -18,11 +18,11 @@ public class LinkService {
     private final LinkRepository linkRepository;
 
     public Link getLink(String url) {
-        return linkRepository.findByUrl(url).orElseThrow(() -> new NotFoundException("Link not found"));
+        return linkRepository.findByUrl(url).orElseThrow(() -> new NotFoundException("Link not found: url=" + url));
     }
 
     public Link getLink(Long id) {
-        return linkRepository.findById(id).orElseThrow(() -> new NotFoundException("Link not found"));
+        return linkRepository.findById(id).orElseThrow(() -> new NotFoundException("Link not found: id=" + id));
     }
 
     public Optional<Link> findByUrl(String url) {

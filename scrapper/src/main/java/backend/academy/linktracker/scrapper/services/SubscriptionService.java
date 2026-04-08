@@ -36,7 +36,8 @@ public class SubscriptionService {
         Link link = linkService.getOrCreate(new Link(url, clock.instant()));
 
         subscriptionRepository.findByChatIdAndLinkId(chatId, link.getId()).ifPresent(subscription -> {
-            throw new AlreadyExistsException("Already subscribed to this link");
+            throw new AlreadyExistsException(
+                    "Subscription already exists: chatId=" + chatId + ", linkId=" + link.getId() + ", url=" + url);
         });
 
         Set<Tag> tagEntities = tags == null
@@ -54,7 +55,8 @@ public class SubscriptionService {
             return subscriptionRepository.save(subscription);
         } catch (DataIntegrityViolationException ex) {
             if (isConstraintViolation(ex, "uq_subscription_chat_link")) {
-                throw new ConflictException("Already subscribed to this link");
+                throw new ConflictException(
+                        "Subscription already exists: chatId=" + chatId + ", linkId=" + link.getId() + ", url=" + url);
             }
             throw ex;
         }
@@ -68,7 +70,8 @@ public class SubscriptionService {
 
         Subscription subscription = subscriptionRepository
                 .findByChatIdAndLinkId(chatId, link.getId())
-                .orElseThrow(() -> new NotFoundException("Subscription not found"));
+                .orElseThrow(() -> new NotFoundException(
+                        "Subscription not found: chatId=" + chatId + ", linkId=" + link.getId() + ", url=" + url));
         subscriptionRepository.deleteById(subscription.getId());
 
         if (!subscriptionRepository.existsByLinkId(link.getId())) {
@@ -105,7 +108,7 @@ public class SubscriptionService {
 
     private void ensureChatExists(Long chatId) {
         if (!telegramChatService.exists(chatId)) {
-            throw new NotFoundException("Chat doesn't exist");
+            throw new NotFoundException("Chat doesn't exist: chatId=" + chatId);
         }
     }
 

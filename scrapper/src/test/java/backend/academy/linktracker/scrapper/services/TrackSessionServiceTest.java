@@ -42,7 +42,7 @@ class TrackSessionServiceTest {
 
         assertThatThrownBy(() -> service.start(CHAT_ID))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage("Chat doesn't exist");
+                .hasMessage("Chat doesn't exist: chatId=" + CHAT_ID);
     }
 
     @Test
@@ -87,7 +87,7 @@ class TrackSessionServiceTest {
 
         assertThatThrownBy(() -> service.saveLink(CHAT_ID, "https://github.com/user/repo"))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage("Chat doesn't exist");
+                .hasMessage("Chat doesn't exist: chatId=" + CHAT_ID);
     }
 
     @Test

@@ -24,7 +24,7 @@ public class TrackSessionService {
         try {
             return trackSessionRepository.save(new TrackSession(chatId, TrackStep.WAITING_LINK, null));
         } catch (DataIntegrityViolationException ex) {
-            throw new NotFoundException("Chat doesn't exist");
+            throw new NotFoundException("Chat doesn't exist: chatId=" + chatId);
         }
     }
 
@@ -33,7 +33,8 @@ public class TrackSessionService {
     }
 
     public TrackSession getSession(Long chatId) {
-        return findByChatId(chatId).orElseThrow(() -> new NotFoundException("Track session doesn't exist"));
+        return findByChatId(chatId)
+                .orElseThrow(() -> new NotFoundException("Track session doesn't exist: chatId=" + chatId));
     }
 
     public boolean exists(Long chatId) {
@@ -57,7 +58,7 @@ public class TrackSessionService {
             session.setStep(TrackStep.WAITING_TAGS);
             return trackSessionRepository.save(session);
         } catch (DataIntegrityViolationException ex) {
-            throw new NotFoundException("Chat doesn't exist");
+            throw new NotFoundException("Chat doesn't exist: chatId=" + chatId);
         }
     }
 

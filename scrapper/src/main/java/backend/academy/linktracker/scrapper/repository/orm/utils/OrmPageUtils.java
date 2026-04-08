@@ -13,7 +13,7 @@ public final class OrmPageUtils {
 
     public static PageRequest firstPageRequest(int limit) {
         if (limit <= 0) {
-            throw new IllegalArgumentException("limit must be positive");
+            throw new IllegalArgumentException("limit must be positive: limit=" + limit);
         }
 
         return PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id"));
@@ -21,13 +21,14 @@ public final class OrmPageUtils {
 
     private static int toPageNumber(int limit, long offset) {
         if (limit <= 0) {
-            throw new IllegalArgumentException("limit must be positive");
+            throw new IllegalArgumentException("limit must be positive: limit=" + limit);
         }
         if (offset < 0) {
-            throw new IllegalArgumentException("offset must be non-negative");
+            throw new IllegalArgumentException("offset must be non-negative: offset=" + offset);
         }
         if (offset % limit != 0) {
-            throw new IllegalArgumentException("offset must be a multiple of limit");
+            throw new IllegalArgumentException(
+                    "offset must be a multiple of limit: offset=" + offset + ", limit=" + limit);
         }
 
         return Math.toIntExact(offset / limit);

@@ -83,7 +83,7 @@ class SubscriptionServiceTest {
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
                 .isInstanceOf(AlreadyExistsException.class)
-                .hasMessage("Already subscribed to this link");
+                .hasMessage("Subscription already exists: chatId=" + CHAT_ID + ", linkId=" + LINK_ID + ", url=" + URL);
 
         verify(subscriptionRepository, never()).save(any());
     }
@@ -102,7 +102,7 @@ class SubscriptionServiceTest {
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
                 .isInstanceOf(ConflictException.class)
-                .hasMessage("Already subscribed to this link");
+                .hasMessage("Subscription already exists: chatId=" + CHAT_ID + ", linkId=" + LINK_ID + ", url=" + URL);
     }
 
     @Test
@@ -127,7 +127,7 @@ class SubscriptionServiceTest {
 
         assertThatThrownBy(() -> service.subscribe(CHAT_ID, URL, List.of("work")))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage("Chat doesn't exist");
+                .hasMessage("Chat doesn't exist: chatId=" + CHAT_ID);
     }
 
     @Test

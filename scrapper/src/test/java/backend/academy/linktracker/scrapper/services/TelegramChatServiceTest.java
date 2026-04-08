@@ -34,7 +34,7 @@ class TelegramChatServiceTest {
 
         assertThatThrownBy(() -> service.createChat(CHAT_ID))
                 .isInstanceOf(AlreadyExistsException.class)
-                .hasMessage("Chat already exists");
+                .hasMessage("Chat already exists: chatId=" + CHAT_ID);
     }
 
     @Test
@@ -60,6 +60,6 @@ class TelegramChatServiceTest {
 
         assertThatThrownBy(() -> service.ensureExists(CHAT_ID))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage("Chat doesn't exist");
+                .hasMessage("Chat doesn't exist: chatId=" + CHAT_ID);
     }
 }
