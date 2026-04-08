@@ -66,7 +66,7 @@ class LinkUpdateProcessorTest {
     }
 
     @Test
-    void process_whenBotNotificationFails_thenDoesNotPersistNewTimestamp() {
+    void process_whenBotNotificationFails_thenPersistsNewTimestampBeforeSend() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
@@ -75,8 +75,8 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
+        verify(linkService).save(link);
         verify(botClient).sendUpdate(any(LinkUpdate.class));
-        verify(linkService, never()).save(any());
     }
 
     @Test
@@ -123,6 +123,21 @@ class LinkUpdateProcessorTest {
 
         verify(botClient, never()).sendUpdate(any());
         verify(linkService, never()).save(any());
+    }
+
+    @Test
+    void process_whenSavingUpdatedLinkFails_thenDoesNotSendNotification() {
+        Link link = trackedGithubLink();
+        Subscription subscription = trackedSubscription();
+        matchingHandlerFindsUpdate(link);
+        mockSubscriptions(LINK_ID, List.of(subscription));
+        doThrow(new IllegalStateException("boom")).when(linkService).save(link);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(processor::process)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("boom");
+
+        verify(botClient, never()).sendUpdate(any());
     }
 
     @Test

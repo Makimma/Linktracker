@@ -66,26 +66,23 @@ public class LinkUpdateProcessor {
                 return;
             }
 
-            boolean notificationSent = chatIds.isEmpty();
+            link.setLastUpdatedAt(newUpdatedAt);
+            linkService.save(link);
 
-            if (!chatIds.isEmpty()) {
-                try {
-                    botClient.sendUpdate(update);
-                    notificationSent = true;
-                } catch (Exception ex) {
-                    log.atWarn()
-                            .addKeyValue("linkId", update.id())
-                            .addKeyValue("url", update.url())
-                            .addKeyValue("chatCount", update.tgChatIds().size())
-                            .addKeyValue("errorMessage", ex.getMessage())
-                            .setCause(ex)
-                            .log("Bot notification failed");
-                }
+            if (chatIds.isEmpty()) {
+                return;
             }
 
-            if (notificationSent) {
-                link.setLastUpdatedAt(newUpdatedAt);
-                linkService.save(link);
+            try {
+                botClient.sendUpdate(update);
+            } catch (Exception ex) {
+                log.atWarn()
+                        .addKeyValue("linkId", update.id())
+                        .addKeyValue("url", update.url())
+                        .addKeyValue("chatCount", update.tgChatIds().size())
+                        .addKeyValue("errorMessage", ex.getMessage())
+                        .setCause(ex)
+                        .log("Bot notification failed");
             }
         }
     }
