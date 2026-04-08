@@ -95,15 +95,6 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
-    public List<Subscription> findByLinkId(Long linkId) {
-        String sql = SUBSCRIPTION_SELECT + """
-                where s.link_id = :linkId
-                """ + ORDER_BY_SUBSCRIPTION;
-
-        return querySubscriptions(sql, new MapSqlParameterSource().addValue("linkId", linkId));
-    }
-
-    @Override
     public Optional<Subscription> findByChatIdAndLinkId(Long chatId, Long linkId) {
         String sql = SUBSCRIPTION_SELECT + """
                 where s.chat_id = :chatId
@@ -235,6 +226,36 @@ public class SqlSubscriptionRepository implements SubscriptionRepository {
                         .addValue("linkId", linkId)
                         .addValue("limit", limit)
                         .addValue("offset", offset));
+    }
+
+    @Override
+    public List<Subscription> findByLinkIdAfterId(Long linkId, int limit, Long lastSeenSubscriptionId) {
+        String sql = lastSeenSubscriptionId == null ? """
+                with paged_subscription_ids as (
+                    select s.id
+                    from subscription s
+                    where s.link_id = :linkId
+                    order by s.id
+                    limit :limit
+                )
+                """ : """
+                with paged_subscription_ids as (
+                    select s.id
+                    from subscription s
+                    where s.link_id = :linkId
+                      and s.id > :lastSeenSubscriptionId
+                    order by s.id
+                    limit :limit
+                )
+                """;
+
+        MapSqlParameterSource params =
+                new MapSqlParameterSource().addValue("linkId", linkId).addValue("limit", limit);
+        if (lastSeenSubscriptionId != null) {
+            params.addValue("lastSeenSubscriptionId", lastSeenSubscriptionId);
+        }
+
+        return querySubscriptions(sql + PAGED_SUBSCRIPTION_SELECT + ORDER_BY_SUBSCRIPTION, params);
     }
 
     private Long insertSubscription(Subscription subscription) {

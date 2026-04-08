@@ -72,7 +72,7 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
     }
 
     @Test
-    void findByLinkId_whenSubscriptionsExist_thenReturnMatchingSubscriptions() {
+    void findByLinkIdAfterId_whenCursorIsNull_thenReturnMatchingSubscriptions() {
         TelegramChat firstChat = telegramChatRepository.save(new TelegramChat(1L));
         TelegramChat secondChat = telegramChatRepository.save(new TelegramChat(2L));
         Link sharedLink = linkRepository.save(new Link("https://example.com", Instant.now()));
@@ -82,7 +82,7 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         Subscription second =
                 subscriptionRepository.save(new Subscription(secondChat, sharedLink, Set.of(new Tag("spring"))));
 
-        List<Subscription> subscriptions = subscriptionRepository.findByLinkId(sharedLink.getId());
+        List<Subscription> subscriptions = subscriptionRepository.findByLinkIdAfterId(sharedLink.getId(), 10, null);
 
         assertThat(subscriptions).extracting(Subscription::getId).containsExactly(first.getId(), second.getId());
     }
@@ -184,5 +184,20 @@ public abstract class SubscriptionRepositoryTestBase extends IntegrationReposito
         assertThat(page).hasSize(1);
         assertThat(page.getFirst().getId()).isEqualTo(third.getId());
         assertThat(page).extracting(Subscription::getId).doesNotContain(first.getId(), second.getId());
+    }
+
+    @Test
+    void findByLinkIdAfterId_whenLastSeenIdProvided_thenReturnNextBatch() {
+        Link sharedLink = linkRepository.save(new Link("https://example.com", Instant.now()));
+        Subscription first = subscriptionRepository.save(new Subscription(
+                telegramChatRepository.save(new TelegramChat(1L)), sharedLink, Set.of(new Tag("java"))));
+        Subscription second = subscriptionRepository.save(new Subscription(
+                telegramChatRepository.save(new TelegramChat(2L)), sharedLink, Set.of(new Tag("spring"))));
+        Subscription third = subscriptionRepository.save(new Subscription(
+                telegramChatRepository.save(new TelegramChat(3L)), sharedLink, Set.of(new Tag("kotlin"))));
+
+        List<Subscription> page = subscriptionRepository.findByLinkIdAfterId(sharedLink.getId(), 2, first.getId());
+
+        assertThat(page).extracting(Subscription::getId).containsExactly(second.getId(), third.getId());
     }
 }

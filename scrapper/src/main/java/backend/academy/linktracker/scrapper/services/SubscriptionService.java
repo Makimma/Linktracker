@@ -84,12 +84,8 @@ public class SubscriptionService {
         return subscriptionRepository.findByChatId(chatId);
     }
 
-    public List<Subscription> getAllSubscriptions() {
-        return subscriptionRepository.findAll();
-    }
-
-    public List<Subscription> getSubscriptionsByLinkId(Long linkId) {
-        return subscriptionRepository.findByLinkId(linkId);
+    public List<Subscription> getSubscriptionsByLinkIdAfterId(Long linkId, int limit, Long lastSeenSubscriptionId) {
+        return subscriptionRepository.findByLinkIdAfterId(linkId, limit, lastSeenSubscriptionId);
     }
 
     @Transactional

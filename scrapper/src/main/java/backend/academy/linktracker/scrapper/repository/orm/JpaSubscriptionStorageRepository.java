@@ -29,15 +29,6 @@ public interface JpaSubscriptionStorageRepository extends JpaRepository<Subscrip
     @Query("""
         select distinct s
         from Subscription s
-        where s.link.id = :linkId
-        order by s.id
-        """)
-    List<Subscription> findAllDetailedByLinkId(@Param("linkId") Long linkId);
-
-    @EntityGraph(attributePaths = {"telegramChat", "link", "tags"})
-    @Query("""
-        select distinct s
-        from Subscription s
         where s.telegramChat.chatId = :chatId
           and s.link.id = :linkId
         """)
@@ -75,6 +66,18 @@ public interface JpaSubscriptionStorageRepository extends JpaRepository<Subscrip
         order by s.id
         """)
     List<Long> findPageIdsByLinkId(@Param("linkId") Long linkId, Pageable pageable);
+
+    @Query("""
+        select s.id
+        from Subscription s
+        where s.link.id = :linkId
+          and (:lastSeenSubscriptionId is null or s.id > :lastSeenSubscriptionId)
+        order by s.id
+        """)
+    List<Long> findPageIdsByLinkIdAfterId(
+            @Param("linkId") Long linkId,
+            @Param("lastSeenSubscriptionId") Long lastSeenSubscriptionId,
+            Pageable pageable);
 
     @EntityGraph(attributePaths = {"telegramChat", "link", "tags"})
     @Query("""

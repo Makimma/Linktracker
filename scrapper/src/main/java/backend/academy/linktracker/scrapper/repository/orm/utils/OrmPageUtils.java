@@ -11,6 +11,14 @@ public final class OrmPageUtils {
         return PageRequest.of(toPageNumber(limit, offset), limit, Sort.by(Sort.Direction.ASC, "id"));
     }
 
+    public static PageRequest firstPageRequest(int limit) {
+        if (limit <= 0) {
+            throw new IllegalArgumentException("limit must be positive");
+        }
+
+        return PageRequest.of(0, limit, Sort.by(Sort.Direction.ASC, "id"));
+    }
+
     private static int toPageNumber(int limit, long offset) {
         if (limit <= 0) {
             throw new IllegalArgumentException("limit must be positive");

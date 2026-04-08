@@ -55,11 +55,6 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     }
 
     @Override
-    public List<Subscription> findByLinkId(Long linkId) {
-        return jpaSubscriptionStorageRepository.findAllDetailedByLinkId(linkId);
-    }
-
-    @Override
     public Optional<Subscription> findByChatIdAndLinkId(Long chatId, Long linkId) {
         return jpaSubscriptionStorageRepository.findDetailedByChatIdAndLinkId(chatId, linkId);
     }
@@ -111,6 +106,12 @@ public class OrmSubscriptionRepository implements SubscriptionRepository {
     public List<Subscription> findByLinkId(Long linkId, int limit, long offset) {
         return loadDetailedSubscriptions(
                 jpaSubscriptionStorageRepository.findPageIdsByLinkId(linkId, OrmPageUtils.pageRequest(limit, offset)));
+    }
+
+    @Override
+    public List<Subscription> findByLinkIdAfterId(Long linkId, int limit, Long lastSeenSubscriptionId) {
+        return loadDetailedSubscriptions(jpaSubscriptionStorageRepository.findPageIdsByLinkIdAfterId(
+                linkId, lastSeenSubscriptionId, OrmPageUtils.firstPageRequest(limit)));
     }
 
     private List<Subscription> loadDetailedSubscriptions(List<Long> ids) {

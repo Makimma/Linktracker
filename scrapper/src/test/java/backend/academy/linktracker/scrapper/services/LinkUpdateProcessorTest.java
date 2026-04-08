@@ -41,7 +41,7 @@ class LinkUpdateProcessorTest {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
-        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
+        mockSubscriptions(LINK_ID, List.of(subscription));
 
         processor.process();
 
@@ -70,7 +70,7 @@ class LinkUpdateProcessorTest {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
-        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
+        mockSubscriptions(LINK_ID, List.of(subscription));
         doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
 
         processor.process();
@@ -84,15 +84,15 @@ class LinkUpdateProcessorTest {
         Link failedLink = trackedGithubLink();
         Link successfulLink = new Link(20L, "https://github.com/user/another-repo", CURRENT_UPDATED_AT);
         Subscription failedSubscription = trackedSubscription();
-        Subscription successfulSubscription = subscription(2L, 20L);
+        Subscription successfulSubscription = subscription(2L, 20L, 200L);
 
         mockPages(List.of(failedLink, successfulLink));
         when(firstHandler.supports(any())).thenReturn(true);
         when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
         when(firstHandler.checkUpdate("https://github.com/user/another-repo"))
                 .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
-        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(failedSubscription));
-        when(subscriptionService.getSubscriptionsByLinkId(20L)).thenReturn(List.of(successfulSubscription));
+        mockSubscriptions(LINK_ID, List.of(failedSubscription));
+        mockSubscriptions(20L, List.of(successfulSubscription));
         doThrow(new IllegalStateException("boom")).doNothing().when(botClient).sendUpdate(any(LinkUpdate.class));
 
         processor.process();
@@ -104,7 +104,7 @@ class LinkUpdateProcessorTest {
     void process_whenNoSubscribersExist_thenPersistsTimestampWithoutBotCall() {
         Link link = trackedGithubLink();
         matchingHandlerFindsUpdate(link);
-        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of());
+        mockSubscriptions(LINK_ID, List.of());
 
         processor.process();
 
@@ -117,7 +117,7 @@ class LinkUpdateProcessorTest {
         Link link = link("");
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
-        when(subscriptionService.getSubscriptionsByLinkId(LINK_ID)).thenReturn(List.of(subscription));
+        mockSubscriptions(LINK_ID, List.of(subscription));
 
         processor.process();
 
@@ -138,6 +138,24 @@ class LinkUpdateProcessorTest {
         verify(secondHandler, never()).checkUpdate(any());
     }
 
+    @Test
+    void process_whenSubscriptionsSpanMultiplePages_thenCollectsAllChatIds() {
+        Link link = trackedGithubLink();
+        Subscription firstSubscription = trackedSubscription();
+        Subscription secondSubscription = subscription(2L, LINK_ID, 200L);
+        matchingHandlerFindsUpdate(link);
+        when(subscriptionService.getSubscriptionsByLinkIdAfterId(LINK_ID, 500, null))
+                .thenReturn(List.of(firstSubscription));
+        when(subscriptionService.getSubscriptionsByLinkIdAfterId(LINK_ID, 500, 100L))
+                .thenReturn(List.of(secondSubscription));
+        when(subscriptionService.getSubscriptionsByLinkIdAfterId(LINK_ID, 500, 200L))
+                .thenReturn(List.of());
+
+        processor.process();
+
+        verify(botClient).sendUpdate(argThat(update -> update.tgChatIds().equals(List.of(CHAT_ID, 2L))));
+    }
+
     private void matchingHandlerFindsUpdate(Link link) {
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
@@ -150,21 +168,30 @@ class LinkUpdateProcessorTest {
         when(linkService.getPageAfterId(500, lastSeenId)).thenReturn(List.of());
     }
 
+    private void mockSubscriptions(Long linkId, List<Subscription> firstPage) {
+        Long lastSeenSubscriptionId =
+                firstPage.isEmpty() ? null : firstPage.getLast().getId();
+        when(subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, 500, null))
+                .thenReturn(firstPage);
+        when(subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, 500, lastSeenSubscriptionId))
+                .thenReturn(List.of());
+    }
+
     private static Link trackedGithubLink() {
         return link(GITHUB_URL);
     }
 
     private static Subscription trackedSubscription() {
-        return subscription(CHAT_ID, LINK_ID);
+        return subscription(CHAT_ID, LINK_ID, 100L);
     }
 
     private static Link link(String url) {
         return new Link(LINK_ID, url, CURRENT_UPDATED_AT);
     }
 
-    private static Subscription subscription(Long chatId, Long linkId) {
+    private static Subscription subscription(Long chatId, Long linkId, Long subscriptionId) {
         return new Subscription(
-                100L,
+                subscriptionId,
                 new TelegramChat(chatId),
                 new Link(linkId, GITHUB_URL, CURRENT_UPDATED_AT),
                 Set.of(new Tag("work")));

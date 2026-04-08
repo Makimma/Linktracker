@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,11 +54,7 @@ public class LinkUpdateProcessor {
 
         boolean hasUpdate = newUpdatedAt != null && newUpdatedAt.isAfter(currentUpdatedAt);
         if (hasUpdate) {
-            var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
-            var chatIds = subscriptions.stream()
-                    .map(Subscription::getTelegramChat)
-                    .map(TelegramChat::getChatId)
-                    .toList();
+            var chatIds = loadChatIds(link.getId());
             LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
 
             if (!chatIds.isEmpty() && !isValid(update)) {
@@ -103,5 +100,26 @@ public class LinkUpdateProcessor {
                 && !update.description().isBlank()
                 && update.tgChatIds() != null
                 && !update.tgChatIds().isEmpty();
+    }
+
+    private List<Long> loadChatIds(Long linkId) {
+        List<Long> chatIds = new ArrayList<>();
+        Long lastSeenSubscriptionId = null;
+        List<Subscription> subscriptions;
+
+        do {
+            subscriptions =
+                    subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, PAGE_SIZE, lastSeenSubscriptionId);
+            chatIds.addAll(subscriptions.stream()
+                    .map(Subscription::getTelegramChat)
+                    .map(TelegramChat::getChatId)
+                    .toList());
+
+            if (!subscriptions.isEmpty()) {
+                lastSeenSubscriptionId = subscriptions.getLast().getId();
+            }
+        } while (!subscriptions.isEmpty());
+
+        return chatIds;
     }
 }

@@ -13,8 +13,6 @@ public interface SubscriptionRepository {
 
     List<Subscription> findByChatId(Long chatId);
 
-    List<Subscription> findByLinkId(Long linkId);
-
     Optional<Subscription> findByChatIdAndLinkId(Long chatId, Long linkId);
 
     boolean existsByLinkId(Long linkId);
@@ -32,4 +30,6 @@ public interface SubscriptionRepository {
     List<Subscription> findByChatId(Long chatId, int limit, long offset);
 
     List<Subscription> findByLinkId(Long linkId, int limit, long offset);
+
+    List<Subscription> findByLinkIdAfterId(Long linkId, int limit, Long lastSeenSubscriptionId);
 }
