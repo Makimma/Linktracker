@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.entities.TrackSession;
 import backend.academy.linktracker.scrapper.entities.TrackStep;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
 
 public abstract class TrackSessionRepositoryTestBase extends IntegrationRepositoryTestBase {
 
@@ -54,6 +55,7 @@ public abstract class TrackSessionRepositoryTestBase extends IntegrationReposito
     }
 
     @Test
+    @Transactional
     void deleteByChatId_whenSessionExists_thenRemoveSession() {
         telegramChatRepository.save(new TelegramChat(1L));
         trackSessionRepository.save(new TrackSession(1L, TrackStep.WAITING_LINK, null));
