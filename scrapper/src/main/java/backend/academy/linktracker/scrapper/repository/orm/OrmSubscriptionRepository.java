@@ -6,7 +6,7 @@ import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import backend.academy.linktracker.scrapper.repository.TagRepository;
-import backend.academy.linktracker.scrapper.repository.orm.utils.OrmPageUtils;
+import backend.academy.linktracker.scrapper.utils.OrmPageUtils;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;

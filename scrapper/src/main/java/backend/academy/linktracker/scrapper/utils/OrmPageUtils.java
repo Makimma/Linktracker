@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.repository.orm.utils;
+package backend.academy.linktracker.scrapper.utils;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
