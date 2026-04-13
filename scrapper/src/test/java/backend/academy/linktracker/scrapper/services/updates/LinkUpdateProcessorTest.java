@@ -165,18 +165,22 @@ class LinkUpdateProcessorTest {
     }
 
     @Test
-    void process_whenSavingUpdatedLinkFails_thenDoesNotSendNotification() {
+    void process_whenSavingUpdatedLinkFails_thenSendsFailureNotification() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         mockSubscriptions(LINK_ID, List.of(subscription));
         doThrow(new IllegalStateException("boom")).when(linkService).save(link);
+        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(processor::process)
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("boom");
+        processor.process();
 
-        verify(updateSender, never()).send(any());
+        verify(updateSender)
+                .send(argThat(notification -> notification.linkId().equals(LINK_ID)
+                        && notification.url().equals(GITHUB_URL)
+                        && notification.chatIds().equals(List.of(CHAT_ID))
+                        && notification.description().contains("Не удалось проверить обновления по ссылке")
+                        && notification.description().contains("Причина: Boom")));
     }
 
     @Test
