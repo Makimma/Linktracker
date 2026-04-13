@@ -97,16 +97,15 @@ class StackoverflowClientTest {
 
     @Test
     void getQuestionAnswers_whenResponseIsValid_thenReturnsItems() {
-        StackOverflowAnswerResponse item =
-                new StackOverflowAnswerResponse(
-                        1L,
-                        123L,
-                        "title",
-                        "body",
-                        "link",
-                        1_700_000_000L,
-                        1_700_000_001L,
-                        new StackExchangeUserResponse(10L, "alice", "profile"));
+        StackOverflowAnswerResponse item = new StackOverflowAnswerResponse(
+                1L,
+                123L,
+                "title",
+                "body",
+                "link",
+                1_700_000_000L,
+                1_700_000_001L,
+                new StackExchangeUserResponse(10L, "alice", "profile"));
         when(stackoverflowApi.getQuestionAnswers("123", 1_700_000_000L, "desc", "creation", 50, "withbody"))
                 .thenReturn(new StackExchangePageResponse<>(List.of(item), false, null, null, null));
 

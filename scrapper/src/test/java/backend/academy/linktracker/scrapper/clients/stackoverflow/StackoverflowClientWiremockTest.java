@@ -36,9 +36,8 @@ class StackoverflowClientWiremockTest {
         wireMockServer.start();
         configureFor("localhost", wireMockServer.port());
 
-        RestClient restClient = RestClient.builder()
-                .baseUrl(wireMockServer.baseUrl())
-                .build();
+        RestClient restClient =
+                RestClient.builder().baseUrl(wireMockServer.baseUrl()).build();
 
         StackoverflowApi stackoverflowApi = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
                 .build()
@@ -54,8 +53,7 @@ class StackoverflowClientWiremockTest {
 
     @Test
     void getQuestions_whenApiReturnsItems_thenParsesResponse() {
-        stubFor(get(urlPathEqualTo("/questions/123"))
-                .willReturn(okJson("""
+        stubFor(get(urlPathEqualTo("/questions/123")).willReturn(okJson("""
                         {
                           "items": [
                             {
@@ -169,11 +167,9 @@ class StackoverflowClientWiremockTest {
 
     @Test
     void getQuestionAnswers_whenApiReturnsServerError_thenThrowsExternalApiException() {
-        stubFor(get(urlPathEqualTo("/questions/123/answers"))
-                .willReturn(serverError()));
+        stubFor(get(urlPathEqualTo("/questions/123/answers")).willReturn(serverError()));
 
-        assertThatThrownBy(
-                        () -> stackoverflowClient.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody"))
+        assertThatThrownBy(() -> stackoverflowClient.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody"))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("error status 500");
     }

@@ -49,7 +49,8 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         Long fromDate = link.getLastUpdatedAt().getEpochSecond();
 
         List<DetectedUpdate> answerUpdates = stackoverflowClient
-                .getQuestionAnswers(List.of(questionId), fromDate, schedulerProperties.getStackoverflowPageSize(), BODY_FILTER)
+                .getQuestionAnswers(
+                        List.of(questionId), fromDate, schedulerProperties.getStackoverflowPageSize(), BODY_FILTER)
                 .stream()
                 .flatMap(answer -> toDetectedUpdate(answer, questionTitle).stream())
                 .toList();

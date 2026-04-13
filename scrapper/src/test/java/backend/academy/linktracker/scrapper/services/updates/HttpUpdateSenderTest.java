@@ -20,7 +20,8 @@ class HttpUpdateSenderTest {
 
     @Test
     void send_whenChatIdsAreEmpty_thenReturnsTrueWithoutBotCall() {
-        boolean sent = updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
+        boolean sent =
+                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
 
         assertThat(sent).isTrue();
         verify(botClient, never()).sendUpdate(any());
@@ -32,10 +33,11 @@ class HttpUpdateSenderTest {
                 new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
 
         assertThat(sent).isTrue();
-        verify(botClient).sendUpdate(argThat(update -> update.id().equals(1L)
-                && update.url().equals("https://github.com/user/repo")
-                && update.description().equals("description")
-                && update.tgChatIds().equals(List.of(10L, 20L))));
+        verify(botClient)
+                .sendUpdate(argThat(update -> update.id().equals(1L)
+                        && update.url().equals("https://github.com/user/repo")
+                        && update.description().equals("description")
+                        && update.tgChatIds().equals(List.of(10L, 20L))));
     }
 
     @Test
@@ -50,8 +52,8 @@ class HttpUpdateSenderTest {
     void send_whenBotClientFails_thenReturnsFalse() {
         doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
 
-        boolean sent =
-                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
+        boolean sent = updateSender.send(
+                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
 
         assertThat(sent).isFalse();
         verify(botClient).sendUpdate(any(LinkUpdate.class));

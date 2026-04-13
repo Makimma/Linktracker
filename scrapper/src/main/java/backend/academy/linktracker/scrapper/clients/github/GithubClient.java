@@ -31,8 +31,8 @@ public class GithubClient {
         }
 
         try {
-            List<GithubIssueResponse> response =
-                    githubApi.getRepositoryIssues(owner, repo, ALL_STATES, CREATED_SORT, DESC_DIRECTION, since, perPage);
+            List<GithubIssueResponse> response = githubApi.getRepositoryIssues(
+                    owner, repo, ALL_STATES, CREATED_SORT, DESC_DIRECTION, since, perPage);
             if (response == null) {
                 log.atWarn()
                         .addKeyValue("owner", owner)

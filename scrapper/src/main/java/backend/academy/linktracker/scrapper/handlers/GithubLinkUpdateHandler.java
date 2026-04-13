@@ -71,11 +71,7 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
 
         String author = issue.user() != null ? issue.user().login() : null;
         return Optional.of(new DetectedUpdate(
-                issue.createdAt(),
-                issue.title(),
-                author,
-                truncatePreview(issue.body()),
-                issue.htmlUrl()));
+                issue.createdAt(), issue.title(), author, truncatePreview(issue.body()), issue.htmlUrl()));
     }
 
     private String truncatePreview(String body) {

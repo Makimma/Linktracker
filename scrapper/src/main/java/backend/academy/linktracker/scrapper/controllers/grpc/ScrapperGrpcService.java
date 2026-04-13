@@ -298,7 +298,8 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                 .build();
     }
 
-    private LinkResponse toGrpcLinkResponse(backend.academy.linktracker.scrapper.responses.common.LinkResponse response) {
+    private LinkResponse toGrpcLinkResponse(
+            backend.academy.linktracker.scrapper.responses.common.LinkResponse response) {
         return LinkResponse.newBuilder()
                 .setId(response.id())
                 .setUrl(response.url())

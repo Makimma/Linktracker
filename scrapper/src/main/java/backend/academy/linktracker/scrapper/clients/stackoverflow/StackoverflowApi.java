@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangePageResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
-import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangePageResponse;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.service.annotation.GetExchange;

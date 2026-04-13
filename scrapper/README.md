@@ -64,7 +64,6 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `app.scheduler.preview-limit` - максимальная длина превью текста обновления
 - `app.scheduler.parallelism` - количество потоков для параллельной обработки ссылок внутри одного батча
 
-
 ## Миграции
 
 Liquibase migrations лежат в корневом каталоге `migrations`.

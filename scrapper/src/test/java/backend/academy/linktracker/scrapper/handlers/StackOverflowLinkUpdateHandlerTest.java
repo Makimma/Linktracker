@@ -43,8 +43,13 @@ class StackOverflowLinkUpdateHandlerTest {
     void checkUpdates_whenNewAnswerExists_thenReturnsDetectedUpdate() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
-                        123L, "Question title", "Question body", "https://stackoverflow.com/questions/123/title",
-                        null, 1_700_000_000L, new StackExchangeUserResponse(1L, "question-author", null))));
+                        123L,
+                        "Question title",
+                        "Question body",
+                        "https://stackoverflow.com/questions/123/title",
+                        null,
+                        1_700_000_000L,
+                        new StackExchangeUserResponse(1L, "question-author", null))));
         when(stackoverflowClient.getQuestionAnswers(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of(new StackOverflowAnswerResponse(
                         10L,
@@ -61,15 +66,13 @@ class StackOverflowLinkUpdateHandlerTest {
         List<DetectedUpdate> result = handler.checkUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
-        assertThat(result)
-                .singleElement()
-                .satisfies(update -> {
-                    assertThat(update.updateTime()).isEqualTo(Instant.ofEpochSecond(1_700_000_000L));
-                    assertThat(update.title()).isEqualTo("Question title");
-                    assertThat(update.author()).isEqualTo("alice");
-                    assertThat(update.preview()).isEqualTo("Answer body");
-                    assertThat(update.url()).isEqualTo("https://stackoverflow.com/a/10");
-                });
+        assertThat(result).singleElement().satisfies(update -> {
+            assertThat(update.updateTime()).isEqualTo(Instant.ofEpochSecond(1_700_000_000L));
+            assertThat(update.title()).isEqualTo("Question title");
+            assertThat(update.author()).isEqualTo("alice");
+            assertThat(update.preview()).isEqualTo("Answer body");
+            assertThat(update.url()).isEqualTo("https://stackoverflow.com/a/10");
+        });
         verify(stackoverflowClient).getQuestions(List.of(123L));
         verify(stackoverflowClient).getQuestionAnswers(List.of(123L), 1_699_920_000L, 100, "withbody");
         verify(stackoverflowClient).getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody");
@@ -79,8 +82,13 @@ class StackOverflowLinkUpdateHandlerTest {
     void checkUpdates_whenNewCommentExists_thenReturnsDetectedUpdate() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
-                        123L, "Question title", "Question body", "https://stackoverflow.com/questions/123/title",
-                        null, 1_700_000_000L, new StackExchangeUserResponse(1L, "question-author", null))));
+                        123L,
+                        "Question title",
+                        "Question body",
+                        "https://stackoverflow.com/questions/123/title",
+                        null,
+                        1_700_000_000L,
+                        new StackExchangeUserResponse(1L, "question-author", null))));
         when(stackoverflowClient.getQuestionAnswers(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of());
         when(stackoverflowClient.getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody"))
@@ -96,14 +104,12 @@ class StackOverflowLinkUpdateHandlerTest {
         List<DetectedUpdate> result = handler.checkUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
-        assertThat(result)
-                .singleElement()
-                .satisfies(update -> {
-                    assertThat(update.updateTime()).isEqualTo(Instant.ofEpochSecond(1_700_000_000L));
-                    assertThat(update.title()).isEqualTo("Question title");
-                    assertThat(update.author()).isEqualTo("bob");
-                    assertThat(update.preview()).isEqualTo("Comment body");
-                });
+        assertThat(result).singleElement().satisfies(update -> {
+            assertThat(update.updateTime()).isEqualTo(Instant.ofEpochSecond(1_700_000_000L));
+            assertThat(update.title()).isEqualTo("Question title");
+            assertThat(update.author()).isEqualTo("bob");
+            assertThat(update.preview()).isEqualTo("Comment body");
+        });
     }
 
     @Test
@@ -121,8 +127,13 @@ class StackOverflowLinkUpdateHandlerTest {
         String longBody = "x".repeat(250);
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
-                        123L, "Question title", "Question body", "https://stackoverflow.com/questions/123/title",
-                        null, 1_700_000_000L, new StackExchangeUserResponse(1L, "question-author", null))));
+                        123L,
+                        "Question title",
+                        "Question body",
+                        "https://stackoverflow.com/questions/123/title",
+                        null,
+                        1_700_000_000L,
+                        new StackExchangeUserResponse(1L, "question-author", null))));
         when(stackoverflowClient.getQuestionAnswers(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of(new StackOverflowAnswerResponse(
                         10L,
@@ -146,8 +157,13 @@ class StackOverflowLinkUpdateHandlerTest {
     void checkUpdates_whenAnswerBodyContainsHtml_thenRemovesTagsFromPreview() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
-                        123L, "Question title", "Question body", "https://stackoverflow.com/questions/123/title",
-                        null, 1_700_000_000L, new StackExchangeUserResponse(1L, "question-author", null))));
+                        123L,
+                        "Question title",
+                        "Question body",
+                        "https://stackoverflow.com/questions/123/title",
+                        null,
+                        1_700_000_000L,
+                        new StackExchangeUserResponse(1L, "question-author", null))));
         when(stackoverflowClient.getQuestionAnswers(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of(new StackOverflowAnswerResponse(
                         10L,

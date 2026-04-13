@@ -28,10 +28,10 @@ public class HttpUpdateSender implements UpdateSender {
 
         if (!isValid(update)) {
             log.atWarn()
-                .addKeyValue("linkId", update.id())
-                .addKeyValue("url", update.url())
-                .addKeyValue("chatCount", update.tgChatIds().size())
-                .log("Skip bot notification: invalid update payload");
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
+                    .log("Skip bot notification: invalid update payload");
             return false;
         }
 
@@ -40,25 +40,25 @@ public class HttpUpdateSender implements UpdateSender {
             return true;
         } catch (Exception ex) {
             log.atWarn()
-                .addKeyValue("linkId", update.id())
-                .addKeyValue("url", update.url())
-                .addKeyValue("chatCount", update.tgChatIds().size())
-                .addKeyValue("errorMessage", ex.getMessage())
-                .setCause(ex)
-                .log("Bot notification failed");
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("Bot notification failed");
             return false;
         }
     }
 
     private boolean isValid(LinkUpdate update) {
         return update != null
-            && update.id() != null
-            && update.id() > 0
-            && update.url() != null
-            && !update.url().isBlank()
-            && update.description() != null
-            && !update.description().isBlank()
-            && update.tgChatIds() != null
-            && !update.tgChatIds().isEmpty();
+                && update.id() != null
+                && update.id() > 0
+                && update.url() != null
+                && !update.url().isBlank()
+                && update.description() != null
+                && !update.description().isBlank()
+                && update.tgChatIds() != null
+                && !update.tgChatIds().isEmpty();
     }
 }

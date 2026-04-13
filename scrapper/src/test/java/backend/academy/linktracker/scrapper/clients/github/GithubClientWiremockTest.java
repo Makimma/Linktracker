@@ -36,9 +36,8 @@ class GithubClientWiremockTest {
         wireMockServer.start();
         configureFor("localhost", wireMockServer.port());
 
-        RestClient restClient = RestClient.builder()
-                .baseUrl(wireMockServer.baseUrl())
-                .build();
+        RestClient restClient =
+                RestClient.builder().baseUrl(wireMockServer.baseUrl()).build();
 
         GithubApi githubApi = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
                 .build()
@@ -90,8 +89,7 @@ class GithubClientWiremockTest {
 
     @Test
     void getRepositoryIssues_whenApiReturnsEmptyArray_thenReturnsEmptyList() {
-        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
-                .willReturn(okJson("[]")));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(okJson("[]")));
 
         List<GithubIssueResponse> result =
                 githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
@@ -101,22 +99,20 @@ class GithubClientWiremockTest {
 
     @Test
     void getRepositoryIssues_whenApiReturnsUnauthorized_thenThrowsExternalApiException() {
-        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
-                .willReturn(unauthorized()));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(unauthorized()));
 
-        assertThatThrownBy(
-                        () -> githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+        assertThatThrownBy(() ->
+                        githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("authentication failed");
     }
 
     @Test
     void getRepositoryIssues_whenApiReturnsServerError_thenThrowsExternalApiException() {
-        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
-                .willReturn(serverError()));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(serverError()));
 
-        assertThatThrownBy(
-                        () -> githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+        assertThatThrownBy(() ->
+                        githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("error status 500");
     }

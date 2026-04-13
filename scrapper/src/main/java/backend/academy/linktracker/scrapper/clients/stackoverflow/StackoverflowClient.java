@@ -89,7 +89,9 @@ public class StackoverflowClient {
                     .setCause(ex)
                     .log("StackOverflow API returned error status");
             throw new ExternalApiException(
-                    "StackOverflow API returned error status " + ex.getStatusCode().value() + " for " + resource, ex);
+                    "StackOverflow API returned error status "
+                            + ex.getStatusCode().value() + " for " + resource,
+                    ex);
         } catch (RestClientException ex) {
             log.atWarn()
                     .addKeyValue("ids", ids)

@@ -49,18 +49,17 @@ class GithubLinkUpdateHandlerTest {
                 new GithubUserResponse("alice", "https://github.com/alice"),
                 null);
         Instant lastUpdatedAt = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100)).thenReturn(List.of(response));
+        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
+                .thenReturn(List.of(response));
 
         List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
-        assertThat(result)
-                .singleElement()
-                .satisfies(update -> {
-                    assertThat(update.updateTime()).isEqualTo(createdAt);
-                    assertThat(update.title()).isEqualTo("Issue title");
-                    assertThat(update.author()).isEqualTo("alice");
-                    assertThat(update.preview()).isEqualTo("Issue body");
-                });
+        assertThat(result).singleElement().satisfies(update -> {
+            assertThat(update.updateTime()).isEqualTo(createdAt);
+            assertThat(update.title()).isEqualTo("Issue title");
+            assertThat(update.author()).isEqualTo("alice");
+            assertThat(update.preview()).isEqualTo("Issue body");
+        });
         verify(githubClient).getRepositoryIssues("user", "repo", lastUpdatedAt, 100);
     }
 
@@ -76,14 +75,18 @@ class GithubLinkUpdateHandlerTest {
                 createdAt,
                 createdAt,
                 new GithubUserResponse("alice", "https://github.com/alice"),
-                new GithubPullRequestMarkerResponse("https://api.github.com/repos/user/repo/pulls/42",
-                        "https://github.com/user/repo/pull/42"));
+                new GithubPullRequestMarkerResponse(
+                        "https://api.github.com/repos/user/repo/pulls/42", "https://github.com/user/repo/pull/42"));
         Instant lastUpdatedAt = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100)).thenReturn(List.of(response));
+        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
+                .thenReturn(List.of(response));
 
         List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
-        assertThat(result).singleElement().extracting(DetectedUpdate::url).isEqualTo("https://github.com/user/repo/pull/42");
+        assertThat(result)
+                .singleElement()
+                .extracting(DetectedUpdate::url)
+                .isEqualTo("https://github.com/user/repo/pull/42");
     }
 
     @Test
@@ -100,7 +103,8 @@ class GithubLinkUpdateHandlerTest {
                 createdAt,
                 new GithubUserResponse("alice", "https://github.com/alice"),
                 null);
-        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100)).thenReturn(List.of(response));
+        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
+                .thenReturn(List.of(response));
 
         List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
@@ -122,7 +126,8 @@ class GithubLinkUpdateHandlerTest {
                 createdAt,
                 new GithubUserResponse("alice", "https://github.com/alice"),
                 null);
-        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100)).thenReturn(List.of(response));
+        when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
+                .thenReturn(List.of(response));
 
         List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 

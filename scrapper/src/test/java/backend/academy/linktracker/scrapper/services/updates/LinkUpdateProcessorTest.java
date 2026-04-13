@@ -124,9 +124,11 @@ class LinkUpdateProcessorTest {
         when(firstHandler.checkUpdates(successfulLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(failedSubscription));
         mockSubscriptions(20L, List.of(successfulSubscription));
-        when(updateSender.send(argThat(notification -> notification != null && notification.linkId().equals(LINK_ID))))
+        when(updateSender.send(argThat(notification ->
+                        notification != null && notification.linkId().equals(LINK_ID))))
                 .thenReturn(false);
-        when(updateSender.send(argThat(notification -> notification != null && notification.linkId().equals(20L))))
+        when(updateSender.send(argThat(notification ->
+                        notification != null && notification.linkId().equals(20L))))
                 .thenReturn(true);
 
         processor.process();
@@ -183,7 +185,8 @@ class LinkUpdateProcessorTest {
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
         when(firstHandler.checkUpdates(link))
-                .thenReturn(List.of(detectedUpdate(CURRENT_UPDATED_AT.minusSeconds(1)), detectedUpdate(CURRENT_UPDATED_AT)));
+                .thenReturn(List.of(
+                        detectedUpdate(CURRENT_UPDATED_AT.minusSeconds(1)), detectedUpdate(CURRENT_UPDATED_AT)));
 
         processor.process();
 
@@ -221,9 +224,10 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender).send(argThat(notification -> notification.description().contains("Заголовок: first-title")
-                && notification.description().contains("Заголовок: second-title")
-                && !notification.description().contains("old-title")));
+        verify(updateSender)
+                .send(argThat(notification -> notification.description().contains("Заголовок: first-title")
+                        && notification.description().contains("Заголовок: second-title")
+                        && !notification.description().contains("old-title")));
     }
 
     @Test
@@ -295,12 +299,13 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender).send(argThat(notification -> notification.linkId().equals(LINK_ID)
-                && notification.url().equals(GITHUB_URL)
-                && notification.chatIds().equals(List.of(CHAT_ID))
-                && notification.description().contains("Не удалось проверить обновления по ссылке")
-                && notification.description().contains(GITHUB_URL)
-                && notification.description().contains("Причина: Boom")));
+        verify(updateSender)
+                .send(argThat(notification -> notification.linkId().equals(LINK_ID)
+                        && notification.url().equals(GITHUB_URL)
+                        && notification.chatIds().equals(List.of(CHAT_ID))
+                        && notification.description().contains("Не удалось проверить обновления по ссылке")
+                        && notification.description().contains(GITHUB_URL)
+                        && notification.description().contains("Причина: Boom")));
         verify(linkService, never()).save(any());
     }
 
@@ -317,7 +322,8 @@ class LinkUpdateProcessorTest {
     }
 
     private void mockSubscriptions(Long linkId, List<Subscription> firstPage) {
-        Long lastSeenSubscriptionId = firstPage.isEmpty() ? null : firstPage.getLast().getId();
+        Long lastSeenSubscriptionId =
+                firstPage.isEmpty() ? null : firstPage.getLast().getId();
         when(subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, 500, null))
                 .thenReturn(firstPage);
         when(subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, 500, lastSeenSubscriptionId))

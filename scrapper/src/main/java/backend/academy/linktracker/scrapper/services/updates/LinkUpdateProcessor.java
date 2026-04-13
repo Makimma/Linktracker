@@ -108,8 +108,10 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        Instant newUpdatedAt =
-                freshUpdates.stream().map(DetectedUpdate::updateTime).max(Comparator.naturalOrder()).orElseThrow();
+        Instant newUpdatedAt = freshUpdates.stream()
+                .map(DetectedUpdate::updateTime)
+                .max(Comparator.naturalOrder())
+                .orElseThrow();
         List<Long> chatIds = loadChatIds(link.getId());
         UpdateNotification notification =
                 new UpdateNotification(link.getId(), link.getUrl(), buildDescription(freshUpdates), chatIds);
@@ -138,12 +140,7 @@ public class LinkUpdateProcessor {
     }
 
     private String formatUpdate(DetectedUpdate update) {
-        return """
-                Заголовок: %s
-                Автор: %s
-                Время: %s
-                Превью: %s
-                """
+        return ("Заголовок: %s%n" + "Автор: %s%n" + "Время: %s%n" + "Превью: %s")
                 .formatted(
                         valueOrDash(update.title()),
                         valueOrDash(update.author()),
@@ -190,14 +187,12 @@ public class LinkUpdateProcessor {
     }
 
     private void notifyLinkProcessingFailure(Link link, String reason) {
-        String description = """
-                Не удалось проверить обновления по ссылке: %s
-                Причина: %s
-                """
+        String description = ("Не удалось проверить обновления по ссылке: %s%n" + "Причина: %s")
                 .formatted(link.getUrl(), valueOrDash(normalizeReason(reason)))
                 .stripTrailing();
 
-        if (!updateSender.send(new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId())))) {
+        if (!updateSender.send(
+                new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId())))) {
             log.atWarn()
                     .addKeyValue("linkId", link.getId())
                     .addKeyValue("url", link.getUrl())
