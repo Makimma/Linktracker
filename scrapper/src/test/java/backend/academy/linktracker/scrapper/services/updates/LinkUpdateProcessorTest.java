@@ -1,9 +1,8 @@
-package backend.academy.linktracker.scrapper.services;
+package backend.academy.linktracker.scrapper.services.updates;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -11,7 +10,6 @@ import static org.mockito.Mockito.same;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.Tag;
@@ -19,7 +17,8 @@ import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.DetectedUpdate;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
-import backend.academy.linktracker.scrapper.requests.LinkUpdate;
+import backend.academy.linktracker.scrapper.services.LinkService;
+import backend.academy.linktracker.scrapper.services.SubscriptionService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -40,17 +39,21 @@ class LinkUpdateProcessorTest {
     private static final Instant CURRENT_UPDATED_AT = Instant.parse("2026-03-10T10:00:00Z");
     private static final Instant NEW_UPDATED_AT = Instant.parse("2026-03-10T12:00:00Z");
 
-    private final BotClient botClient = Mockito.mock(BotClient.class);
     private final LinkService linkService = Mockito.mock(LinkService.class);
     private final LinkUpdateHandler firstHandler = Mockito.mock(LinkUpdateHandler.class);
     private final LinkUpdateHandler secondHandler = Mockito.mock(LinkUpdateHandler.class);
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
     private final SchedulerProperties schedulerProperties = schedulerProperties();
     private final ExecutorService executorService = Executors.newFixedThreadPool(4);
+    private final UpdateSender updateSender = Mockito.mock(UpdateSender.class);
 
     private final LinkUpdateProcessor processor = new LinkUpdateProcessor(
-            botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService, schedulerProperties,
-            executorService);
+            linkService,
+            List.of(firstHandler, secondHandler),
+            subscriptionService,
+            schedulerProperties,
+            executorService,
+            updateSender);
 
     @AfterEach
     void tearDown() {
@@ -66,13 +69,13 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient)
-                .sendUpdate(argThat(update -> update.id().equals(LINK_ID)
-                        && update.url().equals(GITHUB_URL)
-                        && update.description().contains("Заголовок: title")
-                        && update.description().contains("Автор: author")
-                        && update.description().contains("Превью: preview")
-                        && update.tgChatIds().equals(List.of(CHAT_ID))));
+        verify(updateSender)
+                .send(argThat(notification -> notification.linkId().equals(LINK_ID)
+                        && notification.url().equals(GITHUB_URL)
+                        && notification.description().contains("Заголовок: title")
+                        && notification.description().contains("Автор: author")
+                        && notification.description().contains("Превью: preview")
+                        && notification.chatIds().equals(List.of(CHAT_ID))));
         verify(linkService).save(same(link));
         assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
@@ -86,30 +89,30 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(updateSender, never()).send(any());
         verify(linkService, never()).save(any());
     }
 
     @Test
-    void process_whenBotNotificationFails_thenPersistsNewTimestampBeforeSend() {
+    void process_whenNotificationSendingFails_thenPersistsNewTimestampBeforeSend() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         mockSubscriptions(LINK_ID, List.of(subscription));
-        doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
+        when(updateSender.send(any(UpdateNotification.class))).thenReturn(false);
 
         processor.process();
 
         verify(linkService).save(same(link));
-        verify(botClient).sendUpdate(any(LinkUpdate.class));
-        var callOrder = inOrder(linkService, botClient);
+        verify(updateSender).send(any(UpdateNotification.class));
+        var callOrder = inOrder(linkService, updateSender);
         callOrder.verify(linkService).save(same(link));
-        callOrder.verify(botClient).sendUpdate(any(LinkUpdate.class));
+        callOrder.verify(updateSender).send(any(UpdateNotification.class));
         assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
 
     @Test
-    void process_whenBotNotificationFailsForOneLink_thenContinuesProcessingNextLink() {
+    void process_whenNotificationSendingFailsForOneLink_thenContinuesProcessingNextLink() {
         Link failedLink = trackedGithubLink();
         Link successfulLink = new Link(20L, "https://github.com/user/another-repo", CURRENT_UPDATED_AT);
         Subscription failedSubscription = trackedSubscription();
@@ -121,14 +124,10 @@ class LinkUpdateProcessorTest {
         when(firstHandler.checkUpdates(successfulLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(failedSubscription));
         mockSubscriptions(20L, List.of(successfulSubscription));
-
-        doAnswer(invocation -> {
-            LinkUpdate update = invocation.getArgument(0);
-            if (update.id().equals(LINK_ID)) {
-                throw new IllegalStateException("boom");
-            }
-            return null;
-        }).when(botClient).sendUpdate(any(LinkUpdate.class));
+        when(updateSender.send(argThat(notification -> notification != null && notification.linkId().equals(LINK_ID))))
+                .thenReturn(false);
+        when(updateSender.send(argThat(notification -> notification != null && notification.linkId().equals(20L))))
+                .thenReturn(true);
 
         processor.process();
 
@@ -136,20 +135,20 @@ class LinkUpdateProcessorTest {
     }
 
     @Test
-    void process_whenNoSubscribersExist_thenPersistsTimestampWithoutBotCall() {
+    void process_whenNoSubscribersExist_thenPersistsTimestampWithoutTransportCall() {
         Link link = trackedGithubLink();
         matchingHandlerFindsUpdate(link);
         mockSubscriptions(LINK_ID, List.of());
 
         processor.process();
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(updateSender, never()).send(any());
         verify(linkService).save(same(link));
         assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
 
     @Test
-    void process_whenUpdatePayloadIsInvalid_thenSkipsBotCallAndDoesNotPersistTimestamp() {
+    void process_whenUpdatePayloadIsInvalid_thenSkipsNotificationAndDoesNotPersistTimestamp() {
         Link link = link("");
         Subscription subscription = trackedSubscription();
         mockPages(List.of(link));
@@ -159,7 +158,7 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(updateSender, never()).send(any());
         verify(linkService, never()).save(any());
     }
 
@@ -175,7 +174,7 @@ class LinkUpdateProcessorTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("boom");
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(updateSender, never()).send(any());
     }
 
     @Test
@@ -188,7 +187,7 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient, never()).sendUpdate(any());
+        verify(updateSender, never()).send(any());
         verify(linkService, never()).save(any());
     }
 
@@ -222,9 +221,9 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient).sendUpdate(argThat(update -> update.description().contains("Заголовок: first-title")
-                && update.description().contains("Заголовок: second-title")
-                && !update.description().contains("old-title")));
+        verify(updateSender).send(argThat(notification -> notification.description().contains("Заголовок: first-title")
+                && notification.description().contains("Заголовок: second-title")
+                && !notification.description().contains("old-title")));
     }
 
     @Test
@@ -255,7 +254,7 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(botClient).sendUpdate(argThat(update -> update.tgChatIds().equals(List.of(CHAT_ID, 2L))));
+        verify(updateSender).send(argThat(notification -> notification.chatIds().equals(List.of(CHAT_ID, 2L))));
     }
 
     @Test
@@ -331,6 +330,7 @@ class LinkUpdateProcessorTest {
     private static SchedulerProperties schedulerProperties() {
         SchedulerProperties properties = new SchedulerProperties();
         properties.setBatchSize(500);
+        properties.setParallelism(4);
         return properties;
     }
 }

@@ -1,0 +1,59 @@
+package backend.academy.linktracker.scrapper.services.updates;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import backend.academy.linktracker.scrapper.clients.bot.BotClient;
+import backend.academy.linktracker.scrapper.requests.LinkUpdate;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+class HttpUpdateSenderTest {
+
+    private final BotClient botClient = Mockito.mock(BotClient.class);
+    private final HttpUpdateSender updateSender = new HttpUpdateSender(botClient);
+
+    @Test
+    void send_whenChatIdsAreEmpty_thenReturnsTrueWithoutBotCall() {
+        boolean sent = updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
+
+        assertThat(sent).isTrue();
+        verify(botClient, never()).sendUpdate(any());
+    }
+
+    @Test
+    void send_whenPayloadIsValid_thenDelegatesToBotClient() {
+        boolean sent = updateSender.send(
+                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
+
+        assertThat(sent).isTrue();
+        verify(botClient).sendUpdate(argThat(update -> update.id().equals(1L)
+                && update.url().equals("https://github.com/user/repo")
+                && update.description().equals("description")
+                && update.tgChatIds().equals(List.of(10L, 20L))));
+    }
+
+    @Test
+    void send_whenPayloadIsInvalid_thenReturnsFalse() {
+        boolean sent = updateSender.send(new UpdateNotification(null, "", "", List.of(10L)));
+
+        assertThat(sent).isFalse();
+        verify(botClient, never()).sendUpdate(any());
+    }
+
+    @Test
+    void send_whenBotClientFails_thenReturnsFalse() {
+        doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
+
+        boolean sent =
+                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
+
+        assertThat(sent).isFalse();
+        verify(botClient).sendUpdate(any(LinkUpdate.class));
+    }
+}
