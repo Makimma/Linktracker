@@ -9,15 +9,19 @@ public interface LinkRepository {
 
     Link save(Link link);
 
+    Link getOrCreate(Link link);
+
     Optional<Link> findById(Long id);
 
     Optional<Link> findByUrl(String url);
 
     boolean existsByUrl(String url);
 
-    void delete(Long id);
+    void deleteById(Long id);
 
-    void deleteAll(Set<Long> ids);
+    void deleteAllByIds(Set<Long> ids);
 
     List<Link> findAll();
+
+    List<Link> findPageAfterId(int limit, Long lastSeenId);
 }

@@ -1,14 +1,23 @@
 package backend.academy.linktracker.scrapper.entities;
 
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.Setter;
+import lombok.NoArgsConstructor;
 
 @Getter
-@Setter
-@AllArgsConstructor
-@EqualsAndHashCode(of = "id")
+@Entity
+@Table(name = "telegram_chat")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TelegramChat {
-    private Long id;
+    @Id
+    @Column(name = "chat_id")
+    private Long chatId;
+
+    public TelegramChat(Long chatId) {
+        this.chatId = chatId;
+    }
 }

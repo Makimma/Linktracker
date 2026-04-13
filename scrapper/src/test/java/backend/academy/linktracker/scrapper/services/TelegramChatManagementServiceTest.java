@@ -36,13 +36,13 @@ class TelegramChatManagementServiceTest {
 
     @Test
     void deleteChat_whenChatDoesNotExist_thenDoesNotRemoveSubscriptionsOrDeleteChat() {
-        doThrow(new NotFoundException("Chat doesn't exist"))
+        doThrow(new NotFoundException("Chat doesn't exist: chatId=" + CHAT_ID))
                 .when(telegramChatService)
                 .ensureExists(CHAT_ID);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.deleteChat(CHAT_ID))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage("Chat doesn't exist");
+                .hasMessage("Chat doesn't exist: chatId=" + CHAT_ID);
 
         verify(subscriptionService, never()).removeSubscriptionsByChatId(CHAT_ID);
         verify(telegramChatService, never()).deleteChat(CHAT_ID);

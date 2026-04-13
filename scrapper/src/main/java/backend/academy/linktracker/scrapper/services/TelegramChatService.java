@@ -1,22 +1,26 @@
 package backend.academy.linktracker.scrapper.services;
 
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.TelegramChatRepository;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class TelegramChatService {
 
     private final TelegramChatRepository telegramChatRepository;
 
+    @Transactional
     public void createChat(Long id) {
         if (telegramChatRepository.existsById(id)) {
-            throw new AlreadyExistsException("Chat already exists");
+            throw AlreadyExistsException.chat(id);
         }
-        telegramChatRepository.save(id);
+        telegramChatRepository.save(new TelegramChat(id));
     }
 
     public boolean exists(Long id) {
@@ -25,12 +29,12 @@ public class TelegramChatService {
 
     public void ensureExists(Long id) {
         if (!telegramChatRepository.existsById(id)) {
-            throw new NotFoundException("Chat doesn't exist");
+            throw NotFoundException.chat(id);
         }
     }
 
+    @Transactional
     public void deleteChat(Long id) {
-        ensureExists(id);
         telegramChatRepository.deleteById(id);
     }
 }

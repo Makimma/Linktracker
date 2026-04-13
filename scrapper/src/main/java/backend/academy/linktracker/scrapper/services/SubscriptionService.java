@@ -2,8 +2,10 @@ package backend.academy.linktracker.scrapper.services;
 
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
-import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
+import backend.academy.linktracker.scrapper.entities.Tag;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.scrapper.exceptions.ConflictException;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
 import java.time.Clock;
@@ -11,11 +13,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class SubscriptionService {
 
     private final Clock clock;
@@ -23,24 +29,38 @@ public class SubscriptionService {
     private final TelegramChatService telegramChatService;
     private final SubscriptionRepository subscriptionRepository;
 
+    @Transactional
     public Subscription subscribe(Long chatId, String url, List<String> tags) {
         ensureChatExists(chatId);
 
-        // if link doesn't exist, create new one, otherwise get it from db
-        Link link = linkService.findByUrl(url).orElseGet(() -> linkService.save(new Link(url, clock.instant())));
+        Link link = linkService.getOrCreate(new Link(url, clock.instant()));
 
-        // if already subscribed, throw exception
         subscriptionRepository.findByChatIdAndLinkId(chatId, link.getId()).ifPresent(subscription -> {
-            throw new AlreadyExistsException("Already subscribed to this link");
+            throw AlreadyExistsException.subscription(chatId, link.getId(), url);
         });
 
-        Subscription subscription = new Subscription();
-        subscription.setKey(new SubscriptionKey(chatId, link.getId()));
-        subscription.setTags(tags != null ? tags : List.of());
+        Set<Tag> tagEntities = tags == null
+                ? Set.of()
+                : tags.stream()
+                        .map(String::trim)
+                        .filter(tag -> !tag.isBlank())
+                        .distinct()
+                        .map(Tag::new)
+                        .collect(Collectors.toSet());
 
-        return subscriptionRepository.save(subscription);
+        Subscription subscription = new Subscription(new TelegramChat(chatId), link, tagEntities);
+
+        try {
+            return subscriptionRepository.save(subscription);
+        } catch (DataIntegrityViolationException ex) {
+            if (isConstraintViolation(ex, "uq_subscription_chat_link")) {
+                throw ConflictException.subscription(chatId, link.getId(), url);
+            }
+            throw ex;
+        }
     }
 
+    @Transactional
     public Subscription unsubscribe(Long chatId, String url) {
         ensureChatExists(chatId);
 
@@ -48,8 +68,8 @@ public class SubscriptionService {
 
         Subscription subscription = subscriptionRepository
                 .findByChatIdAndLinkId(chatId, link.getId())
-                .orElseThrow(() -> new NotFoundException("Subscription not found"));
-        subscriptionRepository.delete(subscription.getKey());
+                .orElseThrow(() -> NotFoundException.subscription(chatId, link.getId(), url));
+        subscriptionRepository.deleteById(subscription.getId());
 
         if (!subscriptionRepository.existsByLinkId(link.getId())) {
             linkService.delete(link);
@@ -64,18 +84,16 @@ public class SubscriptionService {
         return subscriptionRepository.findByChatId(chatId);
     }
 
-    public List<Subscription> getAllSubscriptions() {
-        return subscriptionRepository.findAll();
+    public List<Subscription> getSubscriptionsByLinkIdAfterId(Long linkId, int limit, Long lastSeenSubscriptionId) {
+        return subscriptionRepository.findByLinkIdAfterId(linkId, limit, lastSeenSubscriptionId);
     }
 
-    public List<Subscription> getSubscriptionsByLinkId(Long linkId) {
-        return subscriptionRepository.findByLinkId(linkId);
-    }
-
+    @Transactional
     public void removeSubscriptionsByChatId(Long chatId) {
         List<Subscription> removedSubscriptions = subscriptionRepository.deleteByChatId(chatId);
         Set<Long> affectedLinkIds = removedSubscriptions.stream()
-                .map(subscription -> subscription.getKey().linkId())
+                .map(Subscription::getLink)
+                .map(Link::getId)
                 .collect(Collectors.toSet());
 
         Set<Long> stillUsedLinkIds = subscriptionRepository.findExistingLinkIds(affectedLinkIds);
@@ -87,7 +105,21 @@ public class SubscriptionService {
 
     private void ensureChatExists(Long chatId) {
         if (!telegramChatService.exists(chatId)) {
-            throw new NotFoundException("Chat doesn't exist");
+            throw NotFoundException.chat(chatId);
         }
+    }
+
+    private boolean isConstraintViolation(Throwable ex, String constraintName) {
+        Throwable current = ex;
+
+        while (current != null) {
+            if (current instanceof ConstraintViolationException constraintViolationException
+                    && constraintName.equals(constraintViolationException.getConstraintName())) {
+                return true;
+            }
+            current = current.getCause();
+        }
+
+        return false;
     }
 }

@@ -6,21 +6,23 @@ import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class LinkService {
 
     private final LinkRepository linkRepository;
 
     public Link getLink(String url) {
-        return linkRepository.findByUrl(url).orElseThrow(() -> new NotFoundException("Link not found"));
+        return linkRepository.findByUrl(url).orElseThrow(() -> NotFoundException.linkByUrl(url));
     }
 
     public Link getLink(Long id) {
-        return linkRepository.findById(id).orElseThrow(() -> new NotFoundException("Link not found"));
+        return linkRepository.findById(id).orElseThrow(() -> NotFoundException.linkById(id));
     }
 
     public Optional<Link> findByUrl(String url) {
@@ -31,15 +33,27 @@ public class LinkService {
         return linkRepository.findAll();
     }
 
+    @Transactional
     public Link save(Link link) {
         return linkRepository.save(link);
     }
 
-    public void delete(Link link) {
-        linkRepository.delete(link.getId());
+    @Transactional
+    public Link getOrCreate(Link link) {
+        return linkRepository.getOrCreate(link);
     }
 
+    @Transactional
+    public void delete(Link link) {
+        linkRepository.deleteById(link.getId());
+    }
+
+    @Transactional
     public void deleteAllByIds(Set<Long> ids) {
-        linkRepository.deleteAll(ids);
+        linkRepository.deleteAllByIds(ids);
+    }
+
+    public List<Link> getPageAfterId(int limit, Long lastSeenId) {
+        return linkRepository.findPageAfterId(limit, lastSeenId);
     }
 }

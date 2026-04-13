@@ -5,11 +5,11 @@ import backend.academy.linktracker.scrapper.requests.AddLinkRequest;
 import backend.academy.linktracker.scrapper.requests.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.responses.LinkResponse;
 import backend.academy.linktracker.scrapper.responses.ListLinksResponse;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class LinkManagementService {
 
     private final LinkService linkService;

@@ -5,9 +5,9 @@ import java.util.Optional;
 
 public interface TrackSessionRepository {
 
-    Optional<TrackSession> findByChatId(Long chatId);
-
     TrackSession save(TrackSession session);
+
+    Optional<TrackSession> findByChatId(Long chatId);
 
     boolean existsByChatId(Long chatId);
 

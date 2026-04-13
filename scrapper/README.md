@@ -1,6 +1,6 @@
 # Scrapper
 
-Сервис `scrapper` хранит чаты и подписки, периодически проверяет ссылки и отправляет уведомления в `bot`.
+Сервис `scrapper` хранит чаты, ссылки, подписки и теги, периодически проверяет ссылки на обновления и отправляет уведомления в `bot`.
 
 ## Что реализовано
 
@@ -10,12 +10,16 @@
   - `GET /links`
   - `POST /links`
   - `DELETE /links`
-- in-memory репозитории для чатов, ссылок и подписок
+- PostgreSQL как основное хранилище данных
+- SQL-миграции через Liquibase
+- 2 способа работы с БД:
+  - `sql` через `NamedParameterJdbcTemplate`
+  - `orm` через Spring Data JPA / Hibernate
+- переключение реализации через `app.database.access-type`
 - HTTP-клиенты GitHub и StackOverflow
-- Scheduler
-- REST клиент для отправки обновлений в `bot`
-- gRPC сервер для операций `bot -> scrapper`
-- gRPC клиент для отправки обновлений `scrapper -> bot`
+- scheduler для проверки ссылок
+- REST-клиент и gRPC-клиент для отправки обновлений в `bot`
+- gRPC-сервер для операций `bot -> scrapper`
 - unit, integration и e2e тесты
 
 ## Порты
@@ -25,9 +29,18 @@
 
 ## Конфигурация
 
-Основные настройки лежат в [application.yaml](/C:/Users/wifid/IdeaProjects/link-tracker/scrapper/src/main/resources/application.yaml).
+Основные настройки лежат в `src/main/resources/application.yaml`.
 
-Переменные окружения:
+Переменные для PostgreSQL задаются через корневой `.env`.
+
+Для локального запуска должны быть заданы:
+
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+
+Токены внешних API хранятся в `API-tokens.env`.
+
+Минимально для запуска `scrapper` должны быть доступны:
 
 ```powershell
 $env:GITHUB_TOKEN="<github-token>"
@@ -36,13 +49,31 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 ```
 
 Основные параметры:
-- `app.bot.url` — REST URL `bot`
-- `app.bot-grpc.host` / `app.bot-grpc.port` — gRPC адрес `bot`
-- `app.scheduler.delay` — период проверки ссылок
-- `app.github.*` — настройки GitHub API
-- `app.stackoverflow.*` — настройки StackOverflow API
 
-## Запуск
+- `spring.datasource.*` - подключение к PostgreSQL
+- `app.database.access-type` - способ доступа к БД: `sql` или `orm`
+- `app.bot.url` - REST URL `bot`
+- `app.bot-grpc.host` / `app.bot-grpc.port` - gRPC адрес `bot`
+- `app.scheduler.delay` - период проверки ссылок
+- `app.github.*` - настройки GitHub API
+- `app.stackoverflow.*` - настройки StackOverflow API
+
+## Миграции
+
+Liquibase migrations лежат в корневом каталоге `migrations`.
+
+При локальном запуске через Compose миграции выполняются отдельным шагом сервисом `liquibase-migrations`.
+
+## Локальный запуск
+
+Сначала нужно поднять БД и применить миграции:
+
+```powershell
+docker compose up -d db
+docker compose run --rm liquibase-migrations
+```
+
+После этого можно запускать `scrapper` из IDE или через Maven:
 
 ```powershell
 .\mvnw.cmd -pl scrapper -am spring-boot:run
@@ -62,10 +93,14 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 .\mvnw.cmd -pl scrapper -am clean compile spotless:check modernizer:modernizer spotbugs:check pmd:check pmd:cpd-check
 ```
 
-## Примечание по transport
+## Transport
 
-Поддерживаются оба варианта взаимодействия: REST и gRPC.
-Транспорт для клиента `bot` в модуле `scrapper` выбирается через property `app.bot-client.transport`.
+Поддерживаются оба варианта взаимодействия с `bot`: REST и gRPC.
+
+Транспорт выбирается через property `app.bot-client.transport`.
+
 Поддерживаемые значения:
+
 - `rest`
 - `grpc`
+
