@@ -283,6 +283,27 @@ class LinkUpdateProcessorTest {
         assertThat(future.isDone()).isTrue();
     }
 
+    @Test
+    void process_whenHandlerThrows_thenSendsFailureNotificationToSubscribers() {
+        Link link = trackedGithubLink();
+        Subscription subscription = trackedSubscription();
+        mockPages(List.of(link));
+        when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
+        when(firstHandler.checkUpdates(link)).thenThrow(new IllegalStateException("boom"));
+        mockSubscriptions(LINK_ID, List.of(subscription));
+        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
+
+        processor.process();
+
+        verify(updateSender).send(argThat(notification -> notification.linkId().equals(LINK_ID)
+                && notification.url().equals(GITHUB_URL)
+                && notification.chatIds().equals(List.of(CHAT_ID))
+                && notification.description().contains("Не удалось проверить обновления по ссылке")
+                && notification.description().contains(GITHUB_URL)
+                && notification.description().contains("Причина: Boom")));
+        verify(linkService, never()).save(any());
+    }
+
     private void matchingHandlerFindsUpdate(Link link) {
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);

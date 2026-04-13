@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
@@ -68,6 +69,8 @@ public class LinkUpdateProcessor {
                                 .addKeyValue("errorMessage", ex.getMessage())
                                 .setCause(ex)
                                 .log("Error processing link");
+
+                        notifyLinkProcessingFailure(link, ex.getMessage());
                     }
                 }
                 return null;
@@ -184,5 +187,31 @@ public class LinkUpdateProcessor {
         } while (!subscriptions.isEmpty());
 
         return chatIds;
+    }
+
+    private void notifyLinkProcessingFailure(Link link, String reason) {
+        String description = """
+                Не удалось проверить обновления по ссылке: %s
+                Причина: %s
+                """
+                .formatted(link.getUrl(), valueOrDash(normalizeReason(reason)))
+                .stripTrailing();
+
+        if (!updateSender.send(new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId())))) {
+            log.atWarn()
+                    .addKeyValue("linkId", link.getId())
+                    .addKeyValue("url", link.getUrl())
+                    .addKeyValue("errorMessage", reason)
+                    .log("Failed to notify chats about link processing error");
+        }
+    }
+
+    private String normalizeReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            return null;
+        }
+
+        String trimmed = reason.trim();
+        return trimmed.substring(0, 1).toUpperCase(Locale.ROOT) + trimmed.substring(1);
     }
 }
