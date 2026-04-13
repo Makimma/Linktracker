@@ -4,10 +4,12 @@ import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
+import backend.academy.linktracker.scrapper.handlers.DetectedUpdate;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +51,11 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
+        List<DetectedUpdate> updates = handler.checkUpdates(link);
+        Instant newUpdatedAt = updates.stream()
+                .map(DetectedUpdate::updateTime)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
         Instant currentUpdatedAt = link.getLastUpdatedAt();
 
         boolean hasUpdate = newUpdatedAt != null && newUpdatedAt.isAfter(currentUpdatedAt);

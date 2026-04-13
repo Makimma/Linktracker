@@ -1,10 +1,10 @@
 package backend.academy.linktracker.scrapper.handlers;
 
-import java.time.Instant;
-import java.util.Optional;
+import backend.academy.linktracker.scrapper.entities.Link;
+import java.util.List;
 
 public interface LinkUpdateHandler {
     boolean supports(String url);
 
-    Optional<Instant> checkUpdate(String url);
+    List<DetectedUpdate> checkUpdates(Link link);
 }

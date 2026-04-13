@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.handlers;
 
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
+import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.responses.QuestionItem;
 import java.net.URI;
 import java.time.Instant;
@@ -23,15 +24,16 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     @Override
-    public Optional<Instant> checkUpdate(String url) {
-        Long questionId = parseQuestionId(url).orElseThrow();
+    public List<DetectedUpdate> checkUpdates(Link link) {
+        Long questionId = parseQuestionId(link.getUrl()).orElseThrow();
         List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId));
 
-        if (questions.isEmpty()) {
-            return Optional.empty();
-        }
-
-        return questions.stream().findFirst().flatMap(this::resolveUpdatedAt);
+        return questions.stream()
+                .findFirst()
+                .flatMap(this::toDetectedUpdate)
+                .filter(update -> update.updateTime().isAfter(link.getLastUpdatedAt()))
+                .map(List::of)
+                .orElseGet(List::of);
     }
 
     private Optional<Long> parseQuestionId(String rawUrl) {
@@ -56,10 +58,16 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         }
     }
 
-    private Optional<Instant> resolveUpdatedAt(QuestionItem question) {
+    private Optional<DetectedUpdate> toDetectedUpdate(QuestionItem question) {
         if (question == null || question.lastActivityDate() == null) {
             return Optional.empty();
         }
-        return Optional.of(Instant.ofEpochSecond(question.lastActivityDate()));
+        String author = question.owner() != null ? question.owner().displayName() : null;
+        return Optional.of(new DetectedUpdate(
+                Instant.ofEpochSecond(question.lastActivityDate()),
+                question.title(),
+                author,
+                question.body(),
+                question.link()));
     }
 }

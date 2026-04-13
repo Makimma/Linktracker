@@ -12,6 +12,7 @@ import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
+import backend.academy.linktracker.scrapper.handlers.DetectedUpdate;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
@@ -88,9 +89,8 @@ class LinkUpdateProcessorTest {
 
         mockPages(List.of(failedLink, successfulLink));
         when(firstHandler.supports(any())).thenReturn(true);
-        when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
-        when(firstHandler.checkUpdate("https://github.com/user/another-repo"))
-                .thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+        when(firstHandler.checkUpdates(failedLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
+        when(firstHandler.checkUpdates(successfulLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(failedSubscription));
         mockSubscriptions(20L, List.of(successfulSubscription));
         doThrow(new IllegalStateException("boom")).doNothing().when(botClient).sendUpdate(any(LinkUpdate.class));
@@ -145,12 +145,12 @@ class LinkUpdateProcessorTest {
         Link link = trackedGithubLink();
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.empty());
+        when(firstHandler.checkUpdates(link)).thenReturn(List.of());
 
         processor.process();
 
         verify(secondHandler, never()).supports(any());
-        verify(secondHandler, never()).checkUpdate(any());
+        verify(secondHandler, never()).checkUpdates(any());
     }
 
     @Test
@@ -174,7 +174,7 @@ class LinkUpdateProcessorTest {
     private void matchingHandlerFindsUpdate(Link link) {
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdate(GITHUB_URL)).thenReturn(java.util.Optional.of(NEW_UPDATED_AT));
+        when(firstHandler.checkUpdates(link)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
     }
 
     private void mockPages(List<Link> firstPage) {
@@ -210,5 +210,9 @@ class LinkUpdateProcessorTest {
                 new TelegramChat(chatId),
                 new Link(linkId, GITHUB_URL, CURRENT_UPDATED_AT),
                 Set.of(new Tag("work")));
+    }
+
+    private static DetectedUpdate detectedUpdate(Instant eventTime) {
+        return new DetectedUpdate(eventTime, "title", "author", "preview", GITHUB_URL);
     }
 }
