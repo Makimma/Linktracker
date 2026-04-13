@@ -15,6 +15,7 @@ import backend.academy.linktracker.grpc.scrapper.TgChatId;
 import backend.academy.linktracker.scrapper.entities.TrackSession;
 import backend.academy.linktracker.scrapper.entities.TrackStep;
 import backend.academy.linktracker.scrapper.exceptions.AlreadyExistsException;
+import backend.academy.linktracker.scrapper.exceptions.ConflictException;
 import backend.academy.linktracker.scrapper.responses.ListLinksResponse;
 import backend.academy.linktracker.scrapper.services.LinkManagementService;
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
@@ -90,6 +91,38 @@ class ScrapperGrpcServiceTest {
         StatusRuntimeException exception = (StatusRuntimeException) captor.getValue();
         assertThat(exception.getStatus().getCode()).isEqualTo(Status.Code.ALREADY_EXISTS);
         assertThat(exception.getStatus().getDescription()).isEqualTo("Link already tracked");
+        assertThat(exception.getCause()).isSameAs(cause);
+    }
+
+    @Test
+    void addLink_whenServiceFailsWithConflict_thenReturnsAlreadyExistsGrpcError() {
+        StreamObserver<LinkResponse> responseObserver = mockObserver();
+        AddLinkRequest request = AddLinkRequest.newBuilder()
+                .setChatId(1L)
+                .setLink("https://github.com/user/repo")
+                .addAllTags(List.of("work"))
+                .build();
+        ConflictException cause = new ConflictException(
+                "Subscription already exists: chatId=1, linkId=10, url=https://github.com/user/repo");
+        doThrow(cause)
+                .when(linkManagementService)
+                .addLink(
+                        eq(1L),
+                        eq(new backend.academy.linktracker.scrapper.requests.AddLinkRequest(
+                                "https://github.com/user/repo", List.of("work"))));
+
+        controller.addLink(request, responseObserver);
+
+        ArgumentCaptor<Throwable> captor = ArgumentCaptor.forClass(Throwable.class);
+        verify(responseObserver).onError(captor.capture());
+        verify(responseObserver, never()).onNext(org.mockito.ArgumentMatchers.any());
+        verify(responseObserver, never()).onCompleted();
+
+        assertThat(captor.getValue()).isInstanceOf(StatusRuntimeException.class);
+        StatusRuntimeException exception = (StatusRuntimeException) captor.getValue();
+        assertThat(exception.getStatus().getCode()).isEqualTo(Status.Code.ALREADY_EXISTS);
+        assertThat(exception.getStatus().getDescription())
+                .isEqualTo("Subscription already exists: chatId=1, linkId=10, url=https://github.com/user/repo");
         assertThat(exception.getCause()).isSameAs(cause);
     }
 

@@ -11,5 +11,6 @@ class ContainersE2ETest extends BaseE2ETest {
         assertThat(TELEGRAM_MOCK.isRunning()).isTrue();
         assertThat(BOT.isRunning()).isTrue();
         assertThat(SCRAPPER.isRunning()).isTrue();
+        assertThat(POSTGRES.isRunning()).isTrue();
     }
 }

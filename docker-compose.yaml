@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: link_tracker
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5332:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d link_tracker"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  liquibase-migrations:
+    image: liquibase/liquibase:4.29
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - --searchPath=/changesets
+      - --changelog-file=master.xml
+      - --driver=org.postgresql.Driver
+      - --url=jdbc:postgresql://db:5432/link_tracker
+      - --username=${POSTGRES_USER}
+      - --password=${POSTGRES_PASSWORD}
+      - update
+    volumes:
+      - ./migrations:/changesets:ro
+
+volumes:
+  postgres-data:

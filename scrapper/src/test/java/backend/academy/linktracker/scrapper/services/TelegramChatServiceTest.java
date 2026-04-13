@@ -2,7 +2,7 @@ package backend.academy.linktracker.scrapper.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,7 +25,7 @@ class TelegramChatServiceTest {
 
         service.createChat(CHAT_ID);
 
-        verify(telegramChatRepository).save(CHAT_ID);
+        verify(telegramChatRepository).save(argThat(chat -> chat.getChatId().equals(CHAT_ID)));
     }
 
     @Test
@@ -34,7 +34,7 @@ class TelegramChatServiceTest {
 
         assertThatThrownBy(() -> service.createChat(CHAT_ID))
                 .isInstanceOf(AlreadyExistsException.class)
-                .hasMessage("Chat already exists");
+                .hasMessage("Chat already exists: chatId=" + CHAT_ID);
     }
 
     @Test
@@ -49,21 +49,17 @@ class TelegramChatServiceTest {
 
     @Test
     void deleteChat_whenChatExists_thenDeletesChat() {
-        when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(true);
-
         service.deleteChat(CHAT_ID);
 
         verify(telegramChatRepository).deleteById(CHAT_ID);
     }
 
     @Test
-    void deleteChat_whenChatDoesNotExist_thenThrowsNotFoundException() {
+    void ensureExists_whenChatDoesNotExist_thenThrowsNotFoundException() {
         when(telegramChatRepository.existsById(CHAT_ID)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.deleteChat(CHAT_ID))
+        assertThatThrownBy(() -> service.ensureExists(CHAT_ID))
                 .isInstanceOf(NotFoundException.class)
-                .hasMessage("Chat doesn't exist");
-
-        verify(telegramChatRepository, never()).deleteById(CHAT_ID);
+                .hasMessage("Chat doesn't exist: chatId=" + CHAT_ID);
     }
 }

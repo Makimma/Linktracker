@@ -3,19 +3,22 @@ package backend.academy.linktracker.scrapper.services;
 import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
-import backend.academy.linktracker.scrapper.entities.SubscriptionKey;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class LinkUpdateProcessor {
+
+    private static final int PAGE_SIZE = 500;
 
     private final BotClient botClient;
     private final LinkService linkService;
@@ -23,61 +26,63 @@ public class LinkUpdateProcessor {
     private final SubscriptionService subscriptionService;
 
     public void process() {
-        List<Link> links = linkService.getAll();
+        Long lastSeenId = null;
+        List<Link> links;
 
-        for (var link : links) {
-            var handler = updateHandlers.stream()
-                    .filter(candidate -> candidate.supports(link.getUrl()))
-                    .findFirst()
-                    .orElse(null);
+        do {
+            links = linkService.getPageAfterId(PAGE_SIZE, lastSeenId);
 
-            if (handler == null) {
-                continue;
+            for (Link link : links) {
+                processLink(link);
+                lastSeenId = link.getId();
+            }
+        } while (!links.isEmpty());
+    }
+
+    private void processLink(Link link) {
+        var handler = updateHandlers.stream()
+                .filter(candidate -> candidate.supports(link.getUrl()))
+                .findFirst()
+                .orElse(null);
+
+        if (handler == null) {
+            return;
+        }
+
+        Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
+        Instant currentUpdatedAt = link.getLastUpdatedAt();
+
+        boolean hasUpdate = newUpdatedAt != null && newUpdatedAt.isAfter(currentUpdatedAt);
+        if (hasUpdate) {
+            var chatIds = loadChatIds(link.getId());
+            LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
+
+            if (!chatIds.isEmpty() && !isValid(update)) {
+                log.atWarn()
+                        .addKeyValue("linkId", update.id())
+                        .addKeyValue("url", update.url())
+                        .addKeyValue("chatCount", update.tgChatIds().size())
+                        .log("Skip bot notification: invalid update payload");
+                return;
             }
 
-            Instant newUpdatedAt = handler.checkUpdate(link.getUrl()).orElse(null);
-            Instant currentUpdatedAt = link.getLastUpdatedAt();
-            boolean hasUpdate =
-                    newUpdatedAt != null && (currentUpdatedAt == null || newUpdatedAt.isAfter(currentUpdatedAt));
+            link.setLastUpdatedAt(newUpdatedAt);
+            linkService.save(link);
 
-            if (hasUpdate) {
-                var subscriptions = subscriptionService.getSubscriptionsByLinkId(link.getId());
-                var chatIds = subscriptions.stream()
-                        .map(Subscription::getKey)
-                        .map(SubscriptionKey::chatId)
-                        .toList();
-                LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
+            if (chatIds.isEmpty()) {
+                return;
+            }
 
-                if (!chatIds.isEmpty() && !isValid(update)) {
-                    log.atWarn()
-                            .addKeyValue("linkId", update.id())
-                            .addKeyValue("url", update.url())
-                            .addKeyValue("chatCount", update.tgChatIds().size())
-                            .log("Skip bot notification: invalid update payload");
-                    continue;
-                }
-
-                boolean notificationSent = chatIds.isEmpty();
-
-                if (!chatIds.isEmpty()) {
-                    try {
-                        botClient.sendUpdate(update);
-                        notificationSent = true;
-                    } catch (Exception ex) {
-                        log.atWarn()
-                                .addKeyValue("linkId", update.id())
-                                .addKeyValue("url", update.url())
-                                .addKeyValue("chatCount", update.tgChatIds().size())
-                                .addKeyValue("errorMessage", ex.getMessage())
-                                .setCause(ex)
-                                .log("Bot notification failed");
-                    }
-                }
-
-                if (notificationSent) {
-                    link.setLastUpdatedAt(newUpdatedAt);
-                    linkService.save(link);
-                }
+            try {
+                botClient.sendUpdate(update);
+            } catch (Exception ex) {
+                log.atWarn()
+                        .addKeyValue("linkId", update.id())
+                        .addKeyValue("url", update.url())
+                        .addKeyValue("chatCount", update.tgChatIds().size())
+                        .addKeyValue("errorMessage", ex.getMessage())
+                        .setCause(ex)
+                        .log("Bot notification failed");
             }
         }
     }
@@ -92,5 +97,26 @@ public class LinkUpdateProcessor {
                 && !update.description().isBlank()
                 && update.tgChatIds() != null
                 && !update.tgChatIds().isEmpty();
+    }
+
+    private List<Long> loadChatIds(Long linkId) {
+        List<Long> chatIds = new ArrayList<>();
+        Long lastSeenSubscriptionId = null;
+        List<Subscription> subscriptions;
+
+        do {
+            subscriptions =
+                    subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, PAGE_SIZE, lastSeenSubscriptionId);
+            chatIds.addAll(subscriptions.stream()
+                    .map(Subscription::getTelegramChat)
+                    .map(TelegramChat::getChatId)
+                    .toList());
+
+            if (!subscriptions.isEmpty()) {
+                lastSeenSubscriptionId = subscriptions.getLast().getId();
+            }
+        } while (!subscriptions.isEmpty());
+
+        return chatIds;
     }
 }

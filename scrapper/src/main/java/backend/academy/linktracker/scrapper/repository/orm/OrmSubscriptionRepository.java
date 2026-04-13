@@ -1,0 +1,124 @@
+package backend.academy.linktracker.scrapper.repository.orm;
+
+import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.entities.Subscription;
+import backend.academy.linktracker.scrapper.entities.Tag;
+import backend.academy.linktracker.scrapper.entities.TelegramChat;
+import backend.academy.linktracker.scrapper.repository.SubscriptionRepository;
+import backend.academy.linktracker.scrapper.repository.TagRepository;
+import backend.academy.linktracker.scrapper.utils.OrmPageUtils;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@ConditionalOnProperty(prefix = "app.database", name = "access-type", havingValue = "orm")
+@RequiredArgsConstructor
+public class OrmSubscriptionRepository implements SubscriptionRepository {
+
+    private final JpaSubscriptionStorageRepository jpaSubscriptionStorageRepository;
+    private final JpaTelegramChatStorageRepository jpaTelegramChatStorageRepository;
+    private final JpaLinkStorageRepository jpaLinkStorageRepository;
+    private final TagRepository tagRepository;
+
+    @Override
+    public Subscription save(Subscription subscription) {
+        TelegramChat chatReference = jpaTelegramChatStorageRepository.getReferenceById(
+                subscription.getTelegramChat().getChatId());
+
+        Link linkReference =
+                jpaLinkStorageRepository.getReferenceById(subscription.getLink().getId());
+
+        Set<Tag> persistedTags = new HashSet<>(
+                tagRepository.saveAll(subscription.getTags().stream().toList()));
+
+        Subscription entity = subscription.getId() == null
+                ? new Subscription(chatReference, linkReference, persistedTags)
+                : new Subscription(subscription.getId(), chatReference, linkReference, persistedTags);
+
+        Subscription saved = jpaSubscriptionStorageRepository.save(entity);
+        return jpaSubscriptionStorageRepository.findDetailedById(saved.getId()).orElseThrow();
+    }
+
+    @Override
+    public Optional<Subscription> findById(Long id) {
+        return jpaSubscriptionStorageRepository.findDetailedById(id);
+    }
+
+    @Override
+    public List<Subscription> findByChatId(Long chatId) {
+        return jpaSubscriptionStorageRepository.findAllDetailedByChatId(chatId);
+    }
+
+    @Override
+    public Optional<Subscription> findByChatIdAndLinkId(Long chatId, Long linkId) {
+        return jpaSubscriptionStorageRepository.findDetailedByChatIdAndLinkId(chatId, linkId);
+    }
+
+    @Override
+    public boolean existsByLinkId(Long linkId) {
+        return jpaSubscriptionStorageRepository.existsByLinkId(linkId);
+    }
+
+    @Override
+    public void deleteById(Long id) {
+        jpaSubscriptionStorageRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Subscription> deleteByChatId(Long chatId) {
+        List<Subscription> subscriptions = findByChatId(chatId);
+        jpaSubscriptionStorageRepository.deleteAllInBatch(subscriptions);
+        return subscriptions;
+    }
+
+    @Override
+    public List<Subscription> findAll() {
+        return jpaSubscriptionStorageRepository.findAllDetailed();
+    }
+
+    @Override
+    public Set<Long> findExistingLinkIds(Set<Long> linkIds) {
+        if (linkIds == null || linkIds.isEmpty()) {
+            return Set.of();
+        }
+
+        return new HashSet<>(jpaSubscriptionStorageRepository.findExistingLinkIds(linkIds));
+    }
+
+    @Override
+    public List<Subscription> findPage(int limit, long offset) {
+        return loadDetailedSubscriptions(
+                jpaSubscriptionStorageRepository.findPageIds(OrmPageUtils.pageRequest(limit, offset)));
+    }
+
+    @Override
+    public List<Subscription> findByChatId(Long chatId, int limit, long offset) {
+        return loadDetailedSubscriptions(
+                jpaSubscriptionStorageRepository.findPageIdsByChatId(chatId, OrmPageUtils.pageRequest(limit, offset)));
+    }
+
+    @Override
+    public List<Subscription> findByLinkId(Long linkId, int limit, long offset) {
+        return loadDetailedSubscriptions(
+                jpaSubscriptionStorageRepository.findPageIdsByLinkId(linkId, OrmPageUtils.pageRequest(limit, offset)));
+    }
+
+    @Override
+    public List<Subscription> findByLinkIdAfterId(Long linkId, int limit, Long lastSeenSubscriptionId) {
+        return loadDetailedSubscriptions(jpaSubscriptionStorageRepository.findPageIdsByLinkIdAfterId(
+                linkId, lastSeenSubscriptionId, OrmPageUtils.firstPageRequest(limit)));
+    }
+
+    private List<Subscription> loadDetailedSubscriptions(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return jpaSubscriptionStorageRepository.findAllDetailedByIds(ids);
+    }
+}

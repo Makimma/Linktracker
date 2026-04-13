@@ -146,6 +146,9 @@ class ScrapperE2ETest extends BaseE2ETest {
             throws IOException, InterruptedException {
         long chatId = 2001L;
 
+        HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/" + chatId);
+        assertThat(registerChatResponse.statusCode()).isEqualTo(200);
+
         HttpResponse<String> startSessionResponse = postWithoutBody(scrapperBaseUrl() + "/track-session/" + chatId);
         JsonNode startJson = objectMapper.readTree(startSessionResponse.body());
 
@@ -166,6 +169,9 @@ class ScrapperE2ETest extends BaseE2ETest {
             throws IOException, InterruptedException {
         long chatId = 2002L;
         String link = "https://github.com/user/repo-track-session";
+
+        HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/" + chatId);
+        assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
         HttpResponse<String> startSessionResponse = postWithoutBody(scrapperBaseUrl() + "/track-session/" + chatId);
         assertThat(startSessionResponse.statusCode()).isEqualTo(200);
@@ -195,6 +201,9 @@ class ScrapperE2ETest extends BaseE2ETest {
     @Test
     void trackSessionEndpoint_whenSessionDeleted_thenExistsReturnsFalse() throws IOException, InterruptedException {
         long chatId = 2003L;
+
+        HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/" + chatId);
+        assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
         HttpResponse<String> startSessionResponse = postWithoutBody(scrapperBaseUrl() + "/track-session/" + chatId);
         assertThat(startSessionResponse.statusCode()).isEqualTo(200);
