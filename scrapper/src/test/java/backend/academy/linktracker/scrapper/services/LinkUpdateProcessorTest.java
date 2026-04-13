@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -22,6 +23,12 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -39,9 +46,16 @@ class LinkUpdateProcessorTest {
     private final LinkUpdateHandler secondHandler = Mockito.mock(LinkUpdateHandler.class);
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
     private final SchedulerProperties schedulerProperties = schedulerProperties();
-    private final LinkUpdateProcessor processor =
-            new LinkUpdateProcessor(
-                    botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService, schedulerProperties);
+    private final ExecutorService executorService = Executors.newFixedThreadPool(4);
+
+    private final LinkUpdateProcessor processor = new LinkUpdateProcessor(
+            botClient, linkService, List.of(firstHandler, secondHandler), subscriptionService, schedulerProperties,
+            executorService);
+
+    @AfterEach
+    void tearDown() {
+        executorService.shutdownNow();
+    }
 
     @Test
     void process_whenMatchingHandlerFindsUpdateAndNotificationSent_thenUpdatesLinkAndSavesIt() {
@@ -107,7 +121,14 @@ class LinkUpdateProcessorTest {
         when(firstHandler.checkUpdates(successfulLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(failedSubscription));
         mockSubscriptions(20L, List.of(successfulSubscription));
-        doThrow(new IllegalStateException("boom")).doNothing().when(botClient).sendUpdate(any(LinkUpdate.class));
+
+        doAnswer(invocation -> {
+            LinkUpdate update = invocation.getArgument(0);
+            if (update.id().equals(LINK_ID)) {
+                throw new IllegalStateException("boom");
+            }
+            return null;
+        }).when(botClient).sendUpdate(any(LinkUpdate.class));
 
         processor.process();
 
@@ -235,6 +256,32 @@ class LinkUpdateProcessorTest {
         processor.process();
 
         verify(botClient).sendUpdate(argThat(update -> update.tgChatIds().equals(List.of(CHAT_ID, 2L))));
+    }
+
+    @Test
+    void process_whenBatchTasksAreRunning_thenWaitsForTheirCompletion() throws Exception {
+        Link firstLink = trackedGithubLink();
+        Link secondLink = new Link(20L, "https://github.com/user/another-repo", CURRENT_UPDATED_AT);
+        CountDownLatch startedLatch = new CountDownLatch(2);
+        CountDownLatch releaseLatch = new CountDownLatch(1);
+
+        mockPages(List.of(firstLink, secondLink));
+        when(firstHandler.supports(any())).thenReturn(true);
+        when(firstHandler.checkUpdates(any(Link.class))).thenAnswer(invocation -> {
+            startedLatch.countDown();
+            releaseLatch.await(2, TimeUnit.SECONDS);
+            return List.of();
+        });
+
+        CompletableFuture<Void> future = CompletableFuture.runAsync(processor::process);
+
+        assertThat(startedLatch.await(2, TimeUnit.SECONDS)).isTrue();
+        assertThat(future.isDone()).isFalse();
+
+        releaseLatch.countDown();
+        future.get(2, TimeUnit.SECONDS);
+
+        assertThat(future.isDone()).isTrue();
     }
 
     private void matchingHandlerFindsUpdate(Link link) {

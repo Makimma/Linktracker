@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,11 +24,14 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LinkUpdateProcessor {
 
+    private static final int PAGE_SIZE = 500;
+
     private final BotClient botClient;
     private final LinkService linkService;
     private final List<LinkUpdateHandler> updateHandlers;
     private final SubscriptionService subscriptionService;
     private final SchedulerProperties schedulerProperties;
+    private final ExecutorService executorService;
 
     public void process() {
         Long lastSeenId = null;
@@ -35,11 +40,49 @@ public class LinkUpdateProcessor {
         do {
             links = linkService.getPageAfterId(schedulerProperties.getBatchSize(), lastSeenId);
 
-            for (Link link : links) {
-                processLink(link);
-                lastSeenId = link.getId();
+            if (!links.isEmpty()) {
+                processBatchInParallel(links);
+                lastSeenId = links.getLast().getId();
             }
         } while (!links.isEmpty());
+    }
+
+    private void processBatchInParallel(List<Link> links) {
+        int parallelism = schedulerProperties.getParallelism();
+        int chunkSize = Math.ceilDiv(links.size(), parallelism);
+
+        List<Callable<Void>> tasks = new ArrayList<>();
+
+        for (int start = 0; start < links.size(); start += chunkSize) {
+            int end = Math.min(start + chunkSize, links.size());
+            List<Link> chunk = links.subList(start, end);
+
+            tasks.add(() -> {
+                for (Link link : chunk) {
+                    try {
+                        processLink(link);
+                    } catch (Exception ex) {
+                        log.atWarn()
+                                .addKeyValue("linkId", link.getId())
+                                .addKeyValue("url", link.getUrl())
+                                .addKeyValue("errorMessage", ex.getMessage())
+                                .setCause(ex)
+                                .log("Error processing link");
+                    }
+                }
+                return null;
+            });
+        }
+
+        try {
+            executorService.invokeAll(tasks);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            log.atWarn()
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("Batch processing interrupted");
+        }
     }
 
     private void processLink(Link link) {
@@ -102,7 +145,6 @@ public class LinkUpdateProcessor {
 
     private String formatUpdate(DetectedUpdate update) {
         return """
-
                 Заголовок: %s
                 Автор: %s
                 Время: %s
