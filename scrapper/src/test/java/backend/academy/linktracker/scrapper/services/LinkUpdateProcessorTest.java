@@ -1,9 +1,12 @@
 package backend.academy.linktracker.scrapper.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,8 +52,12 @@ class LinkUpdateProcessorTest {
         verify(botClient)
                 .sendUpdate(argThat(update -> update.id().equals(LINK_ID)
                         && update.url().equals(GITHUB_URL)
+                        && update.description().contains("Заголовок: title")
+                        && update.description().contains("Автор: author")
+                        && update.description().contains("Превью: preview")
                         && update.tgChatIds().equals(List.of(CHAT_ID))));
-        verify(linkService).save(link);
+        verify(linkService).save(same(link));
+        assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
 
     @Test
@@ -76,8 +83,12 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(linkService).save(link);
+        verify(linkService).save(same(link));
         verify(botClient).sendUpdate(any(LinkUpdate.class));
+        var callOrder = inOrder(linkService, botClient);
+        callOrder.verify(linkService).save(same(link));
+        callOrder.verify(botClient).sendUpdate(any(LinkUpdate.class));
+        assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
 
     @Test
@@ -109,14 +120,17 @@ class LinkUpdateProcessorTest {
         processor.process();
 
         verify(botClient, never()).sendUpdate(any());
-        verify(linkService).save(link);
+        verify(linkService).save(same(link));
+        assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
 
     @Test
     void process_whenUpdatePayloadIsInvalid_thenSkipsBotCallAndDoesNotPersistTimestamp() {
         Link link = link("");
         Subscription subscription = trackedSubscription();
-        matchingHandlerFindsUpdate(link);
+        mockPages(List.of(link));
+        when(firstHandler.supports("")).thenReturn(true);
+        when(firstHandler.checkUpdates(link)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(subscription));
 
         processor.process();
@@ -138,6 +152,55 @@ class LinkUpdateProcessorTest {
                 .hasMessage("boom");
 
         verify(botClient, never()).sendUpdate(any());
+    }
+
+    @Test
+    void process_whenOnlyOldUpdatesReturned_thenSkipsNotification() {
+        Link link = trackedGithubLink();
+        mockPages(List.of(link));
+        when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
+        when(firstHandler.checkUpdates(link))
+                .thenReturn(List.of(detectedUpdate(CURRENT_UPDATED_AT.minusSeconds(1)), detectedUpdate(CURRENT_UPDATED_AT)));
+
+        processor.process();
+
+        verify(botClient, never()).sendUpdate(any());
+        verify(linkService, never()).save(any());
+    }
+
+    @Test
+    void process_whenSeveralFreshUpdatesReturned_thenSendsSingleAggregatedMessage() {
+        Link link = trackedGithubLink();
+        Subscription subscription = trackedSubscription();
+        mockPages(List.of(link));
+        when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
+        when(firstHandler.checkUpdates(link))
+                .thenReturn(List.of(
+                        new DetectedUpdate(
+                                CURRENT_UPDATED_AT.minusSeconds(1),
+                                "old-title",
+                                "old-author",
+                                "old-preview",
+                                GITHUB_URL),
+                        new DetectedUpdate(
+                                CURRENT_UPDATED_AT.plusSeconds(60),
+                                "first-title",
+                                "first-author",
+                                "first-preview",
+                                GITHUB_URL),
+                        new DetectedUpdate(
+                                CURRENT_UPDATED_AT.plusSeconds(120),
+                                "second-title",
+                                "second-author",
+                                "second-preview",
+                                GITHUB_URL)));
+        mockSubscriptions(LINK_ID, List.of(subscription));
+
+        processor.process();
+
+        verify(botClient).sendUpdate(argThat(update -> update.description().contains("Заголовок: first-title")
+                && update.description().contains("Заголовок: second-title")
+                && !update.description().contains("old-title")));
     }
 
     @Test
@@ -184,8 +247,7 @@ class LinkUpdateProcessorTest {
     }
 
     private void mockSubscriptions(Long linkId, List<Subscription> firstPage) {
-        Long lastSeenSubscriptionId =
-                firstPage.isEmpty() ? null : firstPage.getLast().getId();
+        Long lastSeenSubscriptionId = firstPage.isEmpty() ? null : firstPage.getLast().getId();
         when(subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, 500, null))
                 .thenReturn(firstPage);
         when(subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, 500, lastSeenSubscriptionId))

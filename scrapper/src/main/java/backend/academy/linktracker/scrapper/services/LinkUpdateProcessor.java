@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -51,46 +52,71 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        List<DetectedUpdate> updates = handler.checkUpdates(link);
-        Instant newUpdatedAt = updates.stream()
-                .map(DetectedUpdate::updateTime)
-                .max(Comparator.naturalOrder())
-                .orElse(null);
         Instant currentUpdatedAt = link.getLastUpdatedAt();
+        List<DetectedUpdate> freshUpdates = handler.checkUpdates(link).stream()
+                .filter(update -> update.updateTime().isAfter(currentUpdatedAt))
+                .sorted(Comparator.comparing(DetectedUpdate::updateTime))
+                .toList();
 
-        boolean hasUpdate = newUpdatedAt != null && newUpdatedAt.isAfter(currentUpdatedAt);
-        if (hasUpdate) {
-            var chatIds = loadChatIds(link.getId());
-            LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), "Здесь описание обновления", chatIds);
-
-            if (!chatIds.isEmpty() && !isValid(update)) {
-                log.atWarn()
-                        .addKeyValue("linkId", update.id())
-                        .addKeyValue("url", update.url())
-                        .addKeyValue("chatCount", update.tgChatIds().size())
-                        .log("Skip bot notification: invalid update payload");
-                return;
-            }
-
-            link.setLastUpdatedAt(newUpdatedAt);
-            linkService.save(link);
-
-            if (chatIds.isEmpty()) {
-                return;
-            }
-
-            try {
-                botClient.sendUpdate(update);
-            } catch (Exception ex) {
-                log.atWarn()
-                        .addKeyValue("linkId", update.id())
-                        .addKeyValue("url", update.url())
-                        .addKeyValue("chatCount", update.tgChatIds().size())
-                        .addKeyValue("errorMessage", ex.getMessage())
-                        .setCause(ex)
-                        .log("Bot notification failed");
-            }
+        if (freshUpdates.isEmpty()) {
+            return;
         }
+
+        Instant newUpdatedAt =
+                freshUpdates.stream().map(DetectedUpdate::updateTime).max(Comparator.naturalOrder()).orElseThrow();
+        List<Long> chatIds = loadChatIds(link.getId());
+        LinkUpdate update = new LinkUpdate(link.getId(), link.getUrl(), buildDescription(freshUpdates), chatIds);
+
+        if (!chatIds.isEmpty() && !isValid(update)) {
+            log.atWarn()
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
+                    .log("Skip bot notification: invalid update payload");
+            return;
+        }
+
+        link.setLastUpdatedAt(newUpdatedAt);
+        linkService.save(link);
+
+        if (chatIds.isEmpty()) {
+            return;
+        }
+
+        try {
+            botClient.sendUpdate(update);
+        } catch (Exception ex) {
+            log.atWarn()
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("Bot notification failed");
+        }
+    }
+
+    private String buildDescription(List<DetectedUpdate> updates) {
+        return updates.stream().map(this::formatUpdate).collect(Collectors.joining("\n\n"));
+    }
+
+    private String formatUpdate(DetectedUpdate update) {
+        return """
+                Заголовок: %s
+                Автор: %s
+                Время: %s
+                Превью: %s
+                """
+                .formatted(
+                        valueOrDash(update.title()),
+                        valueOrDash(update.author()),
+                        update.updateTime(),
+                        valueOrDash(update.preview()))
+                .stripTrailing();
+    }
+
+    private String valueOrDash(String value) {
+        return value == null || value.isBlank() ? "-" : value;
     }
 
     private boolean isValid(LinkUpdate update) {
