@@ -39,6 +39,10 @@ public class LinkUpdateProcessor {
         List<Link> links;
 
         do {
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
+
             links = linkService.getPageAfterId(schedulerProperties.getBatchSize(), lastSeenId);
 
             if (!links.isEmpty()) {
