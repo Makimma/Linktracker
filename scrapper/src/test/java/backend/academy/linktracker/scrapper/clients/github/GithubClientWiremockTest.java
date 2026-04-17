@@ -56,10 +56,11 @@ class GithubClientWiremockTest {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .withQueryParam("state", equalTo("all"))
-                .withQueryParam("sort", equalTo("created"))
+                .withQueryParam("sort", equalTo("updated"))
                 .withQueryParam("direction", equalTo("desc"))
                 .withQueryParam("since", equalTo("2026-03-10T09:00:00Z"))
                 .withQueryParam("per_page", equalTo("100"))
+                .withQueryParam("page", equalTo("1"))
                 .willReturn(okJson("""
                         [
                           {
@@ -84,12 +85,15 @@ class GithubClientWiremockTest {
         assertThat(result.getFirst().title()).isEqualTo("Issue title");
         assertThat(result.getFirst().user().login()).isEqualTo("alice");
         verify(getRequestedFor(urlPathEqualTo("/repos/user/repo/issues"))
-                .withQueryParam("since", equalTo("2026-03-10T09:00:00Z")));
+                .withQueryParam("since", equalTo("2026-03-10T09:00:00Z"))
+                .withQueryParam("page", equalTo("1")));
     }
 
     @Test
     void getRepositoryIssues_whenApiReturnsEmptyArray_thenReturnsEmptyList() {
-        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(okJson("[]")));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(okJson("[]")));
 
         List<GithubIssueResponse> result =
                 githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
@@ -99,7 +103,9 @@ class GithubClientWiremockTest {
 
     @Test
     void getRepositoryIssues_whenApiReturnsUnauthorized_thenThrowsExternalApiException() {
-        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(unauthorized()));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(unauthorized()));
 
         assertThatThrownBy(() ->
                         githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
@@ -109,7 +115,9 @@ class GithubClientWiremockTest {
 
     @Test
     void getRepositoryIssues_whenApiReturnsServerError_thenThrowsExternalApiException() {
-        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(serverError()));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(serverError()));
 
         assertThatThrownBy(() ->
                         githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))

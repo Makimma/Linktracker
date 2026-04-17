@@ -18,5 +18,6 @@ public interface GithubApi {
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String direction,
             @RequestParam(required = false) Instant since,
-            @RequestParam(name = "per_page", required = false) Integer perPage);
+            @RequestParam(name = "per_page", required = false) Integer perPage,
+            @RequestParam(required = false) Integer page);
 }

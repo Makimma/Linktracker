@@ -37,13 +37,53 @@ class GithubClientTest {
                 new GithubUserResponse("user", "https://github.com/user"),
                 null);
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1))
                 .thenReturn(List.of(issue));
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 2))
+                .thenReturn(List.of());
 
         List<GithubIssueResponse> result = client.getRepositoryIssues("user", "repo", since, 100);
 
         assertThat(result).containsExactly(issue);
-        verify(githubApi).getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100);
+        verify(githubApi).getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1);
+    }
+
+    @Test
+    void getRepositoryIssues_whenSeveralPagesExist_thenReturnsCombinedResponse() {
+        GithubIssueResponse first = new GithubIssueResponse(
+                1L,
+                42L,
+                "issue-1",
+                "body-1",
+                "https://github.com/user/repo/issues/42",
+                Instant.parse("2026-03-10T10:00:00Z"),
+                Instant.parse("2026-03-10T11:00:00Z"),
+                new GithubUserResponse("user", "https://github.com/user"),
+                null);
+        GithubIssueResponse second = new GithubIssueResponse(
+                2L,
+                43L,
+                "issue-2",
+                "body-2",
+                "https://github.com/user/repo/issues/43",
+                Instant.parse("2026-03-10T10:30:00Z"),
+                Instant.parse("2026-03-10T11:30:00Z"),
+                new GithubUserResponse("user", "https://github.com/user"),
+                null);
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 1, 1))
+                .thenReturn(List.of(first));
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 1, 2))
+                .thenReturn(List.of(second));
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 1, 3))
+                .thenReturn(List.of());
+
+        List<GithubIssueResponse> result = client.getRepositoryIssues("user", "repo", since, 1);
+
+        assertThat(result).containsExactly(first, second);
+        verify(githubApi).getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 1, 1);
+        verify(githubApi).getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 1, 2);
+        verify(githubApi).getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 1, 3);
     }
 
     @Test
@@ -55,7 +95,7 @@ class GithubClientTest {
     @Test
     void getRepositoryIssues_whenBodyIsNull_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1))
                 .thenReturn(null);
 
         assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
@@ -66,7 +106,7 @@ class GithubClientTest {
     @Test
     void getRepositoryIssues_whenUnauthorized_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1))
                 .thenThrow(httpClientError(HttpStatus.UNAUTHORIZED));
 
         assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
@@ -77,7 +117,7 @@ class GithubClientTest {
     @Test
     void getRepositoryIssues_whenNotFound_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1))
                 .thenThrow(httpClientError(HttpStatus.NOT_FOUND));
 
         assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))
@@ -88,7 +128,7 @@ class GithubClientTest {
     @Test
     void getRepositoryIssues_whenServerError_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1))
                 .thenThrow(HttpServerErrorException.create(
                         HttpStatus.INTERNAL_SERVER_ERROR,
                         "server",
@@ -104,7 +144,7 @@ class GithubClientTest {
     @Test
     void getRepositoryIssues_whenTransportFails_thenThrowsExternalApiException() {
         Instant since = Instant.parse("2026-03-10T09:00:00Z");
-        when(githubApi.getRepositoryIssues("user", "repo", "all", "created", "desc", since, 100))
+        when(githubApi.getRepositoryIssues("user", "repo", "all", "updated", "desc", since, 100, 1))
                 .thenThrow(new RestClientException("down"));
 
         assertThatThrownBy(() -> client.getRepositoryIssues("user", "repo", since, 100))

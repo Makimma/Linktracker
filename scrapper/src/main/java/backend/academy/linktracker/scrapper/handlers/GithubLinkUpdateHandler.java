@@ -65,13 +65,13 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     private Optional<DetectedUpdate> toDetectedUpdate(GithubIssueResponse issue) {
-        if (issue == null || issue.createdAt() == null) {
+        if (issue == null || issue.updatedAt() == null) {
             return Optional.empty();
         }
 
         String author = issue.user() != null ? issue.user().login() : null;
         return Optional.of(new DetectedUpdate(
-                issue.createdAt(), issue.title(), author, truncatePreview(issue.body()), issue.htmlUrl()));
+                issue.updatedAt(), issue.title(), author, truncatePreview(issue.body()), issue.htmlUrl()));
     }
 
     private String truncatePreview(String body) {
