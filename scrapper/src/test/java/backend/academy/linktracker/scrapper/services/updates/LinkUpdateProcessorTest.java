@@ -66,6 +66,7 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
         mockSubscriptions(LINK_ID, List.of(subscription));
+        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
 
         processor.process();
 
@@ -77,6 +78,9 @@ class LinkUpdateProcessorTest {
                         && notification.description().contains("Превью: preview")
                         && notification.chatIds().equals(List.of(CHAT_ID))));
         verify(linkService).save(same(link));
+        var callOrder = inOrder(updateSender, linkService);
+        callOrder.verify(updateSender).send(any(UpdateNotification.class));
+        callOrder.verify(linkService).save(same(link));
         assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
     }
 
@@ -94,7 +98,7 @@ class LinkUpdateProcessorTest {
     }
 
     @Test
-    void process_whenNotificationSendingFails_thenPersistsNewTimestampBeforeSend() {
+    void process_whenNotificationSendingFails_thenDoesNotPersistTimestamp() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
@@ -103,12 +107,9 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(linkService).save(same(link));
         verify(updateSender).send(any(UpdateNotification.class));
-        var callOrder = inOrder(linkService, updateSender);
-        callOrder.verify(linkService).save(same(link));
-        callOrder.verify(updateSender).send(any(UpdateNotification.class));
-        assertThat(link.getLastUpdatedAt()).isEqualTo(NEW_UPDATED_AT);
+        verify(linkService, never()).save(any());
+        assertThat(link.getLastUpdatedAt()).isEqualTo(CURRENT_UPDATED_AT);
     }
 
     @Test

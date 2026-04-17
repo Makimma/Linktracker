@@ -125,14 +125,18 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        link.setLastUpdatedAt(newUpdatedAt);
-        linkService.save(link);
-
         if (chatIds.isEmpty()) {
+            link.setLastUpdatedAt(newUpdatedAt);
+            linkService.save(link);
             return;
         }
 
-        updateSender.send(notification);
+        if (!updateSender.send(notification)) {
+            return;
+        }
+
+        link.setLastUpdatedAt(newUpdatedAt);
+        linkService.save(link);
     }
 
     private String buildDescription(List<DetectedUpdate> updates) {
