@@ -41,6 +41,8 @@ class StackOverflowLinkUpdateHandlerTest {
 
     @Test
     void checkUpdates_whenNewAnswerExists_thenReturnsDetectedUpdate() {
+        long creationDate = 1_700_000_000L;
+        long lastActivityDate = 1_700_000_100L;
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
                         123L,
@@ -57,8 +59,8 @@ class StackOverflowLinkUpdateHandlerTest {
                         null,
                         "Answer body",
                         "https://stackoverflow.com/a/10",
-                        1_700_000_000L,
-                        1_700_000_000L,
+                        creationDate,
+                        lastActivityDate,
                         new StackExchangeUserResponse(2L, "alice", null))));
         when(stackoverflowClient.getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of());
@@ -67,7 +69,7 @@ class StackOverflowLinkUpdateHandlerTest {
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result).singleElement().satisfies(update -> {
-            assertThat(update.updateTime()).isEqualTo(Instant.ofEpochSecond(1_700_000_000L));
+            assertThat(update.updateTime()).isEqualTo(Instant.ofEpochSecond(lastActivityDate));
             assertThat(update.title()).isEqualTo("Question title");
             assertThat(update.author()).isEqualTo("alice");
             assertThat(update.preview()).isEqualTo("Answer body");

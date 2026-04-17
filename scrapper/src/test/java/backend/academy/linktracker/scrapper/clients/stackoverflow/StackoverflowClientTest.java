@@ -106,14 +106,14 @@ class StackoverflowClientTest {
                 1_700_000_000L,
                 1_700_000_001L,
                 new StackExchangeUserResponse(10L, "alice", "profile"));
-        when(stackoverflowApi.getQuestionAnswers("123", 1_700_000_000L, "desc", "creation", 50, "withbody"))
+        when(stackoverflowApi.getQuestionAnswers("123", 1_700_000_000L, "desc", "activity", 50, "withbody", 1))
                 .thenReturn(new StackExchangePageResponse<>(List.of(item), false, null, null, null));
 
         List<StackOverflowAnswerResponse> result =
                 client.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody");
 
         assertThat(result).containsExactly(item);
-        verify(stackoverflowApi).getQuestionAnswers("123", 1_700_000_000L, "desc", "creation", 50, "withbody");
+        verify(stackoverflowApi).getQuestionAnswers("123", 1_700_000_000L, "desc", "activity", 50, "withbody", 1);
     }
 
     @Test
@@ -126,14 +126,33 @@ class StackoverflowClientTest {
                 "link",
                 1_700_000_000L,
                 new StackExchangeUserResponse(10L, "alice", "profile"));
-        when(stackoverflowApi.getQuestionComments("123", 1_700_000_000L, "desc", "creation", 50, "withbody"))
+        when(stackoverflowApi.getQuestionComments("123", 1_700_000_000L, "desc", "creation", 50, "withbody", 1))
                 .thenReturn(new StackExchangePageResponse<>(List.of(item), false, null, null, null));
 
         List<StackOverflowCommentResponse> result =
                 client.getQuestionComments(List.of(123L), 1_700_000_000L, 50, "withbody");
 
         assertThat(result).containsExactly(item);
-        verify(stackoverflowApi).getQuestionComments("123", 1_700_000_000L, "desc", "creation", 50, "withbody");
+        verify(stackoverflowApi).getQuestionComments("123", 1_700_000_000L, "desc", "creation", 50, "withbody", 1);
+    }
+
+    @Test
+    void getQuestionAnswers_whenSeveralPagesExist_thenReturnsCombinedItems() {
+        StackOverflowAnswerResponse first = new StackOverflowAnswerResponse(
+                1L, 123L, "title-1", "body-1", "link-1", 1_700_000_000L, 1_700_000_001L, null);
+        StackOverflowAnswerResponse second = new StackOverflowAnswerResponse(
+                2L, 123L, "title-2", "body-2", "link-2", 1_700_000_002L, 1_700_000_003L, null);
+        when(stackoverflowApi.getQuestionAnswers("123", 1_700_000_000L, "desc", "activity", 50, "withbody", 1))
+                .thenReturn(new StackExchangePageResponse<>(List.of(first), true, null, null, null));
+        when(stackoverflowApi.getQuestionAnswers("123", 1_700_000_000L, "desc", "activity", 50, "withbody", 2))
+                .thenReturn(new StackExchangePageResponse<>(List.of(second), false, null, null, null));
+
+        List<StackOverflowAnswerResponse> result =
+                client.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody");
+
+        assertThat(result).containsExactly(first, second);
+        verify(stackoverflowApi).getQuestionAnswers("123", 1_700_000_000L, "desc", "activity", 50, "withbody", 1);
+        verify(stackoverflowApi).getQuestionAnswers("123", 1_700_000_000L, "desc", "activity", 50, "withbody", 2);
     }
 
     private static HttpClientErrorException httpClientError() {

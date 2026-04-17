@@ -85,9 +85,10 @@ class StackoverflowClientWiremockTest {
         stubFor(get(urlPathEqualTo("/questions/123/answers"))
                 .withQueryParam("fromdate", equalTo("1700000000"))
                 .withQueryParam("order", equalTo("desc"))
-                .withQueryParam("sort", equalTo("creation"))
+                .withQueryParam("sort", equalTo("activity"))
                 .withQueryParam("pagesize", equalTo("50"))
                 .withQueryParam("filter", equalTo("withbody"))
+                .withQueryParam("page", equalTo("1"))
                 .willReturn(okJson("""
                         {
                           "items": [
@@ -118,9 +119,10 @@ class StackoverflowClientWiremockTest {
         verify(getRequestedFor(urlPathEqualTo("/questions/123/answers"))
                 .withQueryParam("fromdate", equalTo("1700000000"))
                 .withQueryParam("order", equalTo("desc"))
-                .withQueryParam("sort", equalTo("creation"))
+                .withQueryParam("sort", equalTo("activity"))
                 .withQueryParam("pagesize", equalTo("50"))
-                .withQueryParam("filter", equalTo("withbody")));
+                .withQueryParam("filter", equalTo("withbody"))
+                .withQueryParam("page", equalTo("1")));
     }
 
     @Test
@@ -131,6 +133,7 @@ class StackoverflowClientWiremockTest {
                 .withQueryParam("sort", equalTo("creation"))
                 .withQueryParam("pagesize", equalTo("50"))
                 .withQueryParam("filter", equalTo("withbody"))
+                .withQueryParam("page", equalTo("1"))
                 .willReturn(okJson("""
                         {
                           "items": [
@@ -162,7 +165,8 @@ class StackoverflowClientWiremockTest {
                 .withQueryParam("order", equalTo("desc"))
                 .withQueryParam("sort", equalTo("creation"))
                 .withQueryParam("pagesize", equalTo("50"))
-                .withQueryParam("filter", equalTo("withbody")));
+                .withQueryParam("filter", equalTo("withbody"))
+                .withQueryParam("page", equalTo("1")));
     }
 
     @Test

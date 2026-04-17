@@ -91,13 +91,13 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     private Optional<DetectedUpdate> toDetectedUpdate(StackOverflowAnswerResponse answer, String questionTitle) {
-        if (answer == null || answer.creationDate() == null) {
+        if (answer == null || answer.lastActivityDate() == null) {
             return Optional.empty();
         }
 
         String author = answer.owner() != null ? answer.owner().displayName() : null;
         return Optional.of(new DetectedUpdate(
-                Instant.ofEpochSecond(answer.creationDate()),
+                Instant.ofEpochSecond(answer.lastActivityDate()),
                 questionTitle,
                 author,
                 truncatePreview(answer.body()),

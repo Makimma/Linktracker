@@ -22,7 +22,8 @@ public interface StackoverflowApi {
             @RequestParam(required = false) String order,
             @RequestParam(required = false) String sort,
             @RequestParam(name = "pagesize", required = false) Integer pageSize,
-            @RequestParam(required = false) String filter);
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) Integer page);
 
     @GetExchange("/questions/{ids}/comments")
     StackExchangePageResponse<StackOverflowCommentResponse> getQuestionComments(
@@ -31,5 +32,6 @@ public interface StackoverflowApi {
             @RequestParam(required = false) String order,
             @RequestParam(required = false) String sort,
             @RequestParam(name = "pagesize", required = false) Integer pageSize,
-            @RequestParam(required = false) String filter);
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) Integer page);
 }
