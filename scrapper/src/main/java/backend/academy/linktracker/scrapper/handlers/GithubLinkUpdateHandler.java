@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.handlers;
 
 import backend.academy.linktracker.scrapper.clients.github.GithubClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.models.DetectedUpdate;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import java.net.URI;

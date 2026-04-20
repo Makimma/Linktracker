@@ -3,8 +3,9 @@ package backend.academy.linktracker.scrapper.services.updates;
 import backend.academy.linktracker.scrapper.entities.Link;
 import backend.academy.linktracker.scrapper.entities.Subscription;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
-import backend.academy.linktracker.scrapper.handlers.DetectedUpdate;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
+import backend.academy.linktracker.scrapper.models.DetectedUpdate;
+import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import backend.academy.linktracker.scrapper.services.SubscriptionService;
@@ -191,7 +192,7 @@ public class LinkUpdateProcessor {
     }
 
     private void notifyLinkProcessingFailure(Link link) {
-        String description = ("Не удалось проверить обновления по ссылке: %s%n")
+        String description = "Не удалось проверить обновления по ссылке: %s%n"
                 .formatted(link.getUrl())
                 .stripTrailing();
 

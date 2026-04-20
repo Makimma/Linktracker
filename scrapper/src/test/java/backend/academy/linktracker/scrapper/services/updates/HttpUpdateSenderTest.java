@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.scrapper.clients.bot.BotClient;
+import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.util.List;
 import org.junit.jupiter.api.Test;

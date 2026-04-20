@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.services.updates;
 
 import backend.academy.linktracker.scrapper.clients.bot.BotClient;
+import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

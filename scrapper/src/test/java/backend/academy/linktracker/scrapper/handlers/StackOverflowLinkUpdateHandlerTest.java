@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.models.DetectedUpdate;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackExchangeUserResponse;

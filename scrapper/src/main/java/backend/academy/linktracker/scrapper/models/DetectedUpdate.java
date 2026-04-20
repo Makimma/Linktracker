@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.handlers;
+package backend.academy.linktracker.scrapper.models;
 
 import java.time.Instant;
 

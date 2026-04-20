@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.clients.github.GithubClient;
 import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.models.DetectedUpdate;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import backend.academy.linktracker.scrapper.responses.github.GithubPullRequestMarkerResponse;

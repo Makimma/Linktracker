@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.services.updates;
+package backend.academy.linktracker.scrapper.models;
 
 import java.util.List;
 
