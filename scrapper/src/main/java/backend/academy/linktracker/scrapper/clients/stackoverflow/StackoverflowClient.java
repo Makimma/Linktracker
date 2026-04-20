@@ -32,8 +32,7 @@ public class StackoverflowClient {
     }
 
     public List<QuestionItem> getQuestions(List<Long> ids, String filter) {
-        if (ids == null || ids.isEmpty()) {
-            log.atWarn().log("Skip StackOverflow request: question ids are empty");
+        if (areQuestionIdsEmpty(ids)) {
             return List.of();
         }
 
@@ -43,8 +42,7 @@ public class StackoverflowClient {
 
     public List<StackOverflowAnswerResponse> getQuestionAnswers(
             List<Long> ids, Long fromDate, Integer pageSize, String filter) {
-        if (ids == null || ids.isEmpty()) {
-            log.atWarn().log("Skip StackOverflow request: question ids are empty");
+        if (areQuestionIdsEmpty(ids)) {
             return List.of();
         }
 
@@ -58,8 +56,7 @@ public class StackoverflowClient {
 
     public List<StackOverflowCommentResponse> getQuestionComments(
             List<Long> ids, Long fromDate, Integer pageSize, String filter) {
-        if (ids == null || ids.isEmpty()) {
-            log.atWarn().log("Skip StackOverflow request: question ids are empty");
+        if (areQuestionIdsEmpty(ids)) {
             return List.of();
         }
 
@@ -69,6 +66,14 @@ public class StackoverflowClient {
                 "question-comments",
                 page -> stackoverflowApi.getQuestionComments(
                         joined, fromDate, DEFAULT_ORDER, COMMENT_SORT, pageSize, filter, page));
+    }
+
+    private boolean areQuestionIdsEmpty(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            log.atWarn().log("Skip StackOverflow request: question ids are empty");
+            return true;
+        }
+        return false;
     }
 
     private <T> List<T> executeListRequest(
