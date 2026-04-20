@@ -47,5 +47,5 @@ public class SchedulerProperties {
     private int previewLimit = 200;
 
     @Min(1)
-    private int parallelism = 4;
+    private int threadCount = 4;
 }

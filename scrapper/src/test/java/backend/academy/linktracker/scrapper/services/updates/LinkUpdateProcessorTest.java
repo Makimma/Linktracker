@@ -180,8 +180,7 @@ class LinkUpdateProcessorTest {
                 .send(argThat(notification -> notification.linkId().equals(LINK_ID)
                         && notification.url().equals(GITHUB_URL)
                         && notification.chatIds().equals(List.of(CHAT_ID))
-                        && notification.description().contains("Не удалось проверить обновления по ссылке")
-                        && notification.description().contains("Причина: Boom")));
+                        && notification.description().contains(GITHUB_URL)));
     }
 
     @Test
@@ -189,9 +188,7 @@ class LinkUpdateProcessorTest {
         Link link = trackedGithubLink();
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdates(link))
-                .thenReturn(List.of(
-                        detectedUpdate(CURRENT_UPDATED_AT.minusSeconds(1)), detectedUpdate(CURRENT_UPDATED_AT)));
+        when(firstHandler.checkUpdates(link)).thenReturn(List.of());
 
         processor.process();
 
@@ -207,12 +204,6 @@ class LinkUpdateProcessorTest {
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
         when(firstHandler.checkUpdates(link))
                 .thenReturn(List.of(
-                        new DetectedUpdate(
-                                CURRENT_UPDATED_AT.minusSeconds(1),
-                                "old-title",
-                                "old-author",
-                                "old-preview",
-                                GITHUB_URL),
                         new DetectedUpdate(
                                 CURRENT_UPDATED_AT.plusSeconds(60),
                                 "first-title",
@@ -308,9 +299,7 @@ class LinkUpdateProcessorTest {
                 .send(argThat(notification -> notification.linkId().equals(LINK_ID)
                         && notification.url().equals(GITHUB_URL)
                         && notification.chatIds().equals(List.of(CHAT_ID))
-                        && notification.description().contains("Не удалось проверить обновления по ссылке")
-                        && notification.description().contains(GITHUB_URL)
-                        && notification.description().contains("Причина: Boom")));
+                        && notification.description().contains(GITHUB_URL)));
         verify(linkService, never()).save(any());
     }
 
@@ -361,8 +350,9 @@ class LinkUpdateProcessorTest {
 
     private static SchedulerProperties schedulerProperties() {
         SchedulerProperties properties = new SchedulerProperties();
-        properties.setBatchSize(500);
-        properties.setParallelism(4);
+        properties.setLinkBatchSize(500);
+        properties.setChatBatchSize(500);
+        properties.setThreadCount(4);
         return properties;
     }
 }

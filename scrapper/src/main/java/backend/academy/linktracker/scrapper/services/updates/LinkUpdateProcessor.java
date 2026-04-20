@@ -50,8 +50,8 @@ public class LinkUpdateProcessor {
     }
 
     private void processBatchInParallel(List<Link> links) {
-        int parallelism = schedulerProperties.getParallelism();
-        int chunkSize = Math.ceilDiv(links.size(), parallelism);
+        int threadCount = schedulerProperties.getThreadCount();
+        int chunkSize = Math.ceilDiv(links.size(), threadCount);
 
         List<Callable<Void>> tasks = new ArrayList<>();
 
@@ -96,26 +96,25 @@ public class LinkUpdateProcessor {
                 .orElse(null);
 
         if (handler == null) {
+            log.atDebug()
+                    .addKeyValue("linkId", link.getId())
+                    .addKeyValue("url", link.getUrl())
+                    .log("No update handler found for link");
             return;
         }
 
-        Instant currentUpdatedAt = link.getLastUpdatedAt();
-        List<DetectedUpdate> freshUpdates = handler.checkUpdates(link).stream()
-                .filter(update -> update.updateTime().isAfter(currentUpdatedAt))
-                .sorted(Comparator.comparing(DetectedUpdate::updateTime))
-                .toList();
-
-        if (freshUpdates.isEmpty()) {
+        List<DetectedUpdate> updates = handler.checkUpdates(link);
+        if (updates.isEmpty()) {
             return;
         }
 
-        Instant newUpdatedAt = freshUpdates.stream()
+        Instant newUpdatedAt = updates.stream()
                 .map(DetectedUpdate::updateTime)
                 .max(Comparator.naturalOrder())
                 .orElseThrow();
         List<Long> chatIds = loadChatIds(link.getId());
         UpdateNotification notification =
-                new UpdateNotification(link.getId(), link.getUrl(), buildDescription(freshUpdates), chatIds);
+                new UpdateNotification(link.getId(), link.getUrl(), buildDescription(updates), chatIds);
 
         if (!chatIds.isEmpty() && !isValid(notification)) {
             log.atWarn()

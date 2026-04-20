@@ -63,7 +63,7 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `app.scheduler.github-issues-page-size` - размер страницы при запросе обновлений из GitHub API
 - `app.scheduler.stackoverflow-page-size` - размер страницы при запросе обновлений из StackOverflow API
 - `app.scheduler.preview-limit` - максимальная длина превью текста обновления
-- `app.scheduler.parallelism` - количество потоков для параллельной обработки ссылок внутри одного батча
+- `app.scheduler.thread-count` - количество потоков для параллельной обработки ссылок внутри одного батча
 
 ## Миграции
 

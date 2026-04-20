@@ -31,7 +31,7 @@ app:
     github-issues-page-size: 100
     stackoverflow-page-size: 100
     preview-limit: 200
-    parallelism: 4
+    thread-count: 4
   stackoverflow:
     url: https://api.stackexchange.com/2.3
     key: ${STACKOVERFLOW_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
