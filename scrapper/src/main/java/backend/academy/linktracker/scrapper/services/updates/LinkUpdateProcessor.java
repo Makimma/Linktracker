@@ -12,7 +12,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
@@ -24,8 +23,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class LinkUpdateProcessor {
-
-    private static final int PAGE_SIZE = 500;
 
     private final LinkService linkService;
     private final List<LinkUpdateHandler> updateHandlers;
@@ -43,7 +40,7 @@ public class LinkUpdateProcessor {
                 return;
             }
 
-            links = linkService.getPageAfterId(schedulerProperties.getBatchSize(), lastSeenId);
+            links = linkService.getPageAfterId(schedulerProperties.getLinkBatchSize(), lastSeenId);
 
             if (!links.isEmpty()) {
                 processBatchInParallel(links);
@@ -74,7 +71,7 @@ public class LinkUpdateProcessor {
                                 .setCause(ex)
                                 .log("Error processing link");
 
-                        notifyLinkProcessingFailure(link, ex.getMessage());
+                        notifyLinkProcessingFailure(link);
                     }
                 }
                 return null;
@@ -179,8 +176,8 @@ public class LinkUpdateProcessor {
         List<Subscription> subscriptions;
 
         do {
-            subscriptions =
-                    subscriptionService.getSubscriptionsByLinkIdAfterId(linkId, PAGE_SIZE, lastSeenSubscriptionId);
+            subscriptions = subscriptionService.getSubscriptionsByLinkIdAfterId(
+                    linkId, schedulerProperties.getChatBatchSize(), lastSeenSubscriptionId);
             chatIds.addAll(subscriptions.stream()
                     .map(Subscription::getTelegramChat)
                     .map(TelegramChat::getChatId)
@@ -194,9 +191,9 @@ public class LinkUpdateProcessor {
         return chatIds;
     }
 
-    private void notifyLinkProcessingFailure(Link link, String reason) {
-        String description = ("Не удалось проверить обновления по ссылке: %s%n" + "Причина: %s")
-                .formatted(link.getUrl(), valueOrDash(normalizeReason(reason)))
+    private void notifyLinkProcessingFailure(Link link) {
+        String description = ("Не удалось проверить обновления по ссылке: %s%n")
+                .formatted(link.getUrl())
                 .stripTrailing();
 
         if (!updateSender.send(
@@ -204,17 +201,7 @@ public class LinkUpdateProcessor {
             log.atWarn()
                     .addKeyValue("linkId", link.getId())
                     .addKeyValue("url", link.getUrl())
-                    .addKeyValue("errorMessage", reason)
                     .log("Failed to notify chats about link processing error");
         }
-    }
-
-    private String normalizeReason(String reason) {
-        if (reason == null || reason.isBlank()) {
-            return null;
-        }
-
-        String trimmed = reason.trim();
-        return trimmed.substring(0, 1).toUpperCase(Locale.ROOT) + trimmed.substring(1);
     }
 }

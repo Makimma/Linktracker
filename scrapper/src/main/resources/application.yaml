@@ -26,7 +26,8 @@ app:
     port: 9090
   scheduler:
     delay: 60s
-    batch-size: 500
+    link-batch-size: 500
+    chat-batch-size: 500
     github-issues-page-size: 100
     stackoverflow-page-size: 100
     preview-limit: 200

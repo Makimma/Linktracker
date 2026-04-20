@@ -58,7 +58,8 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `app.github.*` - настройки GitHub API
 - `app.stackoverflow.*` - настройки StackOverflow API
 - `app.scheduler.delay` - интервал между запусками проверки ссылок
-- `app.scheduler.batch-size` - размер батча ссылок для обработки
+- `app.scheduler.link-batch-size` - размер батча ссылок для обработки
+- `app.scheduler.chat-batch-size` - размер батча чатов для обработки
 - `app.scheduler.github-issues-page-size` - размер страницы при запросе обновлений из GitHub API
 - `app.scheduler.stackoverflow-page-size` - размер страницы при запросе обновлений из StackOverflow API
 - `app.scheduler.preview-limit` - максимальная длина превью текста обновления

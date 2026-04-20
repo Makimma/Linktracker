@@ -29,7 +29,11 @@ public class SchedulerProperties {
 
     @Min(50)
     @Max(500)
-    private int batchSize = 500;
+    private int linkBatchSize = 500;
+
+    @Min(50)
+    @Max(500)
+    private int chatBatchSize = 500;
 
     @Min(1)
     @Max(100)
