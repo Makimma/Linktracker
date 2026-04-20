@@ -104,7 +104,7 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        List<DetectedUpdate> updates = handler.checkUpdates(link);
+        List<DetectedUpdate> updates = handler.fetchUpdates(link);
         if (updates.isEmpty()) {
             return;
         }

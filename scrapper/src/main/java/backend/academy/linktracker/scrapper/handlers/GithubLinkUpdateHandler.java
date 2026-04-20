@@ -27,7 +27,7 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     @Override
-    public List<DetectedUpdate> checkUpdates(Link link) {
+    public List<DetectedUpdate> fetchUpdates(Link link) {
         RepoCoordinates value = parseCoordinates(link.getUrl()).orElseThrow();
         return githubClient
                 .getRepositoryIssues(

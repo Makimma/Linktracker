@@ -37,7 +37,7 @@ class GithubLinkUpdateHandlerTest {
     }
 
     @Test
-    void checkUpdates_whenNewIssueExists_thenReturnsDetectedUpdate() {
+    void fetchUpdates_whenNewIssueExists_thenReturnsDetectedUpdate() {
         Instant createdAt = Instant.parse("2026-03-10T11:00:00Z");
         GithubIssueResponse response = new GithubIssueResponse(
                 1L,
@@ -53,7 +53,7 @@ class GithubLinkUpdateHandlerTest {
         when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
                 .thenReturn(List.of(response));
 
-        List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
+        List<DetectedUpdate> result = handler.fetchUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
         assertThat(result).singleElement().satisfies(update -> {
             assertThat(update.updateTime()).isEqualTo(createdAt);
@@ -65,7 +65,7 @@ class GithubLinkUpdateHandlerTest {
     }
 
     @Test
-    void checkUpdates_whenNewPullRequestExists_thenReturnsDetectedUpdate() {
+    void fetchUpdates_whenNewPullRequestExists_thenReturnsDetectedUpdate() {
         Instant createdAt = Instant.parse("2026-03-10T11:00:00Z");
         GithubIssueResponse response = new GithubIssueResponse(
                 1L,
@@ -82,7 +82,7 @@ class GithubLinkUpdateHandlerTest {
         when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
                 .thenReturn(List.of(response));
 
-        List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
+        List<DetectedUpdate> result = handler.fetchUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
         assertThat(result)
                 .singleElement()
@@ -91,7 +91,7 @@ class GithubLinkUpdateHandlerTest {
     }
 
     @Test
-    void checkUpdates_whenIssueIsOlderThanLastCheck_thenReturnsEmptyList() {
+    void fetchUpdates_whenIssueIsOlderThanLastFetch_thenReturnsEmptyList() {
         Instant createdAt = Instant.parse("2026-03-10T08:00:00Z");
         Instant lastUpdatedAt = Instant.parse("2026-03-10T09:00:00Z");
         GithubIssueResponse response = new GithubIssueResponse(
@@ -107,13 +107,13 @@ class GithubLinkUpdateHandlerTest {
         when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
                 .thenReturn(List.of(response));
 
-        List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
+        List<DetectedUpdate> result = handler.fetchUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void checkUpdates_whenIssueBodyIsLong_thenTruncatesPreviewToLimit() {
+    void fetchUpdates_whenIssueBodyIsLong_thenTruncatesPreviewToLimit() {
         Instant createdAt = Instant.parse("2026-03-10T11:00:00Z");
         Instant lastUpdatedAt = Instant.parse("2026-03-10T09:00:00Z");
         String longBody = "x".repeat(250);
@@ -130,7 +130,7 @@ class GithubLinkUpdateHandlerTest {
         when(githubClient.getRepositoryIssues("user", "repo", lastUpdatedAt, 100))
                 .thenReturn(List.of(response));
 
-        List<DetectedUpdate> result = handler.checkUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
+        List<DetectedUpdate> result = handler.fetchUpdates(new Link(1L, "https://github.com/user/repo", lastUpdatedAt));
 
         assertThat(result).singleElement().extracting(DetectedUpdate::preview).isEqualTo("x".repeat(200));
     }

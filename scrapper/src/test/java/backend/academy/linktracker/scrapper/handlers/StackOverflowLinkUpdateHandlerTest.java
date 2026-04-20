@@ -41,7 +41,7 @@ class StackOverflowLinkUpdateHandlerTest {
     }
 
     @Test
-    void checkUpdates_whenNewAnswerExists_thenReturnsDetectedUpdate() {
+    void fetchUpdates_whenNewAnswerExists_thenReturnsDetectedUpdate() {
         long creationDate = 1_700_000_000L;
         long lastActivityDate = 1_700_000_100L;
         when(stackoverflowClient.getQuestions(List.of(123L)))
@@ -66,7 +66,7 @@ class StackOverflowLinkUpdateHandlerTest {
         when(stackoverflowClient.getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of());
 
-        List<DetectedUpdate> result = handler.checkUpdates(
+        List<DetectedUpdate> result = handler.fetchUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result).singleElement().satisfies(update -> {
@@ -82,7 +82,7 @@ class StackOverflowLinkUpdateHandlerTest {
     }
 
     @Test
-    void checkUpdates_whenNewCommentExists_thenReturnsDetectedUpdate() {
+    void fetchUpdates_whenNewCommentExists_thenReturnsDetectedUpdate() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
                         123L,
@@ -104,7 +104,7 @@ class StackOverflowLinkUpdateHandlerTest {
                         1_700_000_000L,
                         new StackExchangeUserResponse(3L, "bob", null))));
 
-        List<DetectedUpdate> result = handler.checkUpdates(
+        List<DetectedUpdate> result = handler.fetchUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result).singleElement().satisfies(update -> {
@@ -116,17 +116,17 @@ class StackOverflowLinkUpdateHandlerTest {
     }
 
     @Test
-    void checkUpdates_whenQuestionIsMissing_thenReturnsEmpty() {
+    void fetchUpdates_whenQuestionIsMissing_thenReturnsEmpty() {
         when(stackoverflowClient.getQuestions(List.of(123L))).thenReturn(List.of());
 
-        List<DetectedUpdate> result = handler.checkUpdates(
+        List<DetectedUpdate> result = handler.fetchUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result).isEmpty();
     }
 
     @Test
-    void checkUpdates_whenAnswerPreviewIsLong_thenTruncatesTo200Chars() {
+    void fetchUpdates_whenAnswerPreviewIsLong_thenTruncatesTo200Chars() {
         String longBody = "x".repeat(250);
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
@@ -150,14 +150,14 @@ class StackOverflowLinkUpdateHandlerTest {
         when(stackoverflowClient.getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of());
 
-        List<DetectedUpdate> result = handler.checkUpdates(
+        List<DetectedUpdate> result = handler.fetchUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result).singleElement().extracting(DetectedUpdate::preview).isEqualTo("x".repeat(200));
     }
 
     @Test
-    void checkUpdates_whenAnswerBodyContainsHtml_thenRemovesTagsFromPreview() {
+    void fetchUpdates_whenAnswerBodyContainsHtml_thenRemovesTagsFromPreview() {
         when(stackoverflowClient.getQuestions(List.of(123L)))
                 .thenReturn(List.of(new QuestionItem(
                         123L,
@@ -180,7 +180,7 @@ class StackOverflowLinkUpdateHandlerTest {
         when(stackoverflowClient.getQuestionComments(List.of(123L), 1_699_920_000L, 100, "withbody"))
                 .thenReturn(List.of());
 
-        List<DetectedUpdate> result = handler.checkUpdates(
+        List<DetectedUpdate> result = handler.fetchUpdates(
                 new Link(1L, "https://stackoverflow.com/questions/123/title", Instant.parse("2023-11-14T00:00:00Z")));
 
         assertThat(result)

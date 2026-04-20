@@ -38,7 +38,7 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     @Override
-    public List<DetectedUpdate> checkUpdates(Link link) {
+    public List<DetectedUpdate> fetchUpdates(Link link) {
         Long questionId = parseQuestionId(link.getUrl()).orElseThrow();
         List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId));
         if (questions.isEmpty()) {

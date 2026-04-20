@@ -7,5 +7,5 @@ import java.util.List;
 public interface LinkUpdateHandler {
     boolean supports(String url);
 
-    List<DetectedUpdate> checkUpdates(Link link);
+    List<DetectedUpdate> fetchUpdates(Link link);
 }

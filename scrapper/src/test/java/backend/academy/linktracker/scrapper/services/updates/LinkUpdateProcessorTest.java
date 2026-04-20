@@ -122,8 +122,8 @@ class LinkUpdateProcessorTest {
 
         mockPages(List.of(failedLink, successfulLink));
         when(firstHandler.supports(any())).thenReturn(true);
-        when(firstHandler.checkUpdates(failedLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
-        when(firstHandler.checkUpdates(successfulLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
+        when(firstHandler.fetchUpdates(failedLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
+        when(firstHandler.fetchUpdates(successfulLink)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(failedSubscription));
         mockSubscriptions(20L, List.of(successfulSubscription));
         when(updateSender.send(argThat(notification ->
@@ -157,7 +157,7 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         mockPages(List.of(link));
         when(firstHandler.supports("")).thenReturn(true);
-        when(firstHandler.checkUpdates(link)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
+        when(firstHandler.fetchUpdates(link)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
         mockSubscriptions(LINK_ID, List.of(subscription));
 
         processor.process();
@@ -189,7 +189,7 @@ class LinkUpdateProcessorTest {
         Link link = trackedGithubLink();
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdates(link)).thenReturn(List.of());
+        when(firstHandler.fetchUpdates(link)).thenReturn(List.of());
 
         processor.process();
 
@@ -203,7 +203,7 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdates(link))
+        when(firstHandler.fetchUpdates(link))
                 .thenReturn(List.of(
                         new DetectedUpdate(
                                 CURRENT_UPDATED_AT.plusSeconds(60),
@@ -232,12 +232,12 @@ class LinkUpdateProcessorTest {
         Link link = trackedGithubLink();
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdates(link)).thenReturn(List.of());
+        when(firstHandler.fetchUpdates(link)).thenReturn(List.of());
 
         processor.process();
 
         verify(secondHandler, never()).supports(any());
-        verify(secondHandler, never()).checkUpdates(any());
+        verify(secondHandler, never()).fetchUpdates(any());
     }
 
     @Test
@@ -267,7 +267,7 @@ class LinkUpdateProcessorTest {
 
         mockPages(List.of(firstLink, secondLink));
         when(firstHandler.supports(any())).thenReturn(true);
-        when(firstHandler.checkUpdates(any(Link.class))).thenAnswer(invocation -> {
+        when(firstHandler.fetchUpdates(any(Link.class))).thenAnswer(invocation -> {
             startedLatch.countDown();
             releaseLatch.await(2, TimeUnit.SECONDS);
             return List.of();
@@ -290,7 +290,7 @@ class LinkUpdateProcessorTest {
         Subscription subscription = trackedSubscription();
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdates(link)).thenThrow(new IllegalStateException("boom"));
+        when(firstHandler.fetchUpdates(link)).thenThrow(new IllegalStateException("boom"));
         mockSubscriptions(LINK_ID, List.of(subscription));
         when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
 
@@ -307,7 +307,7 @@ class LinkUpdateProcessorTest {
     private void matchingHandlerFindsUpdate(Link link) {
         mockPages(List.of(link));
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
-        when(firstHandler.checkUpdates(link)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
+        when(firstHandler.fetchUpdates(link)).thenReturn(List.of(detectedUpdate(NEW_UPDATED_AT)));
     }
 
     private void mockPages(List<Link> firstPage) {
