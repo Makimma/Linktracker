@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.exceptions;
 
-import backend.academy.linktracker.scrapper.responses.ApiErrorResponse;
+import backend.academy.linktracker.scrapper.responses.common.ApiErrorResponse;
 import jakarta.validation.ConstraintViolationException;
 import java.util.Arrays;
 import java.util.List;

@@ -290,7 +290,7 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
     }
 
     private ListLinksResponse toGrpcListLinksResponse(
-            backend.academy.linktracker.scrapper.responses.ListLinksResponse response) {
+            backend.academy.linktracker.scrapper.responses.common.ListLinksResponse response) {
         return ListLinksResponse.newBuilder()
                 .addAllLinks(
                         response.links().stream().map(this::toGrpcLinkResponse).toList())
@@ -298,7 +298,8 @@ public class ScrapperGrpcService extends ScrapperServiceGrpc.ScrapperServiceImpl
                 .build();
     }
 
-    private LinkResponse toGrpcLinkResponse(backend.academy.linktracker.scrapper.responses.LinkResponse response) {
+    private LinkResponse toGrpcLinkResponse(
+            backend.academy.linktracker.scrapper.responses.common.LinkResponse response) {
         return LinkResponse.newBuilder()
                 .setId(response.id())
                 .setUrl(response.url())

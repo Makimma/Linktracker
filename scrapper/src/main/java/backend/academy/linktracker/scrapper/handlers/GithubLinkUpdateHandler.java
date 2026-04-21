@@ -1,9 +1,13 @@
 package backend.academy.linktracker.scrapper.handlers;
 
 import backend.academy.linktracker.scrapper.clients.github.GithubClient;
-import backend.academy.linktracker.scrapper.responses.GithubRepositoryResponse;
+import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.models.DetectedUpdate;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
+import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import java.net.URI;
-import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class GithubLinkUpdateHandler implements LinkUpdateHandler {
 
     private final GithubClient githubClient;
+    private final SchedulerProperties schedulerProperties;
 
     @Override
     public boolean supports(String rawUrl) {
@@ -22,9 +27,19 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     @Override
-    public Optional<Instant> checkUpdate(String url) {
-        RepoCoordinates value = parseCoordinates(url).orElseThrow();
-        return githubClient.getRepository(value.owner(), value.repo()).flatMap(this::resolveUpdatedAt);
+    public List<DetectedUpdate> fetchUpdates(Link link) {
+        RepoCoordinates value = parseCoordinates(link.getUrl()).orElseThrow();
+        return githubClient
+                .getRepositoryIssues(
+                        value.owner(),
+                        value.repo(),
+                        link.getLastUpdatedAt(),
+                        schedulerProperties.getGithubIssuesPageSize())
+                .stream()
+                .flatMap(issue -> toDetectedUpdate(issue).stream())
+                .filter(update -> update.updateTime().isAfter(link.getLastUpdatedAt()))
+                .sorted(Comparator.comparing(DetectedUpdate::updateTime))
+                .toList();
     }
 
     private Optional<RepoCoordinates> parseCoordinates(String rawUrl) {
@@ -50,16 +65,23 @@ public class GithubLinkUpdateHandler implements LinkUpdateHandler {
         return Optional.of(new RepoCoordinates(owner, repo));
     }
 
-    private Optional<Instant> resolveUpdatedAt(GithubRepositoryResponse response) {
-        if (response == null) {
+    private Optional<DetectedUpdate> toDetectedUpdate(GithubIssueResponse issue) {
+        if (issue == null || issue.updatedAt() == null) {
             return Optional.empty();
         }
 
-        if (response.pushedAt() != null) {
-            return Optional.of(response.pushedAt());
+        String author = issue.user() != null ? issue.user().login() : null;
+        return Optional.of(new DetectedUpdate(
+                issue.updatedAt(), issue.title(), author, truncatePreview(issue.body()), issue.htmlUrl()));
+    }
+
+    private String truncatePreview(String body) {
+        if (body == null) {
+            return null;
         }
 
-        return Optional.ofNullable(response.updatedAt());
+        int previewLimit = schedulerProperties.getPreviewLimit();
+        return body.length() <= previewLimit ? body : body.substring(0, previewLimit);
     }
 
     private record RepoCoordinates(String owner, String repo) {}

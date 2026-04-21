@@ -1,0 +1,127 @@
+package backend.academy.linktracker.scrapper.clients.github;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.unauthorized;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.verify;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
+import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientAdapter;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
+
+class GithubClientWiremockTest {
+
+    private WireMockServer wireMockServer;
+    private GithubClient githubClient;
+
+    @BeforeEach
+    void setUp() {
+        wireMockServer = new WireMockServer(0);
+        wireMockServer.start();
+        configureFor("localhost", wireMockServer.port());
+
+        RestClient restClient =
+                RestClient.builder().baseUrl(wireMockServer.baseUrl()).build();
+
+        GithubApi githubApi = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
+                .build()
+                .createClient(GithubApi.class);
+
+        githubClient = new GithubClient(githubApi);
+    }
+
+    @AfterEach
+    void tearDown() {
+        wireMockServer.stop();
+    }
+
+    @Test
+    void getRepositoryIssues_whenApiReturnsIssues_thenParsesResponse() {
+        Instant since = Instant.parse("2026-03-10T09:00:00Z");
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("state", equalTo("all"))
+                .withQueryParam("sort", equalTo("updated"))
+                .withQueryParam("direction", equalTo("desc"))
+                .withQueryParam("since", equalTo("2026-03-10T09:00:00Z"))
+                .withQueryParam("per_page", equalTo("100"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(okJson("""
+                        [
+                          {
+                            "id": 1,
+                            "number": 42,
+                            "title": "Issue title",
+                            "body": "Issue body",
+                            "html_url": "https://github.com/user/repo/issues/42",
+                            "created_at": "2026-03-10T11:00:00Z",
+                            "updated_at": "2026-03-10T11:00:00Z",
+                            "user": {
+                              "login": "alice",
+                              "html_url": "https://github.com/alice"
+                            }
+                          }
+                        ]
+                        """)));
+
+        List<GithubIssueResponse> result = githubClient.getRepositoryIssues("user", "repo", since, 100);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().title()).isEqualTo("Issue title");
+        assertThat(result.getFirst().user().login()).isEqualTo("alice");
+        verify(getRequestedFor(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("since", equalTo("2026-03-10T09:00:00Z"))
+                .withQueryParam("page", equalTo("1")));
+    }
+
+    @Test
+    void getRepositoryIssues_whenApiReturnsEmptyArray_thenReturnsEmptyList() {
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(okJson("[]")));
+
+        List<GithubIssueResponse> result =
+                githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getRepositoryIssues_whenApiReturnsUnauthorized_thenThrowsExternalApiException() {
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(unauthorized()));
+
+        assertThatThrownBy(() ->
+                        githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("authentication failed");
+    }
+
+    @Test
+    void getRepositoryIssues_whenApiReturnsServerError_thenThrowsExternalApiException() {
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(serverError()));
+
+        assertThatThrownBy(() ->
+                        githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status 500");
+    }
+}

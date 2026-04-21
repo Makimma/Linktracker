@@ -1,21 +1,36 @@
 package backend.academy.linktracker.scrapper.handlers;
 
+import static java.util.stream.Stream.concat;
+
 import backend.academy.linktracker.scrapper.clients.stackoverflow.StackoverflowClient;
-import backend.academy.linktracker.scrapper.responses.QuestionItem;
+import backend.academy.linktracker.scrapper.entities.Link;
+import backend.academy.linktracker.scrapper.models.DetectedUpdate;
+import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
+import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
 import java.net.URI;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
 
+    private static final String BODY_FILTER = "withbody";
+    private static final Pattern HTML_TAGS = Pattern.compile("<[^>]+>");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
     private final StackoverflowClient stackoverflowClient;
+    private final SchedulerProperties schedulerProperties;
 
     @Override
     public boolean supports(String url) {
@@ -23,15 +38,35 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
     }
 
     @Override
-    public Optional<Instant> checkUpdate(String url) {
-        Long questionId = parseQuestionId(url).orElseThrow();
+    public List<DetectedUpdate> fetchUpdates(Link link) {
+        Long questionId = parseQuestionId(link.getUrl()).orElseThrow();
         List<QuestionItem> questions = stackoverflowClient.getQuestions(List.of(questionId));
-
         if (questions.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
 
-        return questions.stream().findFirst().flatMap(this::resolveUpdatedAt);
+        QuestionItem question = questions.getFirst();
+        String questionTitle = question.title();
+        Long fromDate = link.getLastUpdatedAt().getEpochSecond();
+
+        List<DetectedUpdate> answerUpdates = stackoverflowClient
+                .getQuestionAnswers(
+                        List.of(questionId), fromDate, schedulerProperties.getStackoverflowPageSize(), BODY_FILTER)
+                .stream()
+                .flatMap(answer -> toDetectedUpdate(answer, questionTitle).stream())
+                .toList();
+
+        List<DetectedUpdate> commentUpdates = stackoverflowClient
+                .getQuestionComments(
+                        List.of(questionId), fromDate, schedulerProperties.getStackoverflowPageSize(), BODY_FILTER)
+                .stream()
+                .flatMap(comment -> toDetectedUpdate(comment, questionTitle).stream())
+                .toList();
+
+        return concat(answerUpdates.stream(), commentUpdates.stream())
+                .filter(update -> update.updateTime().isAfter(link.getLastUpdatedAt()))
+                .sorted(Comparator.comparing(DetectedUpdate::updateTime))
+                .toList();
     }
 
     private Optional<Long> parseQuestionId(String rawUrl) {
@@ -56,10 +91,47 @@ public class StackOverflowLinkUpdateHandler implements LinkUpdateHandler {
         }
     }
 
-    private Optional<Instant> resolveUpdatedAt(QuestionItem question) {
-        if (question == null || question.lastActivityDate() == null) {
+    private Optional<DetectedUpdate> toDetectedUpdate(StackOverflowAnswerResponse answer, String questionTitle) {
+        if (answer == null || answer.lastActivityDate() == null) {
             return Optional.empty();
         }
-        return Optional.of(Instant.ofEpochSecond(question.lastActivityDate()));
+
+        String author = answer.owner() != null ? answer.owner().displayName() : null;
+        return Optional.of(new DetectedUpdate(
+                Instant.ofEpochSecond(answer.lastActivityDate()),
+                questionTitle,
+                author,
+                truncatePreview(answer.body()),
+                answer.link()));
+    }
+
+    private Optional<DetectedUpdate> toDetectedUpdate(StackOverflowCommentResponse comment, String questionTitle) {
+        if (comment == null || comment.creationDate() == null) {
+            return Optional.empty();
+        }
+
+        String author = comment.owner() != null ? comment.owner().displayName() : null;
+        return Optional.of(new DetectedUpdate(
+                Instant.ofEpochSecond(comment.creationDate()),
+                questionTitle,
+                author,
+                truncatePreview(comment.body()),
+                comment.link()));
+    }
+
+    private String truncatePreview(String body) {
+        if (body == null) {
+            return null;
+        }
+
+        String sanitized = sanitizePreview(body);
+        int previewLimit = schedulerProperties.getPreviewLimit();
+        return sanitized.length() <= previewLimit ? sanitized : sanitized.substring(0, previewLimit);
+    }
+
+    private String sanitizePreview(String body) {
+        String withoutHtml = HTML_TAGS.matcher(body).replaceAll(" ");
+        String unescaped = HtmlUtils.htmlUnescape(withoutHtml);
+        return WHITESPACE.matcher(unescaped).replaceAll(" ").trim();
     }
 }
