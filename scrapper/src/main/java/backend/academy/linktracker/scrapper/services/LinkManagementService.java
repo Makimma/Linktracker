@@ -3,8 +3,8 @@ package backend.academy.linktracker.scrapper.services;
 import backend.academy.linktracker.scrapper.mappers.LinkResponseMapper;
 import backend.academy.linktracker.scrapper.requests.AddLinkRequest;
 import backend.academy.linktracker.scrapper.requests.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.responses.LinkResponse;
-import backend.academy.linktracker.scrapper.responses.ListLinksResponse;
+import backend.academy.linktracker.scrapper.responses.common.LinkResponse;
+import backend.academy.linktracker.scrapper.responses.common.ListLinksResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

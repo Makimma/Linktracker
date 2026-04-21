@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.controllers.rest;
 
-import backend.academy.linktracker.scrapper.responses.ChatExistsResponse;
+import backend.academy.linktracker.scrapper.responses.common.ChatExistsResponse;
 import backend.academy.linktracker.scrapper.services.TelegramChatManagementService;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

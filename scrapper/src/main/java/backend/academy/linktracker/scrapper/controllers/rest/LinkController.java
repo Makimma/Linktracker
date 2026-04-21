@@ -2,8 +2,8 @@ package backend.academy.linktracker.scrapper.controllers.rest;
 
 import backend.academy.linktracker.scrapper.requests.AddLinkRequest;
 import backend.academy.linktracker.scrapper.requests.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.responses.LinkResponse;
-import backend.academy.linktracker.scrapper.responses.ListLinksResponse;
+import backend.academy.linktracker.scrapper.responses.common.LinkResponse;
+import backend.academy.linktracker.scrapper.responses.common.ListLinksResponse;
 import backend.academy.linktracker.scrapper.services.LinkManagementService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

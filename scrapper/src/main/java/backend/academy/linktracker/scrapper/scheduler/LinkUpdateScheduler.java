@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.scheduler;
 
-import backend.academy.linktracker.scrapper.services.LinkUpdateProcessor;
+import backend.academy.linktracker.scrapper.services.updates.LinkUpdateProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
