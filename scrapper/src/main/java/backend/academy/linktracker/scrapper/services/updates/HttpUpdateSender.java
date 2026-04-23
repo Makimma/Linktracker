@@ -1,15 +1,20 @@
 package backend.academy.linktracker.scrapper.services.updates;
 
 import backend.academy.linktracker.scrapper.clients.bot.BotClient;
+import backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper;
 import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+
+import static backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper.isValid;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@ConditionalOnProperty(prefix = "app.notifications", name = "transport", havingValue = "http")
 public class HttpUpdateSender implements UpdateSender {
 
     private final BotClient botClient;
@@ -24,8 +29,7 @@ public class HttpUpdateSender implements UpdateSender {
             return true;
         }
 
-        LinkUpdate update = new LinkUpdate(
-                notification.linkId(), notification.url(), notification.description(), notification.chatIds());
+        LinkUpdate update = LinkUpdateMapper.toLinkUpdate(notification);
 
         if (!isValid(update)) {
             log.atWarn()
@@ -49,17 +53,5 @@ public class HttpUpdateSender implements UpdateSender {
                     .log("Bot notification failed");
             return false;
         }
-    }
-
-    private boolean isValid(LinkUpdate update) {
-        return update != null
-                && update.id() != null
-                && update.id() > 0
-                && update.url() != null
-                && !update.url().isBlank()
-                && update.description() != null
-                && !update.description().isBlank()
-                && update.tgChatIds() != null
-                && !update.tgChatIds().isEmpty();
     }
 }
