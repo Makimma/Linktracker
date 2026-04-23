@@ -2,6 +2,13 @@ server:
   port: 8080
 
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: bot-notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
   grpc:
     server:
       port: 9090
@@ -16,6 +23,9 @@ logging:
     backend.academy.linktracker.bot: DEBUG
 
 app:
+  kafka:
+    update-topic: link-updates
+    dead-letter-topic: link-updates-dlt
   scrapper-client:
     transport: rest
   scrapper:

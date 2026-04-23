@@ -11,4 +11,4 @@ public record LinkUpdate(
         @NotNull @Positive Long id,
         @NotBlank @URL String url,
         @NotBlank String description,
-        @NotEmpty List<@NotNull @Positive Long> tgChatIds) {}
+        @NotEmpty List<@NotNull Long> tgChatIds) {}
