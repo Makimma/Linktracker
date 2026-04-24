@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot.controllers.kafka;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -57,5 +58,25 @@ class LinkUpdateKafkaConsumerTest {
                 .isInstanceOf(ConstraintViolationException.class);
 
         verifyNoInteractions(botUpdatesService);
+    }
+
+    @Test
+    void consume_whenBotUpdatesServiceFails_thenPropagatesException() {
+        IllegalStateException cause = new IllegalStateException("boom");
+        doThrow(cause)
+                .when(botUpdatesService)
+                .sendMessages(1L, "https://example.com", "updated", List.of(10L, 20L));
+
+        assertThatThrownBy(() -> consumer.consume("""
+                {
+                  "id": 1,
+                  "url": "https://example.com",
+                  "description": "updated",
+                  "tgChatIds": [10, 20]
+                }
+                """))
+                .isSameAs(cause);
+
+        verify(botUpdatesService).sendMessages(1L, "https://example.com", "updated", List.of(10L, 20L));
     }
 }

@@ -20,7 +20,7 @@ public class LinkUpdateKafkaConsumer {
     private final ObjectMapper objectMapper;
     private final BotUpdatesService botUpdatesService;
 
-    @KafkaListener(topics = "#{@kafkaProperties.updateTopic}")
+    @KafkaListener(topics = "${app.kafka.update-topic}")
     public void consume(String payload) throws JsonProcessingException {
         LinkUpdate update = objectMapper.readValue(payload, LinkUpdate.class);
 

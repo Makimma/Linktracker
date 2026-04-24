@@ -13,8 +13,8 @@ import org.springframework.validation.annotation.Validated;
 public class KafkaProperties {
 
     @NotEmpty
-    private final String updateTopic = "link-updates";
+    private String updateTopic = "link-updates";
 
     @NotEmpty
-    private final String deadLetterTopic = "link-updates-dlt";
+    private String deadLetterTopic = "link-updates-dlt";
 }
