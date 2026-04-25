@@ -1,14 +1,23 @@
 package backend.academy.linktracker.bot.controllers.kafka;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import backend.academy.linktracker.bot.BotApplication;
 import backend.academy.linktracker.bot.services.BotUpdatesService;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.junit.jupiter.api.Test;
@@ -32,13 +41,19 @@ import org.testcontainers.utility.DockerImageName;
         classes = BotApplication.class,
         properties  = {
             "app.kafka.update-topic=link-updates-it",
-            "app.kafka.dead-letter-topic=link-updates-dlt-it",
+            "app.kafka.dead-letter-topic=link-updates-it-dlt",
+            "app.kafka.max-attempts=3",
+            "app.kafka.retry-backoff-ms=100",
+            "app.kafka.retry-topic.auto-create=true",
+            "app.kafka.retry-topic.partitions=1",
+            "app.kafka.retry-topic.replication-factor=1",
             "spring.kafka.consumer.auto-offset-reset=earliest"
         })
 @Import(LinkUpdateKafkaConsumerIntegrationTest.KafkaTestConfiguration.class)
 class LinkUpdateKafkaConsumerIntegrationTest {
 
     private static final String TOPIC = "link-updates-it";
+    private static final String DLT_TOPIC = TOPIC + "-dlt";
 
     @Container
     static final KafkaContainer KAFKA =
@@ -101,6 +116,65 @@ class LinkUpdateKafkaConsumerIntegrationTest {
                 .sendMessages(3L, "https://example.com/second", "second update", List.of(20L, 30L));
     }
 
+    @Test
+    void consume_whenPayloadIsMalformed_thenSendsMessageDirectlyToDlt() throws Exception {
+        KafkaTemplate<String, String> kafkaTemplate = kafkaTemplate();
+
+        kafkaTemplate.send(TOPIC, "malformed", "{ \"id\": 1, \"url\": }").get();
+
+        ConsumerRecord<String, String> dltRecord = pollRecordByKey(DLT_TOPIC, "malformed");
+
+        assertThat(dltRecord.key()).isEqualTo("malformed");
+        assertThat(dltRecord.value()).isEqualTo("{ \"id\": 1, \"url\": }");
+        verifyNoInteractions(botUpdatesService);
+    }
+
+    @Test
+    void consume_whenPayloadIsInvalid_thenSendsMessageDirectlyToDlt() throws Exception {
+        KafkaTemplate<String, String> kafkaTemplate = kafkaTemplate();
+        String payload = """
+                {
+                  "id": 0,
+                  "url": "example.com",
+                  "description": "",
+                  "tgChatIds": []
+                }
+                """;
+
+        kafkaTemplate.send(TOPIC, "invalid", payload).get();
+
+        ConsumerRecord<String, String> dltRecord = pollRecordByKey(DLT_TOPIC, "invalid");
+
+        assertThat(dltRecord.key()).isEqualTo("invalid");
+        assertThat(dltRecord.value()).isEqualTo(payload);
+        verifyNoInteractions(botUpdatesService);
+    }
+
+    @Test
+    void consume_whenBotUpdatesServiceFails_thenRetriesAndSendsMessageToDlt() throws Exception {
+        KafkaTemplate<String, String> kafkaTemplate = kafkaTemplate();
+        String payload = """
+                {
+                  "id": 4,
+                  "url": "https://example.com/retry",
+                  "description": "retry update",
+                  "tgChatIds": [40]
+                }
+                """;
+        doThrow(new IllegalStateException("telegram is unavailable"))
+                .when(botUpdatesService)
+                .sendMessages(4L, "https://example.com/retry", "retry update", List.of(40L));
+
+        kafkaTemplate.send(TOPIC, "retry", payload).get();
+
+        ConsumerRecord<String, String> dltRecord = pollRecordByKey(DLT_TOPIC, "retry");
+
+        assertThat(dltRecord.key()).isEqualTo("retry");
+        assertThat(dltRecord.value()).isEqualTo(payload);
+        verify(botUpdatesService, timeout(10_000).times(3))
+                .sendMessages(4L, "https://example.com/retry", "retry update", List.of(40L));
+    }
+
     private static KafkaTemplate<String, String> kafkaTemplate() {
         Map<String, Object> properties = Map.of(
                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
@@ -108,6 +182,34 @@ class LinkUpdateKafkaConsumerIntegrationTest {
                 ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
                 ProducerConfig.ACKS_CONFIG, "all");
         return new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(properties));
+    }
+
+    private static ConsumerRecord<String, String> pollRecordByKey(String topic, String key) {
+        try (KafkaConsumer<String, String> consumer = kafkaConsumer()) {
+            consumer.subscribe(List.of(topic));
+
+            long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+            while (System.nanoTime() < deadline) {
+                var records = consumer.poll(Duration.ofMillis(250));
+                for (ConsumerRecord<String, String> record : records) {
+                    if (key.equals(record.key())) {
+                        return record;
+                    }
+                }
+            }
+        }
+
+        throw new AssertionError("Kafka record with key " + key + " was not received from topic " + topic);
+    }
+
+    private static KafkaConsumer<String, String> kafkaConsumer() {
+        Map<String, Object> properties = Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers(),
+                ConsumerConfig.GROUP_ID_CONFIG, "link-update-kafka-consumer-it-" + UUID.randomUUID(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
+                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
+                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        return new KafkaConsumer<>(properties);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

@@ -8,7 +8,9 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -20,7 +22,21 @@ public class LinkUpdateKafkaConsumer {
     private final ObjectMapper objectMapper;
     private final BotUpdatesService botUpdatesService;
 
-    @KafkaListener(topics = "${app.kafka.update-topic}")
+    @RetryableTopic(
+        attempts = "#{@kafkaProperties.maxAttempts}",
+        backOff = @BackOff(delayString = "#{@kafkaProperties.retryBackoffMs}"),
+        autoCreateTopics = "#{@kafkaProperties.retryTopic.autoCreate}",
+        numPartitions = "#{@kafkaProperties.retryTopic.partitions}",
+        replicationFactor = "#{@kafkaProperties.retryTopic.replicationFactor}",
+        retryTopicSuffix = "-retry",
+        dltTopicSuffix = "-dlt",
+        autoStartDltHandler = "false",
+        exclude = {
+            JsonProcessingException.class,
+            ConstraintViolationException.class
+        }
+    )
+    @KafkaListener(topics = "#{@kafkaProperties.updateTopic}")
     public void consume(String payload) throws JsonProcessingException {
         LinkUpdate update = objectMapper.readValue(payload, LinkUpdate.class);
 

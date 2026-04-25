@@ -4,6 +4,9 @@ server:
 spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
     consumer:
       group-id: bot-notifications
       auto-offset-reset: earliest
@@ -26,6 +29,12 @@ app:
   kafka:
     update-topic: link-updates
     dead-letter-topic: link-updates-dlt
+    max-attempts: 3
+    retry-backoff-ms: 1000
+    retry-topic:
+      auto-create: true
+      partitions: 3
+      replication-factor: 3
   scrapper-client:
     transport: rest
   scrapper:
