@@ -1,17 +1,17 @@
 package backend.academy.linktracker.scrapper.services.updates;
 
+import static backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper.isValid;
+
 import backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper;
 import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.KafkaProperties;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.notification.LinkUpdateEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
-
-import static backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper.isValid;
 
 @Slf4j
 @Service
@@ -19,9 +19,8 @@ import static backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper.isVa
 @ConditionalOnProperty(prefix = "app.notifications", name = "transport", havingValue = "kafka", matchIfMissing = true)
 public class KafkaUpdateSender implements UpdateSender {
 
-    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate;
     private final KafkaProperties kafkaProperties;
-    private final ObjectMapper objectMapper;
 
     @Override
     public boolean send(UpdateNotification notification) {
@@ -37,30 +36,30 @@ public class KafkaUpdateSender implements UpdateSender {
 
         if (!isValid(update)) {
             log.atWarn()
-                .addKeyValue("linkId", update.id())
-                .addKeyValue("url", update.url())
-                .addKeyValue("chatCount", update.tgChatIds().size())
-                .log("Skip bot notification: invalid update payload");
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
+                    .log("Skip bot notification: invalid update payload");
             return false;
         }
 
         try {
-            kafkaTemplate.send(
-                kafkaProperties.getUpdateTopic(),
-                update.id().toString(),
-                objectMapper.writeValueAsString(update)).get();
+            kafkaTemplate
+                    .send(
+                            kafkaProperties.getUpdateTopic(),
+                            update.id().toString(),
+                            new LinkUpdateEvent(update.id(), update.url(), update.description(), update.tgChatIds()))
+                    .get();
             return true;
         } catch (Exception ex) {
             log.atWarn()
-                .addKeyValue("topic",
-                    kafkaProperties.getUpdateTopic())
-                .addKeyValue("linkId", update.id())
-                .addKeyValue("url", update.url())
-                .addKeyValue("chatCount",
-                    update.tgChatIds().size())
-                .addKeyValue("errorMessage", ex.getMessage())
-                .setCause(ex)
-                .log("Kafka notification failed");
+                    .addKeyValue("topic", kafkaProperties.getUpdateTopic())
+                    .addKeyValue("linkId", update.id())
+                    .addKeyValue("url", update.url())
+                    .addKeyValue("chatCount", update.tgChatIds().size())
+                    .addKeyValue("errorMessage", ex.getMessage())
+                    .setCause(ex)
+                    .log("Kafka notification failed");
             return false;
         }
     }

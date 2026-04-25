@@ -37,6 +37,7 @@ abstract class BaseE2ETest {
     private static final Network NETWORK = Network.newNetwork();
     private static final String POSTGRES_ALIAS = "postgres";
     private static final String KAFKA_ALIAS = "kafka";
+    private static final String SCHEMA_REGISTRY_ALIAS = "schema-registry";
     private static final String POSTGRES_DB = "link_tracker";
     private static final String POSTGRES_USER = "postgres";
     private static final String POSTGRES_PASSWORD = "postgres";
@@ -65,6 +66,19 @@ abstract class BaseE2ETest {
             .withNetworkAliases(KAFKA_ALIAS)
             .withListener(KAFKA_ALIAS + ":19092");
 
+    protected static final GenericContainer<?> SCHEMA_REGISTRY =
+            new GenericContainer<>(DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
+                    .withNetwork(NETWORK)
+                    .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
+                    .withExposedPorts(8081)
+                    .dependsOn(KAFKA)
+                    .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
+                    .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:8081")
+                    .withEnv(
+                            "SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS",
+                            "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
+                    .waitingFor(Wait.forHttp("/subjects").forPort(8081).forStatusCode(200));
+
     protected static final GenericContainer<?> BOT = new GenericContainer<>(
                     DockerImageName.parse("localhost/link-tracker-bot:latest"))
             .withExposedPorts(BOT_PORT)
@@ -74,6 +88,7 @@ abstract class BaseE2ETest {
             .withEnv("APP_TELEGRAM_URL", "http://telegram-mock:8080/bot")
             .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
             .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
+            .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
             .withEnv("APP_TELEGRAM_POLLING_ENABLED", "true")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
@@ -85,6 +100,7 @@ abstract class BaseE2ETest {
             .withEnv("APP_BOT_URL", "http://bot:8080")
             .withEnv("APP_NOTIFICATIONS_TRANSPORT", "kafka")
             .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
+            .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
             .withEnv("SPRING_DATASOURCE_URL", "jdbc:postgresql://" + POSTGRES_ALIAS + ":5432/" + POSTGRES_DB)
             .withEnv("SPRING_DATASOURCE_USERNAME", POSTGRES_USER)
             .withEnv("SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD)
@@ -100,6 +116,7 @@ abstract class BaseE2ETest {
     static void startEnvironment() {
         POSTGRES.start();
         KAFKA.start();
+        SCHEMA_REGISTRY.start();
         createKafkaTopics();
         initializeSchema();
         Startables.deepStart(TELEGRAM_MOCK, GITHUB_MOCK, BOT, SCRAPPER).join();

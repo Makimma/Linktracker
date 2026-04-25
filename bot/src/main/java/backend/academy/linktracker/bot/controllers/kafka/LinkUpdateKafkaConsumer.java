@@ -2,8 +2,7 @@ package backend.academy.linktracker.bot.controllers.kafka;
 
 import backend.academy.linktracker.bot.requests.LinkUpdate;
 import backend.academy.linktracker.bot.services.BotUpdatesService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.notification.LinkUpdateEvent;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
@@ -19,26 +18,21 @@ import org.springframework.stereotype.Component;
 public class LinkUpdateKafkaConsumer {
 
     private final Validator validator;
-    private final ObjectMapper objectMapper;
     private final BotUpdatesService botUpdatesService;
 
     @RetryableTopic(
-        attempts = "#{@kafkaProperties.maxAttempts}",
-        backOff = @BackOff(delayString = "#{@kafkaProperties.retryBackoffMs}"),
-        autoCreateTopics = "#{@kafkaProperties.retryTopic.autoCreate}",
-        numPartitions = "#{@kafkaProperties.retryTopic.partitions}",
-        replicationFactor = "#{@kafkaProperties.retryTopic.replicationFactor}",
-        retryTopicSuffix = "-retry",
-        dltTopicSuffix = "-dlt",
-        autoStartDltHandler = "false",
-        exclude = {
-            JsonProcessingException.class,
-            ConstraintViolationException.class
-        }
-    )
+            attempts = "#{@kafkaProperties.maxAttempts}",
+            backOff = @BackOff(delayString = "#{@kafkaProperties.retryBackoffMs}"),
+            autoCreateTopics = "#{@kafkaProperties.retryTopic.autoCreate}",
+            numPartitions = "#{@kafkaProperties.retryTopic.partitions}",
+            replicationFactor = "#{@kafkaProperties.retryTopic.replicationFactor}",
+            retryTopicSuffix = "-retry",
+            dltTopicSuffix = "-dlt",
+            autoStartDltHandler = "false",
+            exclude = {ConstraintViolationException.class})
     @KafkaListener(topics = "#{@kafkaProperties.updateTopic}")
-    public void consume(String payload) throws JsonProcessingException {
-        LinkUpdate update = objectMapper.readValue(payload, LinkUpdate.class);
+    public void consume(LinkUpdateEvent event) {
+        LinkUpdate update = new LinkUpdate(event.getId(), event.getUrl(), event.getDescription(), event.getTgChatIds());
 
         var violations = validator.validate(update);
         if (!violations.isEmpty()) {
@@ -46,11 +40,10 @@ public class LinkUpdateKafkaConsumer {
         }
 
         log.atInfo()
-            .addKeyValue("updateId", update.id())
-            .addKeyValue("url", update.url())
-            .addKeyValue("tgChatIdsCount",
-                update.tgChatIds().size())
-            .log("Received Kafka bot update notification");
+                .addKeyValue("updateId", update.id())
+                .addKeyValue("url", update.url())
+                .addKeyValue("tgChatIdsCount", update.tgChatIds().size())
+                .log("Received Kafka bot update notification");
 
         botUpdatesService.sendMessages(update.id(), update.url(), update.description(), update.tgChatIds());
     }

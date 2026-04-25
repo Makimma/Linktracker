@@ -1,0 +1,30 @@
+{
+  "type": "record",
+  "name": "LinkUpdateEvent",
+  "namespace": "com.example.notification",
+  "fields": [
+    {
+      "name": "id",
+      "type": "long",
+      "doc": "Link id"
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "doc": "Link URL"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "doc": "Update description"
+    },
+    {
+      "name": "tgChatIds",
+      "type": {
+        "type": "array",
+        "items": "long"
+      },
+      "doc": "Telegram chat ids"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.services.updates;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -9,8 +10,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.KafkaProperties;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.notification.LinkUpdateEvent;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
@@ -21,11 +21,10 @@ import org.springframework.kafka.support.SendResult;
 
 public class KafkaUpdateSenderTest {
 
-    private final KafkaTemplate<String, String> kafkaTemplate = Mockito.mock(KafkaTemplate.class);
+    private final KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = Mockito.mock(KafkaTemplate.class);
     private final KafkaProperties kafkaProperties = kafkaProperties();
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    private final KafkaUpdateSender updateSender = new KafkaUpdateSender(kafkaTemplate, kafkaProperties, objectMapper);
+    private final KafkaUpdateSender updateSender = new KafkaUpdateSender(kafkaTemplate, kafkaProperties);
 
     private static KafkaProperties kafkaProperties() {
         KafkaProperties properties = new KafkaProperties();
@@ -35,13 +34,13 @@ public class KafkaUpdateSenderTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static SendResult<String, String> sendResult() {
+    private static SendResult<String, LinkUpdateEvent> sendResult() {
         return Mockito.mock(SendResult.class);
     }
 
     @Test
-    void send_whenPayloadIsValid_thenSendsJsonToKafka() throws Exception {
-        when(kafkaTemplate.send(anyString(), anyString(), anyString()))
+    void send_whenPayloadIsValid_thenSendsAvroEventToKafka() throws Exception {
+        when(kafkaTemplate.send(anyString(), anyString(), any(LinkUpdateEvent.class)))
                 .thenReturn(CompletableFuture.completedFuture(sendResult()));
 
         UpdateNotification notification =
@@ -51,16 +50,14 @@ public class KafkaUpdateSenderTest {
 
         assertThat(sent).isTrue();
 
-        ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
-        verify(kafkaTemplate).send(eq("link-updates"), eq("1"), payloadCaptor.capture());
+        ArgumentCaptor<LinkUpdateEvent> eventCaptor = ArgumentCaptor.forClass(LinkUpdateEvent.class);
+        verify(kafkaTemplate).send(eq("link-updates"), eq("1"), eventCaptor.capture());
 
-        JsonNode json = objectMapper.readTree(payloadCaptor.getValue());
-        assertThat(json.get("id").asLong()).isEqualTo(1L);
-        assertThat(json.get("url").asText()).isEqualTo("https://github.com/user/repo");
-        assertThat(json.get("description").asText()).isEqualTo("description");
-        assertThat(json.get("tgChatIds").size()).isEqualTo(2);
-        assertThat(json.get("tgChatIds").get(0).asLong()).isEqualTo(10L);
-        assertThat(json.get("tgChatIds").get(1).asLong()).isEqualTo(20L);
+        LinkUpdateEvent event = eventCaptor.getValue();
+        assertThat(event.getId()).isEqualTo(1L);
+        assertThat(event.getUrl()).isEqualTo("https://github.com/user/repo");
+        assertThat(event.getDescription()).isEqualTo("description");
+        assertThat(event.getTgChatIds()).containsExactly(10L, 20L);
     }
 
     @Test
@@ -69,7 +66,7 @@ public class KafkaUpdateSenderTest {
                 updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
 
         assertThat(sent).isTrue();
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), anyString());
+        verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
@@ -77,7 +74,7 @@ public class KafkaUpdateSenderTest {
         boolean sent = updateSender.send(new UpdateNotification(null, "", "", List.of(10L)));
 
         assertThat(sent).isFalse();
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), anyString());
+        verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
@@ -85,28 +82,30 @@ public class KafkaUpdateSenderTest {
         boolean sent = updateSender.send(null);
 
         assertThat(sent).isFalse();
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), anyString());
+        verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
     void send_whenChatIdsAreNull_thenReturnsFalseWithoutKafkaCall() {
-        boolean sent = updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", null));
+        boolean sent =
+                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", null));
 
         assertThat(sent).isFalse();
-        verify(kafkaTemplate, never()).send(anyString(), anyString(), anyString());
+        verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
     void send_whenKafkaFails_thenReturnsFalse() {
-        CompletableFuture<SendResult<String, String>> future = new CompletableFuture<>();
+        CompletableFuture<SendResult<String, LinkUpdateEvent>> future = new CompletableFuture<>();
         future.completeExceptionally(new IllegalStateException("boom"));
 
-        when(kafkaTemplate.send(anyString(), anyString(), anyString())).thenReturn(future);
+        when(kafkaTemplate.send(anyString(), anyString(), any(LinkUpdateEvent.class)))
+                .thenReturn(future);
 
-        boolean sent =
-                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
+        boolean sent = updateSender.send(
+                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
 
         assertThat(sent).isFalse();
-        verify(kafkaTemplate).send(eq("link-updates"), eq("1"), anyString());
+        verify(kafkaTemplate).send(eq("link-updates"), eq("1"), any(LinkUpdateEvent.class));
     }
 }
