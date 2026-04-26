@@ -42,14 +42,15 @@ public abstract class IntegrationRepositoryTestBase {
     void cleanDatabase() {
         initializeSchemaIfNeeded();
         jdbcTemplate.execute("""
-            truncate table subscription_tag, subscription, track_session, tag, link, telegram_chat
+            truncate table outbox_message, subscription_tag, subscription, track_session, tag, link, telegram_chat
             restart identity cascade
             """);
     }
 
     private void initializeSchemaIfNeeded() {
-        Boolean linkTableExists =
-                jdbcTemplate.queryForObject("select to_regclass('public.link') is not null", Boolean.class);
+        Boolean linkTableExists = jdbcTemplate.queryForObject(
+                "select to_regclass('public.link') is not null and to_regclass('public.outbox_message') is not null",
+                Boolean.class);
 
         if (Boolean.TRUE.equals(linkTableExists)) {
             return;

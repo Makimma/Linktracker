@@ -31,6 +31,7 @@ public class LinkUpdateProcessor {
     private final SchedulerProperties schedulerProperties;
     private final ExecutorService executorService;
     private final UpdateSender updateSender;
+    private final LinkUpdateOutboxService linkUpdateOutboxService;
 
     public void process() {
         Long lastSeenId = null;
@@ -117,7 +118,7 @@ public class LinkUpdateProcessor {
         UpdateNotification notification =
                 new UpdateNotification(link.getId(), link.getUrl(), buildDescription(updates), chatIds);
 
-        if (!chatIds.isEmpty() && !isValid(notification)) {
+        if (!isValid(notification)) {
             log.atWarn()
                     .addKeyValue("linkId", notification.linkId())
                     .addKeyValue("url", notification.url())
@@ -126,18 +127,7 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        if (chatIds.isEmpty()) {
-            link.setLastUpdatedAt(newUpdatedAt);
-            linkService.save(link);
-            return;
-        }
-
-        if (!updateSender.send(notification)) {
-            return;
-        }
-
-        link.setLastUpdatedAt(newUpdatedAt);
-        linkService.save(link);
+        linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, newUpdatedAt, notification);
     }
 
     private String buildDescription(List<DetectedUpdate> updates) {

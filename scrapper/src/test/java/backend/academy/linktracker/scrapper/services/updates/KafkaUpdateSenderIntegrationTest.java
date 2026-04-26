@@ -79,8 +79,8 @@ class KafkaUpdateSenderIntegrationTest {
     void send_whenPayloadIsValid_thenWritesAvroMessageToKafka() throws Exception {
         KafkaUpdateSender sender = new KafkaUpdateSender(kafkaTemplate(), kafkaProperties());
 
-        boolean sent = sender.send(
-                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
+        boolean sent =
+                sender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
 
         assertThat(sent).isTrue();
 

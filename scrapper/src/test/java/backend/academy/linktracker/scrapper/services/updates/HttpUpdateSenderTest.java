@@ -30,8 +30,8 @@ class HttpUpdateSenderTest {
 
     @Test
     void send_whenPayloadIsValid_thenDelegatesToBotClient() {
-        boolean sent = updateSender.send(
-                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
+        boolean sent =
+                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
 
         assertThat(sent).isTrue();
         verify(botClient)
@@ -53,10 +53,11 @@ class HttpUpdateSenderTest {
     void send_whenBotClientFails_thenReturnsFalse() {
         doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
 
-        boolean sent = updateSender.send(
-                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
+        boolean sent =
+                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
 
         assertThat(sent).isFalse();
         verify(botClient).sendUpdate(any(LinkUpdate.class));
     }
+
 }
