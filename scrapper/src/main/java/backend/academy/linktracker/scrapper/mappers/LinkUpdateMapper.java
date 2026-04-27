@@ -9,24 +9,23 @@ public class LinkUpdateMapper {
 
     public static LinkUpdate toLinkUpdate(UpdateNotification notification) {
         return new LinkUpdate(
-            notification.eventId(),
-            notification.linkId(),
-            notification.url(),
-            notification.description(),
-            notification.chatIds()
-        );
+                notification.eventId(),
+                notification.linkId(),
+                notification.url(),
+                notification.description(),
+                notification.chatIds());
     }
 
     public static boolean isValid(LinkUpdate update) {
         return update != null
-            && update.eventId() != null
-            && update.id() != null
-            && update.id() > 0
-            && update.url() != null
-            && !update.url().isBlank()
-            && update.description() != null
-            && !update.description().isBlank()
-            && update.tgChatIds() != null
-            && !update.tgChatIds().isEmpty();
+                && update.eventId() != null
+                && update.id() != null
+                && update.id() > 0
+                && update.url() != null
+                && !update.url().isBlank()
+                && update.description() != null
+                && !update.description().isBlank()
+                && update.tgChatIds() != null
+                && !update.tgChatIds().isEmpty();
     }
 }

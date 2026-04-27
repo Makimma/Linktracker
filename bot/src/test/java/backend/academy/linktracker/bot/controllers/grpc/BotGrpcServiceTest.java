@@ -43,8 +43,7 @@ class BotGrpcServiceTest {
         IllegalStateException cause = new IllegalStateException("boom");
         doThrow(cause)
                 .when(botUpdatesService)
-                .sendMessages(
-                        eq(EVENT_ID), eq(1L), eq("https://example.com"), eq("updated"), eq(List.of(10L, 20L)));
+                .sendMessages(eq(EVENT_ID), eq(1L), eq("https://example.com"), eq("updated"), eq(List.of(10L, 20L)));
 
         controller.sendUpdates(update, responseObserver);
 

@@ -34,11 +34,7 @@ class OutboxPublisherTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final OutboxProperties outboxProperties = outboxProperties();
     private final OutboxPublisher publisher = new OutboxPublisher(
-            outboxMessageRepository,
-            updateSender,
-            outboxProperties,
-            objectMapper,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+            outboxMessageRepository, updateSender, outboxProperties, objectMapper, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void publishPending_whenSenderSucceeds_thenMarksMessageSent() throws Exception {

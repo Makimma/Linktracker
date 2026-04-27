@@ -34,8 +34,7 @@ public abstract class LinkUpdateOutboxServiceTransactionTestBase extends Integra
     @Test
     void saveLinkUpdateAndOutboxMessage_whenOutboxSaveFails_thenRollsBackLinkUpdate() {
         Link link = linkRepository.save(new Link("https://example.com", OLD_UPDATED_AT));
-        UpdateNotification notification =
-                new UpdateNotification(link.getId(), link.getUrl(), "updated", List.of(1L));
+        UpdateNotification notification = new UpdateNotification(link.getId(), link.getUrl(), "updated", List.of(1L));
         when(outboxMessageRepository.save(any(OutboxMessage.class)))
                 .thenThrow(new IllegalStateException("outbox save failed"));
 

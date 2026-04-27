@@ -35,7 +35,8 @@ class BotUpdatesServiceTest {
         String message = "Обновление: https://example.com updated";
         List<Long> tgChatIds = List.of(1L, 2L, 3L);
 
-        when(deliveryService.claimDeliveries(EVENT_ID, tgChatIds)).thenReturn(List.of(delivery(1L), delivery(2L), delivery(3L)));
+        when(deliveryService.claimDeliveries(EVENT_ID, tgChatIds))
+                .thenReturn(List.of(delivery(1L), delivery(2L), delivery(3L)));
 
         botUpdatesService.sendMessages(EVENT_ID, 1L, url, description, tgChatIds);
 
@@ -70,7 +71,8 @@ class BotUpdatesServiceTest {
         when(deliveryService.claimDeliveries(EVENT_ID, tgChatIds)).thenReturn(List.of(delivery(1L), delivery(2L)));
         doThrow(cause).when(telegramClient).sendMessage(2L, message);
 
-        assertThatThrownBy(() -> botUpdatesService.sendMessages(EVENT_ID, 1L, "https://example.com", "updated", tgChatIds))
+        assertThatThrownBy(
+                        () -> botUpdatesService.sendMessages(EVENT_ID, 1L, "https://example.com", "updated", tgChatIds))
                 .isInstanceOf(NotificationDeliveryException.class)
                 .hasMessageContaining(EVENT_ID.toString())
                 .hasMessageContaining("2");
@@ -83,7 +85,14 @@ class BotUpdatesServiceTest {
 
     private static BotNotificationDelivery delivery(Long chatId) {
         return new BotNotificationDelivery(
-                EVENT_ID, chatId, BotNotificationDeliveryStatus.PROCESSING, 1, NOW.plus(LOCK_TTL), NOW, NOW, null, null);
+                EVENT_ID,
+                chatId,
+                BotNotificationDeliveryStatus.PROCESSING,
+                1,
+                NOW.plus(LOCK_TTL),
+                NOW,
+                NOW,
+                null,
+                null);
     }
-
 }

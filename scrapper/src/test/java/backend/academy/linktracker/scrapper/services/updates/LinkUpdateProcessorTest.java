@@ -143,9 +143,8 @@ class LinkUpdateProcessorTest {
 
         verify(linkUpdateOutboxService)
                 .saveLinkUpdateAndOutboxMessage(
-                        same(successfulLink),
-                        eq(NEW_UPDATED_AT),
-                        argThat(update -> update.linkId().equals(20L)));
+                        same(successfulLink), eq(NEW_UPDATED_AT), argThat(update -> update.linkId()
+                                .equals(20L)));
     }
 
     @Test
@@ -261,10 +260,8 @@ class LinkUpdateProcessorTest {
         processor.process();
 
         verify(linkUpdateOutboxService)
-                .saveLinkUpdateAndOutboxMessage(
-                        same(link),
-                        eq(NEW_UPDATED_AT),
-                        argThat(update -> update.chatIds().equals(List.of(CHAT_ID, 2L))));
+                .saveLinkUpdateAndOutboxMessage(same(link), eq(NEW_UPDATED_AT), argThat(update -> update.chatIds()
+                        .equals(List.of(CHAT_ID, 2L))));
     }
 
     @Test

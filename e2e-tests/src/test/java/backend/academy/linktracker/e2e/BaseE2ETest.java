@@ -66,18 +66,16 @@ abstract class BaseE2ETest {
             .withNetworkAliases(KAFKA_ALIAS)
             .withListener(KAFKA_ALIAS + ":19092");
 
-    protected static final GenericContainer<?> SCHEMA_REGISTRY =
-            new GenericContainer<>(DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
-                    .withNetwork(NETWORK)
-                    .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
-                    .withExposedPorts(8081)
-                    .dependsOn(KAFKA)
-                    .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
-                    .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:8081")
-                    .withEnv(
-                            "SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS",
-                            "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
-                    .waitingFor(Wait.forHttp("/subjects").forPort(8081).forStatusCode(200));
+    protected static final GenericContainer<?> SCHEMA_REGISTRY = new GenericContainer<>(
+                    DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
+            .withNetwork(NETWORK)
+            .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
+            .withExposedPorts(8081)
+            .dependsOn(KAFKA)
+            .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
+            .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:8081")
+            .withEnv("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
+            .waitingFor(Wait.forHttp("/subjects").forPort(8081).forStatusCode(200));
 
     protected static final GenericContainer<?> BOT = new GenericContainer<>(
                     DockerImageName.parse("localhost/link-tracker-bot:latest"))
@@ -162,7 +160,8 @@ abstract class BaseE2ETest {
 
     protected void stubGithubIssues(String owner, String repo, String updatedAt)
             throws IOException, InterruptedException {
-        HttpResponse<String> response = postJson(githubMockBaseUrl() + "/__admin/mappings", """
+        HttpResponse<String> response =
+                postJson(githubMockBaseUrl() + "/__admin/mappings", """
                 {
                   "request": {
                     "method": "GET",

@@ -121,11 +121,7 @@ public class JdbcOutboxMessageRepository implements OutboxMessageRepository {
             where id = :id
             """;
 
-        jdbcTemplate.update(
-                sql,
-                new MapSqlParameterSource()
-                        .addValue("id", id)
-                        .addValue("now", toOffsetDateTime(now)));
+        jdbcTemplate.update(sql, new MapSqlParameterSource().addValue("id", id).addValue("now", toOffsetDateTime(now)));
     }
 
     @Override

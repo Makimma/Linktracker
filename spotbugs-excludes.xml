@@ -33,6 +33,10 @@
             <Bug pattern="DM_EXIT"/>
         </Or>
     </Match>
+    <Match>
+        <Class name="com.example.notification.LinkUpdateEvent"/>
+        <Bug pattern="MS_EXPOSE_REP"/>
+    </Match>
     <!-- Kotlin edge cases -->
     <Match>
         <Source name="~.*\.kt"/>

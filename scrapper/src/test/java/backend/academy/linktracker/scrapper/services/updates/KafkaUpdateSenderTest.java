@@ -105,11 +105,10 @@ public class KafkaUpdateSenderTest {
         when(kafkaTemplate.send(anyString(), anyString(), any(LinkUpdateEvent.class)))
                 .thenReturn(future);
 
-        boolean sent =
-                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
+        boolean sent = updateSender.send(
+                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
 
         assertThat(sent).isFalse();
         verify(kafkaTemplate).send(eq("link-updates"), eq("1"), any(LinkUpdateEvent.class));
     }
-
 }

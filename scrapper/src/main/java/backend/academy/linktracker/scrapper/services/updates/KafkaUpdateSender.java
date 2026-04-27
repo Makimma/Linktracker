@@ -1,9 +1,5 @@
 package backend.academy.linktracker.scrapper.services.updates;
 
-import static backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper.isValid;
-
-import backend.academy.linktracker.scrapper.mappers.LinkUpdateMapper;
-import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.KafkaProperties;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import com.example.notification.LinkUpdateEvent;
@@ -17,32 +13,13 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.notifications", name = "transport", havingValue = "kafka", matchIfMissing = true)
-public class KafkaUpdateSender implements UpdateSender {
+public class KafkaUpdateSender extends ValidatingUpdateSender {
 
     private final KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate;
     private final KafkaProperties kafkaProperties;
 
     @Override
-    public boolean send(UpdateNotification notification) {
-        if (notification == null || notification.chatIds() == null) {
-            return false;
-        }
-
-        if (notification.chatIds().isEmpty()) {
-            return true;
-        }
-
-        LinkUpdate update = LinkUpdateMapper.toLinkUpdate(notification);
-
-        if (!isValid(update)) {
-            log.atWarn()
-                    .addKeyValue("linkId", update.id())
-                    .addKeyValue("url", update.url())
-                    .addKeyValue("chatCount", update.tgChatIds().size())
-                    .log("Skip bot notification: invalid update payload");
-            return false;
-        }
-
+    protected boolean sendValid(LinkUpdate update) {
         try {
             kafkaTemplate
                     .send(

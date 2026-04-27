@@ -88,22 +88,19 @@ class LinkUpdateKafkaConsumerDeliveryIntegrationTest {
             .withListener(KAFKA_ALIAS + ":19092");
 
     @Container
-    static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
 
     @Container
-    static final GenericContainer<?> SCHEMA_REGISTRY =
-            new GenericContainer<>(DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
-                    .withNetwork(NETWORK)
-                    .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
-                    .withExposedPorts(SCHEMA_REGISTRY_PORT)
-                    .dependsOn(KAFKA)
-                    .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
-                    .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:" + SCHEMA_REGISTRY_PORT)
-                    .withEnv(
-                            "SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS",
-                            "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
-                    .waitingFor(Wait.forHttp("/subjects").forPort(SCHEMA_REGISTRY_PORT).forStatusCode(200));
+    static final GenericContainer<?> SCHEMA_REGISTRY = new GenericContainer<>(
+                    DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
+            .withNetwork(NETWORK)
+            .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
+            .withExposedPorts(SCHEMA_REGISTRY_PORT)
+            .dependsOn(KAFKA)
+            .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
+            .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:" + SCHEMA_REGISTRY_PORT)
+            .withEnv("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
+            .waitingFor(Wait.forHttp("/subjects").forPort(SCHEMA_REGISTRY_PORT).forStatusCode(200));
 
     @MockitoBean
     TelegramClient telegramClient;
@@ -120,7 +117,9 @@ class LinkUpdateKafkaConsumerDeliveryIntegrationTest {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.kafka.properties.schema.registry.url", LinkUpdateKafkaConsumerDeliveryIntegrationTest::schemaRegistryUrl);
+        registry.add(
+                "spring.kafka.properties.schema.registry.url",
+                LinkUpdateKafkaConsumerDeliveryIntegrationTest::schemaRegistryUrl);
         registry.add(
                 "spring.kafka.producer.properties.schema.registry.url",
                 LinkUpdateKafkaConsumerDeliveryIntegrationTest::schemaRegistryUrl);

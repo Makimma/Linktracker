@@ -51,18 +51,16 @@ class KafkaUpdateSenderIntegrationTest {
             .withListener(KAFKA_ALIAS + ":19092");
 
     @Container
-    static final GenericContainer<?> SCHEMA_REGISTRY =
-            new GenericContainer<>(DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
-                    .withNetwork(NETWORK)
-                    .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
-                    .withExposedPorts(SCHEMA_REGISTRY_PORT)
-                    .dependsOn(KAFKA)
-                    .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
-                    .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:" + SCHEMA_REGISTRY_PORT)
-                    .withEnv(
-                            "SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS",
-                            "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
-                    .waitingFor(Wait.forHttp("/subjects").forPort(SCHEMA_REGISTRY_PORT).forStatusCode(200));
+    static final GenericContainer<?> SCHEMA_REGISTRY = new GenericContainer<>(
+                    DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
+            .withNetwork(NETWORK)
+            .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
+            .withExposedPorts(SCHEMA_REGISTRY_PORT)
+            .dependsOn(KAFKA)
+            .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
+            .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:" + SCHEMA_REGISTRY_PORT)
+            .withEnv("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
+            .waitingFor(Wait.forHttp("/subjects").forPort(SCHEMA_REGISTRY_PORT).forStatusCode(200));
 
     @BeforeAll
     static void createTopic() throws Exception {

@@ -28,8 +28,7 @@ class JdbcBotNotificationDeliveryRepositoryTest {
     private static final Instant NOW = Instant.parse("2026-03-10T12:00:00Z");
 
     @Container
-    static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
 
     private DataSource dataSource;
     private JdbcTemplate jdbcTemplate;
@@ -43,9 +42,7 @@ class JdbcBotNotificationDeliveryRepositoryTest {
 
         jdbcTemplate.execute("drop table if exists bot_notification_delivery");
         try (var connection = dataSource.getConnection()) {
-            ScriptUtils.executeSqlScript(
-                    connection,
-                    new FileSystemResource(migrationPath()));
+            ScriptUtils.executeSqlScript(connection, new FileSystemResource(migrationPath()));
         }
     }
 
@@ -80,8 +77,7 @@ class JdbcBotNotificationDeliveryRepositoryTest {
         repository.claimDeliveries(EVENT_ID, List.of(10L), NOW, NOW.plusSeconds(60));
         repository.markFailed(EVENT_ID, 10L, "telegram is unavailable", NOW.plusSeconds(1));
 
-        var deliveries =
-                repository.claimDeliveries(EVENT_ID, List.of(10L), NOW.plusSeconds(2), NOW.plusSeconds(62));
+        var deliveries = repository.claimDeliveries(EVENT_ID, List.of(10L), NOW.plusSeconds(2), NOW.plusSeconds(62));
 
         assertThat(deliveries).singleElement().satisfies(delivery -> {
             assertThat(delivery.getChatId()).isEqualTo(10L);
@@ -96,8 +92,7 @@ class JdbcBotNotificationDeliveryRepositoryTest {
         repository.createPendingDeliveries(EVENT_ID, List.of(10L), NOW);
         repository.claimDeliveries(EVENT_ID, List.of(10L), NOW, NOW.plusSeconds(60));
 
-        var deliveries =
-                repository.claimDeliveries(EVENT_ID, List.of(10L), NOW.plusSeconds(30), NOW.plusSeconds(90));
+        var deliveries = repository.claimDeliveries(EVENT_ID, List.of(10L), NOW.plusSeconds(30), NOW.plusSeconds(90));
 
         assertThat(deliveries).isEmpty();
     }
@@ -107,8 +102,7 @@ class JdbcBotNotificationDeliveryRepositoryTest {
         repository.createPendingDeliveries(EVENT_ID, List.of(10L), NOW);
         repository.claimDeliveries(EVENT_ID, List.of(10L), NOW, NOW.plusSeconds(60));
 
-        var deliveries =
-                repository.claimDeliveries(EVENT_ID, List.of(10L), NOW.plusSeconds(61), NOW.plusSeconds(121));
+        var deliveries = repository.claimDeliveries(EVENT_ID, List.of(10L), NOW.plusSeconds(61), NOW.plusSeconds(121));
 
         assertThat(deliveries).singleElement().satisfies(delivery -> {
             assertThat(delivery.getChatId()).isEqualTo(10L);

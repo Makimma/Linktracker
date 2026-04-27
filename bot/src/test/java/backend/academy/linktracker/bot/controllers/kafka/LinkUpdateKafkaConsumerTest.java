@@ -27,11 +27,7 @@ class LinkUpdateKafkaConsumerTest {
     @Test
     void consume_whenPayloadIsValid_thenDelegatesToBotUpdatesService() {
         consumer.consume(new LinkUpdateEvent(
-                "11111111-1111-1111-1111-111111111111",
-                1L,
-                "https://example.com",
-                "updated",
-                List.of(10L, 20L)));
+                "11111111-1111-1111-1111-111111111111", 1L, "https://example.com", "updated", List.of(10L, 20L)));
 
         verify(botUpdatesService).sendMessages(EVENT_ID, 1L, "https://example.com", "updated", List.of(10L, 20L));
     }
@@ -39,19 +35,15 @@ class LinkUpdateKafkaConsumerTest {
     @Test
     void consume_whenTelegramChatIdIsNegative_thenDelegatesToBotUpdatesService() {
         consumer.consume(new LinkUpdateEvent(
-                "11111111-1111-1111-1111-111111111111",
-                1L,
-                "https://example.com",
-                "updated",
-                List.of(-100L)));
+                "11111111-1111-1111-1111-111111111111", 1L, "https://example.com", "updated", List.of(-100L)));
 
         verify(botUpdatesService).sendMessages(EVENT_ID, 1L, "https://example.com", "updated", List.of(-100L));
     }
 
     @Test
     void consume_whenPayloadIsInvalid_thenThrowsConstraintViolationExceptionAndSkipsService() {
-        assertThatThrownBy(() -> consumer.consume(new LinkUpdateEvent(
-                        "11111111-1111-1111-1111-111111111111", 0L, "example.com", "", List.of())))
+        assertThatThrownBy(() -> consumer.consume(
+                        new LinkUpdateEvent("11111111-1111-1111-1111-111111111111", 0L, "example.com", "", List.of())))
                 .isInstanceOf(ConstraintViolationException.class);
 
         verifyNoInteractions(botUpdatesService);
@@ -64,13 +56,12 @@ class LinkUpdateKafkaConsumerTest {
                 .when(botUpdatesService)
                 .sendMessages(EVENT_ID, 1L, "https://example.com", "updated", List.of(10L, 20L));
 
-        assertThatThrownBy(() ->
-                        consumer.consume(new LinkUpdateEvent(
-                                "11111111-1111-1111-1111-111111111111",
-                                1L,
-                                "https://example.com",
-                                "updated",
-                                List.of(10L, 20L))))
+        assertThatThrownBy(() -> consumer.consume(new LinkUpdateEvent(
+                        "11111111-1111-1111-1111-111111111111",
+                        1L,
+                        "https://example.com",
+                        "updated",
+                        List.of(10L, 20L))))
                 .isSameAs(cause);
 
         verify(botUpdatesService).sendMessages(EVENT_ID, 1L, "https://example.com", "updated", List.of(10L, 20L));

@@ -33,7 +33,8 @@ public class BotUpdatesControllerTest {
 
     @Test
     public void sendNotifications_whenRequestIsValid_thenSendNotifications() throws Exception {
-        String body = json("\"11111111-1111-1111-1111-111111111111\"", "1", "\"https://example.com\"", "\"upd\"", "[10, 20]");
+        String body =
+                json("\"11111111-1111-1111-1111-111111111111\"", "1", "\"https://example.com\"", "\"upd\"", "[10, 20]");
 
         mvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());

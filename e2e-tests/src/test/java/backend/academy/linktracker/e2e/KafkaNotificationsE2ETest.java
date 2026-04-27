@@ -30,7 +30,8 @@ class KafkaNotificationsE2ETest extends BaseE2ETest {
         HttpResponse<String> registerChatResponse = postWithoutBody(scrapperBaseUrl() + "/tg-chat/" + chatId);
         assertThat(registerChatResponse.statusCode()).isEqualTo(200);
 
-        HttpResponse<String> addLinkResponse = postJson(scrapperBaseUrl() + "/links", """
+        HttpResponse<String> addLinkResponse = postJson(
+                scrapperBaseUrl() + "/links", """
                 {
                   "link": "%s",
                   "tags": ["kafka"]
