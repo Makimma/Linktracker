@@ -19,6 +19,8 @@
 - HTTP-клиенты GitHub и StackOverflow
 - scheduler для проверки ссылок
 - REST-клиент и gRPC-клиент для отправки обновлений в `bot`
+- отправка уведомлений в `bot` через Kafka
+- Transactional Outbox для отправки уведомлений
 - gRPC-сервер для операций `bot -> scrapper`
 - unit, integration и e2e тесты
 
@@ -52,6 +54,11 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 
 - `spring.datasource.*` - подключение к PostgreSQL
 - `app.database.access-type` - способ доступа к БД: `sql` или `orm`
+- `spring.kafka.bootstrap-servers` - адрес Kafka
+- `spring.kafka.properties.schema.registry.url` - адрес Schema Registry
+- `app.kafka.update-topic` - топик исходящих обновлений
+- `app.notifications.transport` - транспорт уведомлений: `kafka` или `http`
+- `app.outbox.enabled` - включает Transactional Outbox
 - `app.bot.url` - REST URL `bot`
 - `app.bot-grpc.host` / `app.bot-grpc.port` - gRPC адрес `bot`
 - `app.scheduler.delay` - период проверки ссылок
@@ -80,6 +87,12 @@ docker compose up -d db
 docker compose run --rm liquibase-migrations
 ```
 
+Для работы Kafka-транспорта нужно поднять Kafka и Schema Registry:
+
+```powershell
+docker compose up -d kafka-1 kafka-2 kafka-3 kafka-init schema-registry
+```
+
 После этого можно запускать `scrapper` из IDE или через Maven:
 
 ```powershell
@@ -92,6 +105,12 @@ docker compose run --rm liquibase-migrations
 
 ```powershell
 .\mvnw.cmd -pl scrapper -am test
+```
+
+Проверка интеграции `Scrapper -> Kafka -> Bot`:
+
+```powershell
+.\mvnw.cmd -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
 ```
 
 Проверка статического анализа:
