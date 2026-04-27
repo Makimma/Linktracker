@@ -14,6 +14,7 @@ stages:
   - build
   - lint
   - migrate
+  - image
   - test
 
 cache:
@@ -186,7 +187,7 @@ scrapper-it-test:
       done
     - |
       for i in 1 2 3; do
-        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
+        if echo "$CI_JOB_TOKEN" | docker login "$CI_REGISTRY" -u gitlab-ci-token --password-stdin; then
           break
         fi
         if [ "$i" -eq 3 ]; then
@@ -199,11 +200,62 @@ scrapper-it-test:
   script:
     - ./mvnw -B -ntp -T 1C -pl scrapper -am test -Dtest='*IntegrationTest,*RepositoryTest,*AccessTypeConfigurationTest,*TransactionTest' -Dsurefire.failIfNoSpecifiedTests=false
 
+docker-image:
+  stage: image
+  needs:
+    - job: build
+      artifacts: false
+  services:
+    - name: docker:29.0.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
+  tags:
+    - dind
+  before_script:
+    - apt-get update
+    - apt-get install -y docker.io
+    - |
+      for i in 1 2 3 4 5; do
+        if docker info >/dev/null 2>&1; then
+          break
+        fi
+        if [ "$i" -eq 5 ]; then
+          echo "Docker daemon is unavailable"
+          exit 1
+        fi
+        echo "Waiting for Docker daemon (attempt $i)..."
+        sleep $((i * 3))
+      done
+    - |
+      for i in 1 2 3; do
+        if echo "$CI_JOB_TOKEN" | docker login "$CI_REGISTRY" -u gitlab-ci-token --password-stdin; then
+          break
+        fi
+        if [ "$i" -eq 3 ]; then
+          echo "Docker login failed after 3 attempts"
+          exit 1
+        fi
+        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
+        sleep $((i * 5))
+      done
+  script:
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true
+    - docker build -t "$CI_REGISTRY_IMAGE/bot:$CI_COMMIT_SHA" bot
+    - docker build -t "$CI_REGISTRY_IMAGE/scrapper:$CI_COMMIT_SHA" scrapper
+    - docker push "$CI_REGISTRY_IMAGE/bot:$CI_COMMIT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE/scrapper:$CI_COMMIT_SHA"
+
 e2e-test:
   stage: test
   needs:
     - job: build
-      artifacts: true
+      artifacts: false
+    - job: docker-image
+      artifacts: false
   services:
     - name: docker:29.0.1-dind
       alias: docker
@@ -232,7 +284,7 @@ e2e-test:
       done
     - |
       for i in 1 2 3; do
-        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
+        if echo "$CI_JOB_TOKEN" | docker login "$CI_REGISTRY" -u gitlab-ci-token --password-stdin; then
           break
         fi
         if [ "$i" -eq 3 ]; then
@@ -243,7 +295,8 @@ e2e-test:
         sleep $((i * 5))
       done
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true
-    - docker build -t localhost/link-tracker-bot:latest bot
-    - docker build -t localhost/link-tracker-scrapper:latest scrapper
+    - docker pull "$CI_REGISTRY_IMAGE/bot:$CI_COMMIT_SHA"
+    - docker pull "$CI_REGISTRY_IMAGE/scrapper:$CI_COMMIT_SHA"
+    - docker tag "$CI_REGISTRY_IMAGE/bot:$CI_COMMIT_SHA" localhost/link-tracker-bot:latest
+    - docker tag "$CI_REGISTRY_IMAGE/scrapper:$CI_COMMIT_SHA" localhost/link-tracker-scrapper:latest
     - ./mvnw -B -ntp -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
