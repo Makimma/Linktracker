@@ -20,26 +20,39 @@ cache:
   key: "maven-${CI_PROJECT_ID}"
   paths:
     - .m2/repository/
-    - .m2/wrapper/
   policy: pull-push
 
 build:
   stage: build
   script:
-    - ./mvnw -B -ntp -T 1C compile -Dmaven.test.skip=true -Djacoco.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,e2e-tests -am package -DskipTests=true -Djacoco.skip=true
+  artifacts:
+    expire_in: 1h
+    paths:
+      - avro-contract/target/classes/
+      - avro-contract/target/generated-sources/
+      - grpc-contract/target/classes/
+      - grpc-contract/target/generated-sources/
+      - bot/target/classes/
+      - bot/target/test-classes/
+      - scrapper/target/classes/
+      - scrapper/target/test-classes/
+      - e2e-tests/target/test-classes/
 
 lint:
   stage: lint
   timeout: 20m
   needs:
-    - build
+    - job: build
+      artifacts: true
   script:
     - ./mvnw -B -ntp -T 1C compile spotless:check modernizer:modernizer spotbugs:check pmd:check pmd:cpd-check -Dmaven.test.skip=true -Djacoco.skip=true
 
 migrate:
   stage: migrate
   needs:
-    - build
+    - job: build
+      artifacts: false
   services:
     - name: docker:29.0.1-dind
       alias: docker
@@ -81,7 +94,8 @@ migrate:
 bot-test:
   stage: test
   needs:
-    - build
+    - job: build
+      artifacts: true
   services:
     - name: docker:29.0.1-dind
       alias: docker
@@ -126,7 +140,8 @@ bot-test:
 scrapper-test:
   stage: test
   needs:
-    - build
+    - job: build
+      artifacts: true
   services:
     - name: docker:29.0.1-dind
       alias: docker
@@ -171,7 +186,8 @@ scrapper-test:
 e2e-test:
   stage: test
   needs:
-    - build
+    - job: build
+      artifacts: true
   services:
     - name: docker:29.0.1-dind
       alias: docker
