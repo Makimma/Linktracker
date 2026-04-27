@@ -22,14 +22,17 @@ public class BotUpdatesController {
     @PostMapping
     public ResponseEntity<Void> sendNotifications(@Valid @RequestBody LinkUpdate update) {
         log.atInfo()
+                .addKeyValue("eventId", update.eventId())
                 .addKeyValue("updateId", update.id())
                 .addKeyValue("url", update.url())
                 .addKeyValue("tgChatIdsCount", update.tgChatIds().size())
                 .log("Received bot update notification request");
 
-        botUpdatesService.sendMessages(update.id(), update.url(), update.description(), update.tgChatIds());
+        botUpdatesService.sendMessages(
+                update.eventId(), update.id(), update.url(), update.description(), update.tgChatIds());
 
         log.atInfo()
+                .addKeyValue("eventId", update.eventId())
                 .addKeyValue("updateId", update.id())
                 .addKeyValue("tgChatIdsCount", update.tgChatIds().size())
                 .log("Sent bot update notifications");

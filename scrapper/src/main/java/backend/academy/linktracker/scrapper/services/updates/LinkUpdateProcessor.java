@@ -150,6 +150,7 @@ public class LinkUpdateProcessor {
 
     private boolean isValid(UpdateNotification notification) {
         return notification != null
+                && notification.eventId() != null
                 && notification.linkId() != null
                 && notification.linkId() > 0
                 && notification.url() != null

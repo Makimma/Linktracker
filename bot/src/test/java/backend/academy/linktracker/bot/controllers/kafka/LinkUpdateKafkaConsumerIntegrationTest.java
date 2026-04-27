@@ -44,6 +44,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
@@ -81,6 +82,10 @@ class LinkUpdateKafkaConsumerIntegrationTest {
             .withListener(KAFKA_ALIAS + ":19092");
 
     @Container
+    static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
+
+    @Container
     static final GenericContainer<?> SCHEMA_REGISTRY =
             new GenericContainer<>(DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
                     .withNetwork(NETWORK)
@@ -100,6 +105,9 @@ class LinkUpdateKafkaConsumerIntegrationTest {
     @DynamicPropertySource
     static void kafkaProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.kafka.properties.schema.registry.url", LinkUpdateKafkaConsumerIntegrationTest::schemaRegistryUrl);
         registry.add(
                 "spring.kafka.producer.properties.schema.registry.url",
@@ -119,11 +127,24 @@ class LinkUpdateKafkaConsumerIntegrationTest {
         KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
 
         kafkaTemplate
-                .send(TOPIC, "1", new LinkUpdateEvent(1L, "https://example.com", "updated", List.of(10L, 20L)))
+                .send(
+                        TOPIC,
+                        "1",
+                        new LinkUpdateEvent(
+                                "11111111-1111-1111-1111-111111111111",
+                                1L,
+                                "https://example.com",
+                                "updated",
+                                List.of(10L, 20L)))
                 .get();
 
         verify(botUpdatesService, timeout(10_000))
-                .sendMessages(1L, "https://example.com", "updated", List.of(10L, 20L));
+                .sendMessages(
+                        UUID.fromString("11111111-1111-1111-1111-111111111111"),
+                        1L,
+                        "https://example.com",
+                        "updated",
+                        List.of(10L, 20L));
     }
 
     @Test
@@ -131,19 +152,67 @@ class LinkUpdateKafkaConsumerIntegrationTest {
         KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
 
         kafkaTemplate
-                .send(TOPIC, "2", new LinkUpdateEvent(2L, "https://example.com/first", "first update", List.of(10L)))
+                .send(
+                        TOPIC,
+                        "2",
+                        new LinkUpdateEvent(
+                                "22222222-2222-2222-2222-222222222222",
+                                2L,
+                                "https://example.com/first",
+                                "first update",
+                                List.of(10L)))
                 .get();
         kafkaTemplate
                 .send(
                         TOPIC,
                         "3",
-                        new LinkUpdateEvent(3L, "https://example.com/second", "second update", List.of(20L, 30L)))
+                        new LinkUpdateEvent(
+                                "33333333-3333-3333-3333-333333333333",
+                                3L,
+                                "https://example.com/second",
+                                "second update",
+                                List.of(20L, 30L)))
                 .get();
 
         verify(botUpdatesService, timeout(10_000))
-                .sendMessages(2L, "https://example.com/first", "first update", List.of(10L));
+                .sendMessages(
+                        UUID.fromString("22222222-2222-2222-2222-222222222222"),
+                        2L,
+                        "https://example.com/first",
+                        "first update",
+                        List.of(10L));
         verify(botUpdatesService, timeout(10_000))
-                .sendMessages(3L, "https://example.com/second", "second update", List.of(20L, 30L));
+                .sendMessages(
+                        UUID.fromString("33333333-3333-3333-3333-333333333333"),
+                        3L,
+                        "https://example.com/second",
+                        "second update",
+                        List.of(20L, 30L));
+    }
+
+    @Test
+    void consume_whenTelegramChatIdIsNegative_thenDelegatesMessage() throws Exception {
+        KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
+
+        kafkaTemplate
+                .send(
+                        TOPIC,
+                        "negative-chat",
+                        new LinkUpdateEvent(
+                                "55555555-5555-5555-5555-555555555555",
+                                5L,
+                                "https://example.com/group",
+                                "group update",
+                                List.of(-100L)))
+                .get();
+
+        verify(botUpdatesService, timeout(10_000))
+                .sendMessages(
+                        UUID.fromString("55555555-5555-5555-5555-555555555555"),
+                        5L,
+                        "https://example.com/group",
+                        "group update",
+                        List.of(-100L));
     }
 
     @Test
@@ -163,7 +232,8 @@ class LinkUpdateKafkaConsumerIntegrationTest {
     @Test
     void consume_whenPayloadIsInvalid_thenSendsMessageDirectlyToDlt() throws Exception {
         KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
-        LinkUpdateEvent payload = new LinkUpdateEvent(0L, "example.com", "", List.of());
+        LinkUpdateEvent payload =
+                new LinkUpdateEvent("11111111-1111-1111-1111-111111111111", 0L, "example.com", "", List.of());
 
         kafkaTemplate.send(TOPIC, "invalid", payload).get();
 
@@ -178,10 +248,20 @@ class LinkUpdateKafkaConsumerIntegrationTest {
     @Test
     void consume_whenBotUpdatesServiceFails_thenRetriesAndSendsMessageToDlt() throws Exception {
         KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
-        LinkUpdateEvent payload = new LinkUpdateEvent(4L, "https://example.com/retry", "retry update", List.of(40L));
+        LinkUpdateEvent payload = new LinkUpdateEvent(
+                "44444444-4444-4444-4444-444444444444",
+                4L,
+                "https://example.com/retry",
+                "retry update",
+                List.of(40L));
         doThrow(new IllegalStateException("telegram is unavailable"))
                 .when(botUpdatesService)
-                .sendMessages(4L, "https://example.com/retry", "retry update", List.of(40L));
+                .sendMessages(
+                        UUID.fromString("44444444-4444-4444-4444-444444444444"),
+                        4L,
+                        "https://example.com/retry",
+                        "retry update",
+                        List.of(40L));
 
         kafkaTemplate.send(TOPIC, "retry", payload).get();
 
@@ -191,7 +271,12 @@ class LinkUpdateKafkaConsumerIntegrationTest {
         assertThat(dltRecord.key()).isEqualTo("retry");
         assertThat(dltEvent).isEqualTo(payload);
         verify(botUpdatesService, timeout(10_000).times(3))
-                .sendMessages(4L, "https://example.com/retry", "retry update", List.of(40L));
+                .sendMessages(
+                        UUID.fromString("44444444-4444-4444-4444-444444444444"),
+                        4L,
+                        "https://example.com/retry",
+                        "retry update",
+                        List.of(40L));
     }
 
     private static KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate() {

@@ -89,6 +89,9 @@ abstract class BaseE2ETest {
             .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
             .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
             .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
+            .withEnv("SPRING_DATASOURCE_URL", "jdbc:postgresql://" + POSTGRES_ALIAS + ":5432/" + POSTGRES_DB)
+            .withEnv("SPRING_DATASOURCE_USERNAME", POSTGRES_USER)
+            .withEnv("SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD)
             .withEnv("APP_TELEGRAM_POLLING_ENABLED", "true")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
@@ -119,6 +122,7 @@ abstract class BaseE2ETest {
         SCHEMA_REGISTRY.start();
         createKafkaTopics();
         initializeSchema();
+        initializeBotSchema();
         Startables.deepStart(TELEGRAM_MOCK, GITHUB_MOCK, BOT, SCRAPPER).join();
     }
 
@@ -449,5 +453,34 @@ abstract class BaseE2ETest {
         }
 
         throw new IllegalStateException("Migration file master.xml was not found");
+    }
+
+    private static void initializeBotSchema() {
+        Path masterMigrationPath = resolveBotMasterMigrationPath();
+
+        try (var connection = POSTGRES.createConnection("")) {
+            var database =
+                    DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            try (var liquibase = new Liquibase(
+                    masterMigrationPath.getFileName().toString(),
+                    new DirectoryResourceAccessor(masterMigrationPath.getParent()),
+                    database)) {
+                liquibase.update(new Contexts(), new LabelExpression());
+            }
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to initialize bot database schema for e2e tests", exception);
+        }
+    }
+
+    private static Path resolveBotMasterMigrationPath() {
+        Path[] candidates = {Path.of("..", "bot-migrations", "master.xml"), Path.of("bot-migrations", "master.xml")};
+
+        for (Path candidate : candidates) {
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+
+        throw new IllegalStateException("Bot migration file master.xml was not found");
     }
 }

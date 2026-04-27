@@ -5,6 +5,7 @@ import backend.academy.linktracker.bot.services.BotUpdatesService;
 import com.example.notification.LinkUpdateEvent;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.BackOff;
@@ -29,10 +30,15 @@ public class LinkUpdateKafkaConsumer {
             retryTopicSuffix = "-retry",
             dltTopicSuffix = "-dlt",
             autoStartDltHandler = "false",
-            exclude = {ConstraintViolationException.class})
+            exclude = {ConstraintViolationException.class, IllegalArgumentException.class})
     @KafkaListener(topics = "#{@kafkaProperties.updateTopic}")
     public void consume(LinkUpdateEvent event) {
-        LinkUpdate update = new LinkUpdate(event.getId(), event.getUrl(), event.getDescription(), event.getTgChatIds());
+        LinkUpdate update = new LinkUpdate(
+                parseEventId(event.getEventId()),
+                event.getId(),
+                event.getUrl(),
+                event.getDescription(),
+                event.getTgChatIds());
 
         var violations = validator.validate(update);
         if (!violations.isEmpty()) {
@@ -40,11 +46,21 @@ public class LinkUpdateKafkaConsumer {
         }
 
         log.atInfo()
+                .addKeyValue("eventId", update.eventId())
                 .addKeyValue("updateId", update.id())
                 .addKeyValue("url", update.url())
                 .addKeyValue("tgChatIdsCount", update.tgChatIds().size())
                 .log("Received Kafka bot update notification");
 
-        botUpdatesService.sendMessages(update.id(), update.url(), update.description(), update.tgChatIds());
+        botUpdatesService.sendMessages(
+                update.eventId(), update.id(), update.url(), update.description(), update.tgChatIds());
+    }
+
+    private static UUID parseEventId(String eventId) {
+        if (eventId == null || eventId.isBlank()) {
+            throw new IllegalArgumentException("event id is required");
+        }
+
+        return UUID.fromString(eventId);
     }
 }

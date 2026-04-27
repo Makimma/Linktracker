@@ -52,7 +52,7 @@ class LinkUpdateOutboxServiceTest {
         verify(outboxMessageRepository).save(messageCaptor.capture());
 
         OutboxMessage message = messageCaptor.getValue();
-        assertThat(message.getId()).isNotNull();
+        assertThat(message.getId()).isEqualTo(notification.eventId());
         assertThat(message.getEventType()).isEqualTo(OutboxEventType.LINK_UPDATE);
         assertThat(message.getMessageKey()).isEqualTo("10");
         assertThat(message.getStatus()).isEqualTo(OutboxMessageStatus.PENDING);

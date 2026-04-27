@@ -4,6 +4,11 @@
   "namespace": "com.example.notification",
   "fields": [
     {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Stable outbox event id"
+    },
+    {
       "name": "id",
       "type": "long",
       "doc": "Link id"

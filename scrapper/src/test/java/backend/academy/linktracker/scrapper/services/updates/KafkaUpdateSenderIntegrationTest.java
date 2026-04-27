@@ -78,9 +78,14 @@ class KafkaUpdateSenderIntegrationTest {
     @Test
     void send_whenPayloadIsValid_thenWritesAvroMessageToKafka() throws Exception {
         KafkaUpdateSender sender = new KafkaUpdateSender(kafkaTemplate(), kafkaProperties());
+        UpdateNotification notification = new UpdateNotification(
+                UUID.fromString("11111111-1111-1111-1111-111111111111"),
+                1L,
+                "https://github.com/user/repo",
+                "description",
+                List.of(10L, 20L));
 
-        boolean sent =
-                sender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
+        boolean sent = sender.send(notification);
 
         assertThat(sent).isTrue();
 
@@ -90,6 +95,7 @@ class KafkaUpdateSenderIntegrationTest {
             LinkUpdateEvent event = deserializeAvro(record.value());
 
             assertThat(record.key()).isEqualTo("1");
+            assertThat(event.getEventId()).isEqualTo(notification.eventId().toString());
             assertThat(event.getId()).isEqualTo(1L);
             assertThat(event.getUrl()).isEqualTo("https://github.com/user/repo");
             assertThat(event.getDescription()).isEqualTo("description");

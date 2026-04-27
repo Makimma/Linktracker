@@ -11,6 +11,7 @@ import backend.academy.linktracker.scrapper.clients.bot.BotClient;
 import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -30,12 +31,15 @@ class HttpUpdateSenderTest {
 
     @Test
     void send_whenPayloadIsValid_thenDelegatesToBotClient() {
+        UUID eventId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         boolean sent =
-                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
+                updateSender.send(new UpdateNotification(
+                        eventId, 1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
 
         assertThat(sent).isTrue();
         verify(botClient)
-                .sendUpdate(argThat(update -> update.id().equals(1L)
+                .sendUpdate(argThat(update -> update.eventId().equals(eventId)
+                        && update.id().equals(1L)
                         && update.url().equals("https://github.com/user/repo")
                         && update.description().equals("description")
                         && update.tgChatIds().equals(List.of(10L, 20L))));

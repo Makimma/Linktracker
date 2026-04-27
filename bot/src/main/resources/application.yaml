@@ -17,6 +17,10 @@ spring:
       properties:
         spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
         specific.avro.reader: true
+  datasource:
+    url: jdbc:postgresql://localhost:5333/link_tracker_bot
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
   grpc:
     server:
       port: 9090
@@ -40,6 +44,8 @@ app:
       auto-create: true
       partitions: 3
       replication-factor: 3
+  notification-delivery:
+    lock-ttl: 1m
   scrapper-client:
     transport: rest
   scrapper:

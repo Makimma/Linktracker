@@ -29,9 +29,26 @@ public class LinkUpdateOutboxService {
         linkRepository.save(link);
 
         Instant now = clock.instant();
+        UpdateNotification notificationWithEventId = ensureEventId(notification);
         outboxMessageRepository.save(OutboxMessage.linkUpdate(
-                UUID.randomUUID(), notification.linkId().toString(), serialize(notification), now));
+                notificationWithEventId.eventId(),
+                notificationWithEventId.linkId().toString(),
+                serialize(notificationWithEventId),
+                now));
         return true;
+    }
+
+    private UpdateNotification ensureEventId(UpdateNotification notification) {
+        if (notification.eventId() != null) {
+            return notification;
+        }
+
+        return new UpdateNotification(
+                UUID.randomUUID(),
+                notification.linkId(),
+                notification.url(),
+                notification.description(),
+                notification.chatIds());
     }
 
     private String serialize(UpdateNotification notification) {

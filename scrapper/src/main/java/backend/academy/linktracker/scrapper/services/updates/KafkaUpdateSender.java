@@ -48,7 +48,12 @@ public class KafkaUpdateSender implements UpdateSender {
                     .send(
                             kafkaProperties.getUpdateTopic(),
                             update.id().toString(),
-                            new LinkUpdateEvent(update.id(), update.url(), update.description(), update.tgChatIds()))
+                            new LinkUpdateEvent(
+                                    update.eventId().toString(),
+                                    update.id(),
+                                    update.url(),
+                                    update.description(),
+                                    update.tgChatIds()))
                     .get();
             return true;
         } catch (Exception ex) {

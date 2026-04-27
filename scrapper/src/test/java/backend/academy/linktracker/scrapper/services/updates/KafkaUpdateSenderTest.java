@@ -12,6 +12,7 @@ import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.KafkaProperties;
 import com.example.notification.LinkUpdateEvent;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,8 +44,9 @@ public class KafkaUpdateSenderTest {
         when(kafkaTemplate.send(anyString(), anyString(), any(LinkUpdateEvent.class)))
                 .thenReturn(CompletableFuture.completedFuture(sendResult()));
 
+        UUID eventId = UUID.fromString("11111111-1111-1111-1111-111111111111");
         UpdateNotification notification =
-                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L, 20L));
+                new UpdateNotification(eventId, 1L, "https://github.com/user/repo", "description", List.of(10L, 20L));
 
         boolean sent = updateSender.send(notification);
 
@@ -54,6 +56,7 @@ public class KafkaUpdateSenderTest {
         verify(kafkaTemplate).send(eq("link-updates"), eq("1"), eventCaptor.capture());
 
         LinkUpdateEvent event = eventCaptor.getValue();
+        assertThat(event.getEventId()).isEqualTo(eventId.toString());
         assertThat(event.getId()).isEqualTo(1L);
         assertThat(event.getUrl()).isEqualTo("https://github.com/user/repo");
         assertThat(event.getDescription()).isEqualTo("description");
