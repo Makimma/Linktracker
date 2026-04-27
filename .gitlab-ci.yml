@@ -80,6 +80,7 @@ migrate:
 
 test:
   stage: test
+  timeout: 30m
   needs:
     - build
   services:
