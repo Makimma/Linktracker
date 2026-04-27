@@ -78,9 +78,98 @@ migrate:
         docker compose down -v --remove-orphans
       fi
 
-test:
+bot-test:
   stage: test
-  timeout: 30m
+  needs:
+    - build
+  services:
+    - name: docker:29.0.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
+    TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: "${GITLAB_DOCKER_PROXY}/"
+  tags:
+    - dind
+  before_script:
+    - apt-get update
+    - apt-get install -y docker.io
+    - |
+      for i in 1 2 3 4 5; do
+        if docker info >/dev/null 2>&1; then
+          break
+        fi
+        if [ "$i" -eq 5 ]; then
+          echo "Docker daemon is unavailable"
+          exit 1
+        fi
+        echo "Waiting for Docker daemon (attempt $i)..."
+        sleep $((i * 3))
+      done
+    - |
+      for i in 1 2 3; do
+        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
+          break
+        fi
+        if [ "$i" -eq 3 ]; then
+          echo "Docker login failed after 3 attempts"
+          exit 1
+        fi
+        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
+        sleep $((i * 5))
+      done
+  script:
+    - ./mvnw -B -ntp -T 1C -pl bot -am test
+
+scrapper-test:
+  stage: test
+  needs:
+    - build
+  services:
+    - name: docker:29.0.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
+    TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: "${GITLAB_DOCKER_PROXY}/"
+  tags:
+    - dind
+  before_script:
+    - apt-get update
+    - apt-get install -y docker.io
+    - |
+      for i in 1 2 3 4 5; do
+        if docker info >/dev/null 2>&1; then
+          break
+        fi
+        if [ "$i" -eq 5 ]; then
+          echo "Docker daemon is unavailable"
+          exit 1
+        fi
+        echo "Waiting for Docker daemon (attempt $i)..."
+        sleep $((i * 3))
+      done
+    - |
+      for i in 1 2 3; do
+        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
+          break
+        fi
+        if [ "$i" -eq 3 ]; then
+          echo "Docker login failed after 3 attempts"
+          exit 1
+        fi
+        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
+        sleep $((i * 5))
+      done
+  script:
+    - ./mvnw -B -ntp -T 1C -pl scrapper -am test
+
+e2e-test:
+  stage: test
   needs:
     - build
   services:
@@ -125,4 +214,4 @@ test:
     - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true
     - docker build -t localhost/link-tracker-bot:latest bot
     - docker build -t localhost/link-tracker-scrapper:latest scrapper
-    - ./mvnw -B -ntp verify
+    - ./mvnw -B -ntp -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
