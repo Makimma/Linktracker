@@ -5,6 +5,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import backend.academy.linktracker.scrapper.cache.LinkListCache;
 import backend.academy.linktracker.scrapper.exceptions.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -15,8 +16,9 @@ class TelegramChatManagementServiceTest {
 
     private final TelegramChatService telegramChatService = Mockito.mock(TelegramChatService.class);
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
+    private final LinkListCache linkListCache = Mockito.mock(LinkListCache.class);
     private final TelegramChatManagementService service =
-            new TelegramChatManagementService(telegramChatService, subscriptionService);
+            new TelegramChatManagementService(telegramChatService, subscriptionService, linkListCache);
 
     @Test
     void createChat_delegatesToTelegramChatService() {
@@ -32,6 +34,7 @@ class TelegramChatManagementServiceTest {
         verify(telegramChatService).ensureExists(CHAT_ID);
         verify(subscriptionService).removeSubscriptionsByChatId(CHAT_ID);
         verify(telegramChatService).deleteChat(CHAT_ID);
+        verify(linkListCache).evict(CHAT_ID);
     }
 
     @Test
@@ -46,6 +49,7 @@ class TelegramChatManagementServiceTest {
 
         verify(subscriptionService, never()).removeSubscriptionsByChatId(CHAT_ID);
         verify(telegramChatService, never()).deleteChat(CHAT_ID);
+        verify(linkListCache, never()).evict(CHAT_ID);
     }
 
     @Test
