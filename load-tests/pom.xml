@@ -6,7 +6,7 @@
     <parent>
         <groupId>backend.academy.link-tracker</groupId>
         <artifactId>parent</artifactId>
-        <version>0.0.1</version>
+        <version>${revision}</version>
     </parent>
 
     <artifactId>load-tests</artifactId>

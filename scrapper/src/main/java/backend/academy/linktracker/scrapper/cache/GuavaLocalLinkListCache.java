@@ -19,6 +19,7 @@ public class GuavaLocalLinkListCache implements LocalLinkListCache {
     public GuavaLocalLinkListCache(LinksCacheProperties properties) {
         this.cache = CacheBuilder.newBuilder()
                 .maximumSize(properties.getClientSide().getMaxSize())
+                .expireAfterWrite(properties.getTtl())
                 .build();
     }
 

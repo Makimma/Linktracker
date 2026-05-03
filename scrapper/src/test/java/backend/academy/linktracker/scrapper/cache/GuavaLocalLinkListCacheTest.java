@@ -1,8 +1,10 @@
 package backend.academy.linktracker.scrapper.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import backend.academy.linktracker.scrapper.properties.LinksCacheProperties;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 class GuavaLocalLinkListCacheTest {
@@ -34,5 +36,18 @@ class GuavaLocalLinkListCacheTest {
 
         assertThat(cache.get("links:list:1")).isEmpty();
         assertThat(cache.get("links:list:2")).isEmpty();
+    }
+
+    @Test
+    void get_whenTtlExpires_thenReturnsEmpty() {
+        LinksCacheProperties properties = new LinksCacheProperties();
+        properties.setTtl(Duration.ofMillis(50));
+        GuavaLocalLinkListCache shortLivedCache = new GuavaLocalLinkListCache(properties);
+
+        shortLivedCache.put("links:list:1", "{\"size\":0}");
+
+        await().atMost(Duration.ofSeconds(1))
+                .untilAsserted(() -> assertThat(shortLivedCache.get("links:list:1"))
+                        .isEmpty());
     }
 }
