@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import backend.academy.linktracker.scrapper.cache.LinksCacheKeyFactory;
 import backend.academy.linktracker.scrapper.repository.IntegrationRepositoryTestBase;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +52,9 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
     @Autowired
     private StringRedisTemplate redisTemplate;
 
+    @Autowired
+    private LinksCacheKeyFactory keyFactory;
+
     @BeforeEach
     void cleanCache() {
         redisTemplate.execute((RedisCallback<Void>) connection -> {
@@ -73,7 +77,7 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
                 .andExpect(jsonPath("$.links", hasSize(1)))
                 .andExpect(jsonPath("$.links[0].url").value(link));
 
-        String key = String.valueOf(chatId);
+        String key = cacheKey(chatId);
         String cachedJson = redisTemplate.opsForValue().get(key);
         assertThat(cachedJson).isNotNull();
 
@@ -95,11 +99,11 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
         registerChat(chatId);
         addLink(chatId, firstLink).andExpect(status().isOk());
         getLinks(chatId).andExpect(status().isOk());
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isTrue();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isTrue();
 
         addLink(chatId, secondLink).andExpect(status().isOk());
 
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isFalse();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isFalse();
         getLinks(chatId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(2))
@@ -114,11 +118,11 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
         registerChat(chatId);
         addLink(chatId, link).andExpect(status().isOk());
         getLinks(chatId).andExpect(status().isOk());
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isTrue();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isTrue();
 
         deleteLink(chatId, link).andExpect(status().isOk());
 
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isFalse();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isFalse();
         getLinks(chatId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(0))
@@ -136,7 +140,7 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(1))
                 .andExpect(jsonPath("$.links[0].url").value(link));
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isTrue();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isTrue();
 
         jdbcTemplate.update("delete from subscription where chat_id = ?", chatId);
 
@@ -155,18 +159,18 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
         registerChat(chatId);
         addLink(chatId, link).andExpect(status().isOk());
         getLinks(chatId).andExpect(status().isOk());
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isTrue();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isTrue();
 
         deleteChat(chatId).andExpect(status().isOk());
 
-        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isFalse();
+        assertThat(redisTemplate.hasKey(cacheKey(chatId))).isFalse();
     }
 
     @Test
     void getLinks_whenCachedJsonIsCorrupted_thenRebuildsResponseAndReplacesCache() throws Exception {
         long chatId = 306L;
         String link = "https://github.com/user/cache-306";
-        String key = String.valueOf(chatId);
+        String key = cacheKey(chatId);
 
         registerChat(chatId);
         addLink(chatId, link).andExpect(status().isOk());
@@ -221,6 +225,10 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
                 .header(CHAT_HEADER, chatId)
                 .contentType(APPLICATION_JSON)
                 .content(body));
+    }
+
+    private String cacheKey(long chatId) {
+        return keyFactory.linksListKey(chatId);
     }
 
     @TestConfiguration
