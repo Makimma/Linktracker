@@ -33,6 +33,9 @@ app:
   links-cache:
     enabled: ${LINKS_CACHE_ENABLED:true}
     ttl: ${LINKS_CACHE_TTL:5m}
+    client-side:
+      enabled: ${LINKS_CACHE_CLIENT_SIDE_ENABLED:false}
+      max-size: ${LINKS_CACHE_CLIENT_SIDE_MAX_SIZE:10000}
 
   kafka:
     update-topic: link-updates
