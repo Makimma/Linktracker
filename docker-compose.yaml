@@ -30,6 +30,12 @@ services:
       - "16379"
       - --cluster-preferred-endpoint-type
       - hostname
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   valkey-node-2:
     image: valkey/valkey:9.0-alpine
@@ -62,6 +68,12 @@ services:
       - "16379"
       - --cluster-preferred-endpoint-type
       - hostname
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   valkey-node-3:
     image: valkey/valkey:9.0-alpine
@@ -94,13 +106,22 @@ services:
       - "16379"
       - --cluster-preferred-endpoint-type
       - hostname
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   valkey-init:
     image: valkey/valkey:9.0-alpine
     depends_on:
-      - valkey-node-1
-      - valkey-node-2
-      - valkey-node-3
+      valkey-node-1:
+        condition: service_healthy
+      valkey-node-2:
+        condition: service_healthy
+      valkey-node-3:
+        condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
     command: >
       "

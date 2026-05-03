@@ -125,8 +125,71 @@ class LinksCacheIntegrationTest extends IntegrationRepositoryTestBase {
                 .andExpect(jsonPath("$.links", hasSize(0)));
     }
 
+    @Test
+    void getLinks_whenCacheExists_thenReturnsCachedResponseWithoutReadingDatabaseAgain() throws Exception {
+        long chatId = 304L;
+        String link = "https://github.com/user/cache-304";
+
+        registerChat(chatId);
+        addLink(chatId, link).andExpect(status().isOk());
+        getLinks(chatId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.links[0].url").value(link));
+        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isTrue();
+
+        jdbcTemplate.update("delete from subscription where chat_id = ?", chatId);
+
+        getLinks(chatId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.links", hasSize(1)))
+                .andExpect(jsonPath("$.links[0].url").value(link));
+    }
+
+    @Test
+    void deleteChat_whenCacheExists_thenEvictsCachedResponse() throws Exception {
+        long chatId = 305L;
+        String link = "https://github.com/user/cache-305";
+
+        registerChat(chatId);
+        addLink(chatId, link).andExpect(status().isOk());
+        getLinks(chatId).andExpect(status().isOk());
+        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isTrue();
+
+        deleteChat(chatId).andExpect(status().isOk());
+
+        assertThat(redisTemplate.hasKey(String.valueOf(chatId))).isFalse();
+    }
+
+    @Test
+    void getLinks_whenCachedJsonIsCorrupted_thenRebuildsResponseAndReplacesCache() throws Exception {
+        long chatId = 306L;
+        String link = "https://github.com/user/cache-306";
+        String key = String.valueOf(chatId);
+
+        registerChat(chatId);
+        addLink(chatId, link).andExpect(status().isOk());
+        redisTemplate.opsForValue().set(key, "{");
+
+        getLinks(chatId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.links", hasSize(1)))
+                .andExpect(jsonPath("$.links[0].url").value(link));
+
+        String refreshedJson = redisTemplate.opsForValue().get(key);
+        assertThat(refreshedJson).isNotEqualTo("{");
+        assertThat(objectMapper.readTree(refreshedJson).at("/links/0/url").asText())
+                .isEqualTo(link);
+    }
+
     private void registerChat(long chatId) throws Exception {
         mockMvc.perform(post("/tg-chat/{id}", chatId)).andExpect(status().isOk());
+    }
+
+    private ResultActions deleteChat(long chatId) throws Exception {
+        return mockMvc.perform(delete("/tg-chat/{id}", chatId));
     }
 
     private ResultActions getLinks(long chatId) throws Exception {

@@ -56,6 +56,7 @@ app:
     host: localhost
     port: 9090
   scheduler:
+    enabled: ${SCHEDULER_ENABLED:true}
     delay: 60s
     link-batch-size: 500
     chat-batch-size: 500
