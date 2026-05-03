@@ -26,7 +26,10 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app.links-cache.client-side", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(
+        prefix = "app.links-cache",
+        name = {"enabled", "client-side.enabled"},
+        havingValue = "true")
 public class ValkeyClientSideTrackingListener {
 
     private static final String INVALIDATE_MESSAGE_TYPE = "invalidate";
