@@ -1,0 +1,40 @@
+app:
+  links-cache:
+    enabled: false
+  outbox:
+    enabled: false
+  scheduler:
+    enabled: false
+    delay: 60s
+  database:
+    access-type: sql
+  bot-client:
+    transport: rest
+  notifications:
+    transport: http
+  bot:
+    url: http://localhost:8080
+    connect-timeout: 5s
+    read-timeout: 10s
+  bot-grpc:
+    host: localhost
+    port: 9090
+  github:
+    url: https://api.github.com
+    token: test-token
+    connect-timeout: 5s
+    read-timeout: 10s
+  stackoverflow:
+    url: https://api.stackexchange.com/2.3
+    connect-timeout: 5s
+    read-timeout: 10s
+
+management:
+  health:
+    redis:
+      enabled: false
+
+spring:
+  task:
+    scheduling:
+      enabled: false

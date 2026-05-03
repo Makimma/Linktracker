@@ -2,6 +2,7 @@ package backend.academy.linktracker.scrapper.cache;
 
 import backend.academy.linktracker.scrapper.properties.LinksCacheProperties;
 import backend.academy.linktracker.scrapper.responses.common.ListLinksResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -23,15 +24,24 @@ public class RedisLinkListCache implements LinkListCache {
     @Override
     public Optional<ListLinksResponse> get(Long chatId) {
         String key = String.valueOf(chatId);
+        String json;
 
         try {
-            String json = redisTemplate.opsForValue().get(key);
-            if (json == null) {
-                return Optional.empty();
-            }
-            return Optional.of(objectMapper.readValue(json, ListLinksResponse.class));
+            json = redisTemplate.opsForValue().get(key);
         } catch (Exception ex) {
             log.atWarn().addKeyValue("chatId", chatId).setCause(ex).log("Failed to read links cache");
+            return Optional.empty();
+        }
+
+        if (json == null) {
+            return Optional.empty();
+        }
+
+        try {
+            return Optional.of(objectMapper.readValue(json, ListLinksResponse.class));
+        } catch (JsonProcessingException ex) {
+            log.atWarn().addKeyValue("chatId", chatId).setCause(ex).log("Failed to deserialize links cache");
+            evict(chatId);
             return Optional.empty();
         }
     }
