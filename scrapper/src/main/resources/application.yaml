@@ -36,7 +36,6 @@ app:
     client-side:
       enabled: ${LINKS_CACHE_CLIENT_SIDE_ENABLED:true}
       max-size: ${LINKS_CACHE_CLIENT_SIDE_MAX_SIZE:10000}
-
   kafka:
     update-topic: link-updates
   database:
