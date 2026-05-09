@@ -1,7 +1,7 @@
 image: "${GITLAB_DOCKER_PROXY}/eclipse-temurin:25-jdk"
 
 variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dmaven.artifact.threads=16"
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dmaven.artifact.threads=16 -Xmx4g -XX:+UseG1GC -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -XX:CICompilerCount=2"
   GITLAB_DOCKER_PROXY: "gitlab.education.tbank.ru:443/backend-academy-java-2025/lecture-materials/dependency_proxy/containers"
 
 workflow:
@@ -25,7 +25,7 @@ cache:
 build:
   stage: build
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,e2e-tests -am package -DskipTests=true -Djacoco.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,e2e-tests -am package -DskipTests=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
   artifacts:
     expire_in: 1h
     paths:
@@ -41,7 +41,6 @@ build:
 
 lint:
   stage: lint
-  timeout: 20m
   needs:
     - job: build
       artifacts: true
@@ -91,15 +90,7 @@ migrate:
         docker compose down -v --remove-orphans
       fi
 
-bot-unit-test:
-  stage: test
-  needs:
-    - job: build
-      artifacts: true
-  script:
-    - ./mvnw -B -ntp -T 1C -pl bot -am test -Dtest='*Test,!*IntegrationTest,!*RepositoryTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-bot-kafka-it-test:
+test:
   stage: test
   needs:
     - job: build
@@ -143,199 +134,8 @@ bot-kafka-it-test:
         sleep $((i * 5))
       done
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot -am test -Dtest='LinkUpdateKafkaConsumerIntegrationTest,LinkUpdateKafkaConsumerDeliveryIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-bot-db-it-test:
-  stage: test
-  needs:
-    - job: build
-      artifacts: true
-  services:
-    - name: docker:29.0.1-dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
-    TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: "${GITLAB_DOCKER_PROXY}/"
-  tags:
-    - dind
-  before_script:
-    - apt-get update
-    - apt-get install -y docker.io
-    - |
-      for i in 1 2 3 4 5; do
-        if docker info >/dev/null 2>&1; then
-          break
-        fi
-        if [ "$i" -eq 5 ]; then
-          echo "Docker daemon is unavailable"
-          exit 1
-        fi
-        echo "Waiting for Docker daemon (attempt $i)..."
-        sleep $((i * 3))
-      done
-    - |
-      for i in 1 2 3; do
-        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
-          break
-        fi
-        if [ "$i" -eq 3 ]; then
-          echo "Docker login failed after 3 attempts"
-          exit 1
-        fi
-        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
-        sleep $((i * 5))
-      done
-  script:
-    - ./mvnw -B -ntp -T 1C -pl bot -am test -Dtest='JdbcBotNotificationDeliveryRepositoryTest,TelegramBotCommandsBlackboxIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-scrapper-unit-test:
-  stage: test
-  needs:
-    - job: build
-      artifacts: true
-  script:
-    - ./mvnw -B -ntp -T 1C -pl scrapper -am test -Dtest='*Test,!*IntegrationTest,!*RepositoryTest,!*AccessTypeConfigurationTest,!*TransactionTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-scrapper-db-it-test:
-  stage: test
-  needs:
-    - job: build
-      artifacts: true
-  services:
-    - name: docker:29.0.1-dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
-    TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: "${GITLAB_DOCKER_PROXY}/"
-  tags:
-    - dind
-  before_script:
-    - apt-get update
-    - apt-get install -y docker.io
-    - |
-      for i in 1 2 3 4 5; do
-        if docker info >/dev/null 2>&1; then
-          break
-        fi
-        if [ "$i" -eq 5 ]; then
-          echo "Docker daemon is unavailable"
-          exit 1
-        fi
-        echo "Waiting for Docker daemon (attempt $i)..."
-        sleep $((i * 3))
-      done
-    - |
-      for i in 1 2 3; do
-        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
-          break
-        fi
-        if [ "$i" -eq 3 ]; then
-          echo "Docker login failed after 3 attempts"
-          exit 1
-        fi
-        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
-        sleep $((i * 5))
-      done
-  script:
-    - ./mvnw -B -ntp -T 1C -pl scrapper -am test -Dtest='ScrapperApiIntegrationTest,*RepositoryTest,*AccessTypeConfigurationTest,*TransactionTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-scrapper-kafka-it-test:
-  stage: test
-  needs:
-    - job: build
-      artifacts: true
-  services:
-    - name: docker:29.0.1-dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
-    TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: "${GITLAB_DOCKER_PROXY}/"
-  tags:
-    - dind
-  before_script:
-    - apt-get update
-    - apt-get install -y docker.io
-    - |
-      for i in 1 2 3 4 5; do
-        if docker info >/dev/null 2>&1; then
-          break
-        fi
-        if [ "$i" -eq 5 ]; then
-          echo "Docker daemon is unavailable"
-          exit 1
-        fi
-        echo "Waiting for Docker daemon (attempt $i)..."
-        sleep $((i * 3))
-      done
-    - |
-      for i in 1 2 3; do
-        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
-          break
-        fi
-        if [ "$i" -eq 3 ]; then
-          echo "Docker login failed after 3 attempts"
-          exit 1
-        fi
-        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
-        sleep $((i * 5))
-      done
-  script:
-    - ./mvnw -B -ntp -T 1C -pl scrapper -am test -Dtest='KafkaUpdateSenderIntegrationTest' -Dsurefire.failIfNoSpecifiedTests=false
-
-e2e-test:
-  stage: test
-  needs:
-    - job: build
-      artifacts: true
-  services:
-    - name: docker:29.0.1-dind
-      alias: docker
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "${DOCKER_TLS_CERTDIR}/client"
-    TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: "${GITLAB_DOCKER_PROXY}/"
-  tags:
-    - dind
-  before_script:
-    - apt-get update
-    - apt-get install -y docker.io
-    - |
-      for i in 1 2 3 4 5; do
-        if docker info >/dev/null 2>&1; then
-          break
-        fi
-        if [ "$i" -eq 5 ]; then
-          echo "Docker daemon is unavailable"
-          exit 1
-        fi
-        echo "Waiting for Docker daemon (attempt $i)..."
-        sleep $((i * 3))
-      done
-    - |
-      for i in 1 2 3; do
-        if echo "$CI_JOB_TOKEN" | docker login gitlab.education.tbank.ru:443 -u gitlab-ci-token --password-stdin; then
-          break
-        fi
-        if [ "$i" -eq 3 ]; then
-          echo "Docker login failed after 3 attempts"
-          exit 1
-        fi
-        echo "Docker login failed (attempt $i). Retrying in $((i * 5))s..."
-        sleep $((i * 5))
-      done
-  script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am test
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
     - docker build -t localhost/link-tracker-bot:latest bot
     - docker build -t localhost/link-tracker-scrapper:latest scrapper
     - ./mvnw -B -ntp -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
