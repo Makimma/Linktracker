@@ -36,7 +36,6 @@ $env:APP_TELEGRAM_TOKEN="<telegram-bot-token>"
 - `spring.kafka.bootstrap-servers` — адрес Kafka
 - `spring.kafka.properties.schema.registry.url` — адрес Schema Registry
 - `app.kafka.update-topic` — топик входящих обновлений
-- `app.kafka.dead-letter-topic` — DLQ-топик
 - `app.kafka.max-attempts` — количество попыток обработки сообщения
 - `app.scrapper.url` — REST URL `scrapper`
 - `app.scrapper-grpc.host` / `app.scrapper-grpc.port` — gRPC адрес `scrapper`

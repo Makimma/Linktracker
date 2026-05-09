@@ -23,7 +23,6 @@ spring:
 app:
   kafka:
     update-topic: link-updates
-    dead-letter-topic: link-updates-dlt
   database:
     access-type: sql
   bot-client:

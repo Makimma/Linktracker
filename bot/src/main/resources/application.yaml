@@ -37,7 +37,6 @@ logging:
 app:
   kafka:
     update-topic: link-updates
-    dead-letter-topic: link-updates-dlt
     max-attempts: 3
     retry-backoff-ms: 1000
     retry-topic:

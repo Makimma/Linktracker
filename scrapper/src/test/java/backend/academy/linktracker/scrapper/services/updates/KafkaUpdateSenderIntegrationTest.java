@@ -154,7 +154,6 @@ class KafkaUpdateSenderIntegrationTest {
     private static KafkaProperties kafkaProperties(String topic) {
         KafkaProperties properties = new KafkaProperties();
         properties.setUpdateTopic(topic);
-        properties.setDeadLetterTopic("link-updates-dlt");
         return properties;
     }
 
