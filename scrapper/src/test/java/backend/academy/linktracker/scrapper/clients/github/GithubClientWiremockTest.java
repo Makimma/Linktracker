@@ -5,6 +5,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.unauthorized;
@@ -13,9 +14,12 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import backend.academy.linktracker.scrapper.configurations.GithubConfiguration;
 import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
+import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -123,5 +127,36 @@ class GithubClientWiremockTest {
                         githubClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("error status 500");
+    }
+
+    @Test
+    void getRepositoryIssues_whenApiRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(aResponse()
+                        .withFixedDelay(1_000)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("[]")));
+
+        GithubClient timeoutClient = githubClient(Duration.ofMillis(100));
+        long startedAt = System.nanoTime();
+
+        assertThatThrownBy(() -> timeoutClient.getRepositoryIssues(
+                        "user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("request failed");
+
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(900));
+    }
+
+    private GithubClient githubClient(Duration readTimeout) {
+        GithubProperties properties = new GithubProperties();
+        properties.setUrl(wireMockServer.baseUrl());
+        properties.setToken("test-token");
+        properties.setConnectTimeout(Duration.ofSeconds(1));
+        properties.setReadTimeout(readTimeout);
+
+        GithubConfiguration configuration = new GithubConfiguration();
+        return new GithubClient(configuration.githubApi(configuration.githubRestClient(properties)));
     }
 }
