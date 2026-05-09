@@ -57,6 +57,8 @@ app:
   telegram:
     url: https://api.telegram.org/bot
     token: ${APP_TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    connect-timeout: 5s
+    read-timeout: 30s
     polling-enabled: true
     update-listener-sleep: 1s
     updates-limit: 100

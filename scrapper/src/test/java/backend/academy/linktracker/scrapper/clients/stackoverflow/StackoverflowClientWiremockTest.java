@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.clients.stackoverflow;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
@@ -12,11 +13,14 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import backend.academy.linktracker.scrapper.configurations.StackoverflowConfiguration;
 import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
+import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -176,5 +180,39 @@ class StackoverflowClientWiremockTest {
         assertThatThrownBy(() -> stackoverflowClient.getQuestionAnswers(List.of(123L), 1_700_000_000L, 50, "withbody"))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("error status 500");
+    }
+
+    @Test
+    void getQuestions_whenApiRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
+        stubFor(get(urlPathEqualTo("/questions/123"))
+                .willReturn(aResponse()
+                        .withFixedDelay(1_000)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                                {
+                                  "items": [],
+                                  "has_more": false
+                                }
+                                """)));
+
+        StackoverflowClient timeoutClient = stackoverflowClient(Duration.ofMillis(100));
+        long startedAt = System.nanoTime();
+
+        assertThatThrownBy(() -> timeoutClient.getQuestions(List.of(123L)))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("request failed");
+
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(900));
+    }
+
+    private StackoverflowClient stackoverflowClient(Duration readTimeout) {
+        StackoverflowProperties properties = new StackoverflowProperties();
+        properties.setUrl(wireMockServer.baseUrl());
+        properties.setSite("stackoverflow");
+        properties.setConnectTimeout(Duration.ofSeconds(1));
+        properties.setReadTimeout(readTimeout);
+
+        StackoverflowConfiguration configuration = new StackoverflowConfiguration();
+        return new StackoverflowClient(configuration.stackoverflowApi(configuration.stackoverflowRestClient(properties)));
     }
 }

@@ -1,16 +1,23 @@
 package backend.academy.linktracker.bot.clients.scrapper;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.bot.configuration.ScrapperRestConfiguration;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
 import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
+import backend.academy.linktracker.bot.properties.ScrapperRestProperties;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
 import backend.academy.linktracker.bot.responses.ChatExistsResponse;
@@ -20,8 +27,10 @@ import backend.academy.linktracker.bot.responses.TrackSessionExistsResponse;
 import backend.academy.linktracker.bot.responses.TrackSessionResponse;
 import backend.academy.linktracker.bot.state.TrackSession;
 import backend.academy.linktracker.bot.state.TrackStep;
+import com.github.tomakehurst.wiremock.WireMockServer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -214,6 +223,35 @@ class ScrapperRestClientTest {
         assertThatThrownBy(() -> client.deleteLink(1L, request))
                 .isInstanceOf(RequestException.class)
                 .hasMessage("Failed to delete link in scrapper");
+    }
+
+    @Test
+    void chatExists_whenScrapperRespondsLongerThanReadTimeout_thenThrowsUnavailableException() {
+        WireMockServer wireMockServer = new WireMockServer(0);
+        wireMockServer.start();
+        try {
+            configureFor("localhost", wireMockServer.port());
+            stubFor(get(urlPathEqualTo("/tg-chat/1/exists")).willReturn(aResponse().withFixedDelay(1_000)));
+
+            ScrapperRestClient timeoutClient = scrapperRestClient(wireMockServer.baseUrl(), Duration.ofMillis(100));
+            long startedAt = System.nanoTime();
+
+            assertThatThrownBy(() -> timeoutClient.chatExists(1L)).isInstanceOf(UnavailableException.class);
+            assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(900));
+        } finally {
+            wireMockServer.stop();
+        }
+    }
+
+    private static ScrapperRestClient scrapperRestClient(String url, Duration readTimeout) {
+        ScrapperRestProperties properties = new ScrapperRestProperties();
+        properties.setUrl(url);
+        properties.setConnectTimeout(Duration.ofSeconds(1));
+        properties.setReadTimeout(readTimeout);
+
+        ScrapperRestConfiguration configuration = new ScrapperRestConfiguration();
+        return new ScrapperRestClient(
+                configuration.scrapperApi(configuration.scrapperRestClient(properties)), new ObjectMapper());
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {
