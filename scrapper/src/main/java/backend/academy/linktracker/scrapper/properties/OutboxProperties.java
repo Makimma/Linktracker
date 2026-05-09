@@ -17,8 +17,6 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app.outbox")
 public class OutboxProperties {
 
-    private boolean enabled = true;
-
     @Min(1)
     @Max(500)
     private int batchSize = 50;

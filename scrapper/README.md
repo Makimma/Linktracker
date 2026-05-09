@@ -58,7 +58,6 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `spring.kafka.properties.schema.registry.url` - адрес Schema Registry
 - `app.kafka.update-topic` - топик исходящих обновлений
 - `app.notifications.transport` - транспорт уведомлений: `kafka` или `http`
-- `app.outbox.enabled` - включает Transactional Outbox
 - `app.bot.url` - REST URL `bot`
 - `app.bot-grpc.host` / `app.bot-grpc.port` - gRPC адрес `bot`
 - `app.scheduler.delay` - период проверки ссылок

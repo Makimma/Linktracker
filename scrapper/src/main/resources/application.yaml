@@ -30,7 +30,6 @@ app:
   notifications:
     transport: kafka
   outbox:
-    enabled: true
     batch-size: 50
     poll-interval: 5s
     max-attempts: 5
