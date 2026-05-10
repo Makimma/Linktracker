@@ -35,7 +35,7 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
-class KafkaUpdateSenderIntegrationTest {
+class KafkaNotificationTransportIntegrationTest {
 
     private static final String TOPIC = "link-updates";
     private static final String EMPTY_CHAT_IDS_TOPIC = "link-updates-empty-chat-ids";
@@ -75,7 +75,7 @@ class KafkaUpdateSenderIntegrationTest {
 
     @Test
     void send_whenPayloadIsValid_thenWritesAvroMessageToKafka() throws Exception {
-        KafkaUpdateSender sender = new KafkaUpdateSender(kafkaTemplate(), kafkaProperties());
+        KafkaNotificationTransport transport = new KafkaNotificationTransport(kafkaTemplate(), kafkaProperties());
         UpdateNotification notification = new UpdateNotification(
                 UUID.fromString("11111111-1111-1111-1111-111111111111"),
                 1L,
@@ -83,7 +83,7 @@ class KafkaUpdateSenderIntegrationTest {
                 "description",
                 List.of(10L, 20L));
 
-        boolean sent = sender.send(notification);
+        boolean sent = transport.send(notification);
 
         assertThat(sent).isTrue();
 
@@ -103,10 +103,11 @@ class KafkaUpdateSenderIntegrationTest {
 
     @Test
     void send_whenChatIdsAreEmpty_thenDoesNotWriteMessageToKafka() {
-        KafkaUpdateSender sender = new KafkaUpdateSender(kafkaTemplate(), kafkaProperties(EMPTY_CHAT_IDS_TOPIC));
+        KafkaNotificationTransport transport =
+                new KafkaNotificationTransport(kafkaTemplate(), kafkaProperties(EMPTY_CHAT_IDS_TOPIC));
 
         boolean sent =
-                sender.send(new UpdateNotification(2L, "https://github.com/user/repo", "description", List.of()));
+                transport.send(new UpdateNotification(2L, "https://github.com/user/repo", "description", List.of()));
 
         assertThat(sent).isTrue();
 

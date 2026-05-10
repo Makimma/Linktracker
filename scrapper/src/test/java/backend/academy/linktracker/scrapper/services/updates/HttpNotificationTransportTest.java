@@ -15,15 +15,16 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-class HttpUpdateSenderTest {
+class HttpNotificationTransportTest {
 
     private final BotClient botClient = Mockito.mock(BotClient.class);
-    private final HttpUpdateSender updateSender = new HttpUpdateSender(botClient);
+    private final HttpNotificationTransport notificationTransport = new HttpNotificationTransport(botClient);
 
     @Test
     void send_whenChatIdsAreEmpty_thenReturnsTrueWithoutBotCall() {
         boolean sent =
-                updateSender.send(new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
+                notificationTransport.send(
+                        new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
 
         assertThat(sent).isTrue();
         verify(botClient, never()).sendUpdate(any());
@@ -32,7 +33,7 @@ class HttpUpdateSenderTest {
     @Test
     void send_whenPayloadIsValid_thenDelegatesToBotClient() {
         UUID eventId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        boolean sent = updateSender.send(
+        boolean sent = notificationTransport.send(
                 new UpdateNotification(eventId, 1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
 
         assertThat(sent).isTrue();
@@ -46,7 +47,7 @@ class HttpUpdateSenderTest {
 
     @Test
     void send_whenPayloadIsInvalid_thenReturnsFalse() {
-        boolean sent = updateSender.send(new UpdateNotification(null, "", "", List.of(10L)));
+        boolean sent = notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
 
         assertThat(sent).isFalse();
         verify(botClient, never()).sendUpdate(any());
@@ -56,7 +57,7 @@ class HttpUpdateSenderTest {
     void send_whenBotClientFails_thenReturnsFalse() {
         doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
 
-        boolean sent = updateSender.send(
+        boolean sent = notificationTransport.send(
                 new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
 
         assertThat(sent).isFalse();

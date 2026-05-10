@@ -5,15 +5,13 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import com.example.notification.LinkUpdateEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app.notifications", name = "transport", havingValue = "kafka", matchIfMissing = true)
-public class KafkaUpdateSender extends ValidatingUpdateSender {
+public class KafkaNotificationTransport extends ValidatingNotificationTransport {
 
     private final KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate;
     private final KafkaProperties kafkaProperties;
