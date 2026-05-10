@@ -44,6 +44,15 @@ app:
     transport: rest
   notifications:
     transport: kafka
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
   outbox:
     batch-size: 50
     poll-interval: 5s

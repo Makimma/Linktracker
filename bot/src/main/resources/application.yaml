@@ -45,6 +45,15 @@ app:
       replication-factor: 3
   notification-delivery:
     lock-ttl: 1m
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
   scrapper-client:
     transport: rest
   scrapper:

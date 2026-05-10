@@ -19,7 +19,17 @@ public class ScrapperRestConfiguration {
     private static final String SCRAPPER_REST_HTTP_CLIENT_BEAN = "scrapperRestHttpClient";
 
     @Bean(SCRAPPER_REST_HTTP_CLIENT_BEAN)
+    public RestClient scrapperRestClient(
+            ScrapperRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+        return buildScrapperRestClient(properties, retryingInterceptor);
+    }
+
     public RestClient scrapperRestClient(ScrapperRestProperties properties) {
+        return buildScrapperRestClient(properties, null);
+    }
+
+    private RestClient buildScrapperRestClient(
+            ScrapperRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -27,11 +37,16 @@ public class ScrapperRestConfiguration {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.getReadTimeout());
 
-        return RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(properties.getUrl())
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+
+        if (retryingInterceptor != null) {
+            builder.requestInterceptor(retryingInterceptor);
+        }
+
+        return builder.build();
     }
 
     @Bean
