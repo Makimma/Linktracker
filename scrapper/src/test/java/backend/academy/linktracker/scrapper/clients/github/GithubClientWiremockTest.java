@@ -17,7 +17,6 @@ import static org.awaitility.Awaitility.await;
 
 import backend.academy.linktracker.scrapper.configurations.GithubConfiguration;
 import backend.academy.linktracker.scrapper.configurations.HttpCircuitBreakerConfiguration;
-import backend.academy.linktracker.scrapper.configurations.HttpResilienceConfiguration;
 import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
 import backend.academy.linktracker.scrapper.configurations.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
@@ -275,10 +274,8 @@ class GithubClientWiremockTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
-        ResilientClientHttpRequestInterceptor resilienceInterceptor =
-                resilienceConfiguration.resilientClientHttpRequestInterceptor(
-                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+        ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
+                retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
         return githubClient(readTimeout, resilienceInterceptor);
     }
