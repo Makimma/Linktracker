@@ -1,0 +1,32 @@
+package backend.academy.linktracker.bot.properties;
+
+import jakarta.validation.constraints.Min;
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.convert.DurationUnit;
+import org.springframework.validation.annotation.Validated;
+
+@ConfigurationProperties(prefix = "app.http-retry")
+@Validated
+@Getter
+@Setter
+@EqualsAndHashCode
+@NoArgsConstructor
+public class HttpRetryProperties {
+
+    private boolean enabled = true;
+
+    @Min(1)
+    private int maxAttempts = 3;
+
+    @DurationUnit(ChronoUnit.MILLIS)
+    private Duration waitDuration = Duration.ofMillis(500);
+
+    private List<Integer> retryableStatuses = List.of(500, 502, 503, 504);
+}

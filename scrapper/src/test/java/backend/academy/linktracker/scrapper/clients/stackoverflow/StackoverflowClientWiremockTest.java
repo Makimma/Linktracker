@@ -13,13 +13,17 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
+import backend.academy.linktracker.scrapper.configurations.RetryingClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.configurations.StackoverflowConfiguration;
 import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
+import backend.academy.linktracker.scrapper.properties.HttpRetryProperties;
 import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.QuestionItem;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowAnswerResponse;
 import backend.academy.linktracker.scrapper.responses.stackoverflow.StackOverflowCommentResponse;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -183,6 +187,33 @@ class StackoverflowClientWiremockTest {
     }
 
     @Test
+    void getQuestions_whenRetryableStatusEventuallySucceeds_thenRetriesAndKeepsDefaultQueryParams() {
+        String scenario = "stackoverflow-retry";
+        stubFor(get(urlPathEqualTo("/questions/123"))
+                .inScenario(scenario)
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(serverError())
+                .willSetStateTo("success"));
+        stubFor(get(urlPathEqualTo("/questions/123"))
+                .inScenario(scenario)
+                .whenScenarioStateIs("success")
+                .willReturn(okJson("""
+                        {
+                          "items": [],
+                          "has_more": false
+                        }
+                        """)));
+
+        StackoverflowClient retryClient =
+                stackoverflowClient(Duration.ofSeconds(1), 2, Duration.ofMillis(10), List.of(500));
+
+        List<QuestionItem> result = retryClient.getQuestions(List.of(123L));
+
+        assertThat(result).isEmpty();
+        verify(2, getRequestedFor(urlPathEqualTo("/questions/123")).withQueryParam("site", equalTo("stackoverflow")));
+    }
+
+    @Test
     void getQuestions_whenApiRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
         stubFor(get(urlPathEqualTo("/questions/123"))
                 .willReturn(aResponse()
@@ -206,6 +237,26 @@ class StackoverflowClientWiremockTest {
     }
 
     private StackoverflowClient stackoverflowClient(Duration readTimeout) {
+        return stackoverflowClient(readTimeout, null);
+    }
+
+    private StackoverflowClient stackoverflowClient(
+            Duration readTimeout, int maxAttempts, Duration waitDuration, List<Integer> retryableStatuses) {
+        HttpRetryProperties retryProperties = new HttpRetryProperties();
+        retryProperties.setMaxAttempts(maxAttempts);
+        retryProperties.setWaitDuration(waitDuration);
+        retryProperties.setRetryableStatuses(retryableStatuses);
+
+        HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
+        RetryingClientHttpRequestInterceptor retryingInterceptor =
+                retryConfiguration.retryingClientHttpRequestInterceptor(
+                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+
+        return stackoverflowClient(readTimeout, retryingInterceptor);
+    }
+
+    private StackoverflowClient stackoverflowClient(
+            Duration readTimeout, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         StackoverflowProperties properties = new StackoverflowProperties();
         properties.setUrl(wireMockServer.baseUrl());
         properties.setSite("stackoverflow");
@@ -213,6 +264,7 @@ class StackoverflowClientWiremockTest {
         properties.setReadTimeout(readTimeout);
 
         StackoverflowConfiguration configuration = new StackoverflowConfiguration();
-        return new StackoverflowClient(configuration.stackoverflowApi(configuration.stackoverflowRestClient(properties)));
+        return new StackoverflowClient(
+                configuration.stackoverflowApi(configuration.stackoverflowRestClient(properties, retryingInterceptor)));
     }
 }

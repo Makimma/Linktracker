@@ -19,7 +19,16 @@ public class BotRestConfiguration {
     private static final String BOT_REST_HTTP_CLIENT_BEAN = "botRestHttpClient";
 
     @Bean(BOT_REST_HTTP_CLIENT_BEAN)
+    public RestClient botRestClient(BotRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+        return buildBotRestClient(properties, retryingInterceptor);
+    }
+
     public RestClient botRestClient(BotRestProperties properties) {
+        return buildBotRestClient(properties, null);
+    }
+
+    private RestClient buildBotRestClient(
+            BotRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -27,11 +36,16 @@ public class BotRestConfiguration {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.getReadTimeout());
 
-        return RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(properties.getUrl())
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+
+        if (retryingInterceptor != null) {
+            builder.requestInterceptor(retryingInterceptor);
+        }
+
+        return builder.build();
     }
 
     @Bean

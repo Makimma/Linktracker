@@ -1,11 +1,11 @@
 package backend.academy.linktracker.scrapper.clients.github;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.unauthorized;
@@ -15,9 +15,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import backend.academy.linktracker.scrapper.configurations.GithubConfiguration;
+import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
+import backend.academy.linktracker.scrapper.configurations.RetryingClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.properties.GithubProperties;
+import backend.academy.linktracker.scrapper.properties.HttpRetryProperties;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import java.time.Duration;
 import java.time.Instant;
@@ -130,6 +134,53 @@ class GithubClientWiremockTest {
     }
 
     @Test
+    void getRepositoryIssues_whenRetryableStatusEventuallySucceeds_thenRetriesWithConstantBackoff() {
+        String scenario = "github-retry";
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .inScenario(scenario)
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(serverError())
+                .willSetStateTo("second-attempt"));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .inScenario(scenario)
+                .whenScenarioStateIs("second-attempt")
+                .willReturn(serverError())
+                .willSetStateTo("success"));
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .inScenario(scenario)
+                .whenScenarioStateIs("success")
+                .willReturn(okJson("[]")));
+
+        GithubClient retryClient =
+                githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(100), List.of(500));
+        long startedAt = System.nanoTime();
+
+        List<GithubIssueResponse> result =
+                retryClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
+
+        assertThat(result).isEmpty();
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isGreaterThanOrEqualTo(Duration.ofMillis(180));
+        verify(3, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
+    }
+
+    @Test
+    void getRepositoryIssues_whenStatusIsNotRetryable_thenDoesNotRetry() {
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
+                .withQueryParam("page", equalTo("1"))
+                .willReturn(aResponse().withStatus(400)));
+
+        GithubClient retryClient =
+                githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
+
+        assertThatThrownBy(() -> retryClient.getRepositoryIssues(
+                        "user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class)
+                .hasMessageContaining("error status 400");
+
+        verify(1, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
+    }
+
+    @Test
     void getRepositoryIssues_whenApiRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .withQueryParam("page", equalTo("1"))
@@ -150,6 +201,26 @@ class GithubClientWiremockTest {
     }
 
     private GithubClient githubClient(Duration readTimeout) {
+        return githubClient(readTimeout, null);
+    }
+
+    private GithubClient githubClient(
+            Duration readTimeout, int maxAttempts, Duration waitDuration, List<Integer> retryableStatuses) {
+        HttpRetryProperties retryProperties = new HttpRetryProperties();
+        retryProperties.setMaxAttempts(maxAttempts);
+        retryProperties.setWaitDuration(waitDuration);
+        retryProperties.setRetryableStatuses(retryableStatuses);
+
+        HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
+        RetryingClientHttpRequestInterceptor retryingInterceptor =
+                retryConfiguration.retryingClientHttpRequestInterceptor(
+                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+
+        return githubClient(readTimeout, retryingInterceptor);
+    }
+
+    private GithubClient githubClient(
+            Duration readTimeout, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         GithubProperties properties = new GithubProperties();
         properties.setUrl(wireMockServer.baseUrl());
         properties.setToken("test-token");
@@ -157,6 +228,6 @@ class GithubClientWiremockTest {
         properties.setReadTimeout(readTimeout);
 
         GithubConfiguration configuration = new GithubConfiguration();
-        return new GithubClient(configuration.githubApi(configuration.githubRestClient(properties)));
+        return new GithubClient(configuration.githubApi(configuration.githubRestClient(properties, retryingInterceptor)));
     }
 }

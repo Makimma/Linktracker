@@ -3,6 +3,7 @@ package backend.academy.linktracker.bot.clients.scrapper;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,12 +12,15 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.bot.configuration.HttpRetryConfiguration;
+import backend.academy.linktracker.bot.configuration.RetryingClientHttpRequestInterceptor;
 import backend.academy.linktracker.bot.configuration.ScrapperRestConfiguration;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
 import backend.academy.linktracker.bot.exceptions.NotFoundException;
 import backend.academy.linktracker.bot.exceptions.RequestException;
 import backend.academy.linktracker.bot.exceptions.UnavailableException;
+import backend.academy.linktracker.bot.properties.HttpRetryProperties;
 import backend.academy.linktracker.bot.properties.ScrapperRestProperties;
 import backend.academy.linktracker.bot.requests.AddLinkRequest;
 import backend.academy.linktracker.bot.requests.RemoveLinkRequest;
@@ -27,8 +31,10 @@ import backend.academy.linktracker.bot.responses.TrackSessionExistsResponse;
 import backend.academy.linktracker.bot.responses.TrackSessionResponse;
 import backend.academy.linktracker.bot.state.TrackSession;
 import backend.academy.linktracker.bot.state.TrackStep;
-import com.github.tomakehurst.wiremock.WireMockServer;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -243,7 +249,83 @@ class ScrapperRestClientTest {
         }
     }
 
+    @Test
+    void chatExists_whenRetryableStatusEventuallySucceeds_thenRetries() {
+        WireMockServer wireMockServer = new WireMockServer(0);
+        wireMockServer.start();
+        try {
+            configureFor("localhost", wireMockServer.port());
+            String scenario = "scrapper-retry";
+            stubFor(get(urlPathEqualTo("/tg-chat/1/exists"))
+                    .inScenario(scenario)
+                    .whenScenarioStateIs(Scenario.STARTED)
+                    .willReturn(aResponse().withStatus(500))
+                    .willSetStateTo("success"));
+            stubFor(get(urlPathEqualTo("/tg-chat/1/exists"))
+                    .inScenario(scenario)
+                    .whenScenarioStateIs("success")
+                    .willReturn(aResponse()
+                            .withStatus(200)
+                            .withHeader("Content-Type", "application/json")
+                            .withBody("""
+                                    {
+                                      "exists": true
+                                    }
+                                    """)));
+
+            ScrapperRestClient retryClient = scrapperRestClient(
+                    wireMockServer.baseUrl(), Duration.ofSeconds(1), 2, Duration.ofMillis(10), List.of(500));
+
+            boolean result = retryClient.chatExists(1L);
+
+            assertThat(result).isTrue();
+            WireMock.verify(
+                    2, getRequestedFor(urlPathEqualTo("/tg-chat/1/exists")));
+        } finally {
+            wireMockServer.stop();
+        }
+    }
+
+    @Test
+    void chatExists_whenStatusIsNotRetryable_thenDoesNotRetry() {
+        WireMockServer wireMockServer = new WireMockServer(0);
+        wireMockServer.start();
+        try {
+            configureFor("localhost", wireMockServer.port());
+            stubFor(get(urlPathEqualTo("/tg-chat/1/exists")).willReturn(aResponse().withStatus(400)));
+
+            ScrapperRestClient retryClient = scrapperRestClient(
+                    wireMockServer.baseUrl(), Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
+
+            assertThatThrownBy(() -> retryClient.chatExists(1L)).isInstanceOf(BadRequestException.class);
+            WireMock.verify(
+                    1, getRequestedFor(urlPathEqualTo("/tg-chat/1/exists")));
+        } finally {
+            wireMockServer.stop();
+        }
+    }
+
     private static ScrapperRestClient scrapperRestClient(String url, Duration readTimeout) {
+        return scrapperRestClient(url, readTimeout, null);
+    }
+
+    private static ScrapperRestClient scrapperRestClient(
+            String url, Duration readTimeout, int maxAttempts, Duration waitDuration, List<Integer> retryableStatuses) {
+        HttpRetryProperties retryProperties = new HttpRetryProperties();
+        retryProperties.setMaxAttempts(maxAttempts);
+        retryProperties.setWaitDuration(waitDuration);
+        retryProperties.setRetryableStatuses(retryableStatuses);
+
+        HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
+        RetryingClientHttpRequestInterceptor retryingInterceptor =
+                retryConfiguration.retryingClientHttpRequestInterceptor(
+                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+
+        return scrapperRestClient(url, readTimeout, retryingInterceptor);
+    }
+
+    private static ScrapperRestClient scrapperRestClient(
+            String url, Duration readTimeout, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         ScrapperRestProperties properties = new ScrapperRestProperties();
         properties.setUrl(url);
         properties.setConnectTimeout(Duration.ofSeconds(1));
@@ -251,7 +333,8 @@ class ScrapperRestClientTest {
 
         ScrapperRestConfiguration configuration = new ScrapperRestConfiguration();
         return new ScrapperRestClient(
-                configuration.scrapperApi(configuration.scrapperRestClient(properties)), new ObjectMapper());
+                configuration.scrapperApi(configuration.scrapperRestClient(properties, retryingInterceptor)),
+                new ObjectMapper());
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {

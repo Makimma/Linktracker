@@ -23,7 +23,17 @@ public class StackoverflowConfiguration {
     private static final String STACKOVERFLOW_REST_HTTP_CLIENT_BEAN = "stackoverflowRestHttpClient";
 
     @Bean(STACKOVERFLOW_REST_HTTP_CLIENT_BEAN)
+    public RestClient stackoverflowRestClient(
+            StackoverflowProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+        return buildStackoverflowRestClient(properties, retryingInterceptor);
+    }
+
     public RestClient stackoverflowRestClient(StackoverflowProperties properties) {
+        return buildStackoverflowRestClient(properties, null);
+    }
+
+    private RestClient buildStackoverflowRestClient(
+            StackoverflowProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -31,7 +41,7 @@ public class StackoverflowConfiguration {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.getReadTimeout());
 
-        return RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(properties.getUrl())
                 .requestInterceptor((request, body, execution) -> {
                     var uriBuilder = UriComponentsBuilder.fromUri(request.getURI());
@@ -56,8 +66,13 @@ public class StackoverflowConfiguration {
 
                     return execution.execute(newRequest, body);
                 })
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+
+        if (retryingInterceptor != null) {
+            builder.requestInterceptor(retryingInterceptor);
+        }
+
+        return builder.build();
     }
 
     @Bean

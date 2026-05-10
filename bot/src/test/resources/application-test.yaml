@@ -1,4 +1,13 @@
 app:
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
   scrapper:
     url: ${wiremock.server.baseUrl}
   telegram:

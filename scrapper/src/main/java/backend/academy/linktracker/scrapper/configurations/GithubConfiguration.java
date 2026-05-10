@@ -19,7 +19,17 @@ public class GithubConfiguration {
     private static final String GITHUB_REST_HTTP_CLIENT_BEAN = "githubRestHttpClient";
 
     @Bean(GITHUB_REST_HTTP_CLIENT_BEAN)
+    public RestClient githubRestClient(
+            GithubProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+        return buildGithubRestClient(properties, retryingInterceptor);
+    }
+
     public RestClient githubRestClient(GithubProperties properties) {
+        return buildGithubRestClient(properties, null);
+    }
+
+    private RestClient buildGithubRestClient(
+            GithubProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -34,6 +44,10 @@ public class GithubConfiguration {
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
                 .requestFactory(requestFactory);
+
+        if (retryingInterceptor != null) {
+            builder.requestInterceptor(retryingInterceptor);
+        }
 
         if (!token.isBlank()) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token);
