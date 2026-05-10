@@ -13,8 +13,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import backend.academy.linktracker.scrapper.configurations.HttpResilienceConfiguration;
 import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
-import backend.academy.linktracker.scrapper.configurations.RetryingClientHttpRequestInterceptor;
+import backend.academy.linktracker.scrapper.configurations.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.configurations.StackoverflowConfiguration;
 import backend.academy.linktracker.scrapper.exceptions.ExternalApiException;
 import backend.academy.linktracker.scrapper.properties.HttpRetryProperties;
@@ -248,15 +249,16 @@ class StackoverflowClientWiremockTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        RetryingClientHttpRequestInterceptor retryingInterceptor =
-                retryConfiguration.retryingClientHttpRequestInterceptor(
+        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
+        ResilientClientHttpRequestInterceptor resilienceInterceptor =
+                resilienceConfiguration.resilientClientHttpRequestInterceptor(
                         retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
 
-        return stackoverflowClient(readTimeout, retryingInterceptor);
+        return stackoverflowClient(readTimeout, resilienceInterceptor);
     }
 
     private StackoverflowClient stackoverflowClient(
-            Duration readTimeout, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            Duration readTimeout, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         StackoverflowProperties properties = new StackoverflowProperties();
         properties.setUrl(wireMockServer.baseUrl());
         properties.setSite("stackoverflow");
@@ -265,6 +267,6 @@ class StackoverflowClientWiremockTest {
 
         StackoverflowConfiguration configuration = new StackoverflowConfiguration();
         return new StackoverflowClient(
-                configuration.stackoverflowApi(configuration.stackoverflowRestClient(properties, retryingInterceptor)));
+                configuration.stackoverflowApi(configuration.stackoverflowRestClient(properties, resilienceInterceptor)));
     }
 }

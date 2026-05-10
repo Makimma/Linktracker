@@ -20,8 +20,8 @@ public class ScrapperRestConfiguration {
 
     @Bean(SCRAPPER_REST_HTTP_CLIENT_BEAN)
     public RestClient scrapperRestClient(
-            ScrapperRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
-        return buildScrapperRestClient(properties, retryingInterceptor);
+            ScrapperRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildScrapperRestClient(properties, resilienceInterceptor);
     }
 
     public RestClient scrapperRestClient(ScrapperRestProperties properties) {
@@ -29,7 +29,7 @@ public class ScrapperRestConfiguration {
     }
 
     private RestClient buildScrapperRestClient(
-            ScrapperRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            ScrapperRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -42,8 +42,8 @@ public class ScrapperRestConfiguration {
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .requestFactory(requestFactory);
 
-        if (retryingInterceptor != null) {
-            builder.requestInterceptor(retryingInterceptor);
+        if (resilienceInterceptor != null) {
+            builder.requestInterceptor(resilienceInterceptor);
         }
 
         return builder.build();

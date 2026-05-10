@@ -12,8 +12,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.bot.configuration.HttpResilienceConfiguration;
 import backend.academy.linktracker.bot.configuration.HttpRetryConfiguration;
-import backend.academy.linktracker.bot.configuration.RetryingClientHttpRequestInterceptor;
+import backend.academy.linktracker.bot.configuration.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.bot.configuration.ScrapperRestConfiguration;
 import backend.academy.linktracker.bot.exceptions.AlreadyExistsException;
 import backend.academy.linktracker.bot.exceptions.BadRequestException;
@@ -317,15 +318,16 @@ class ScrapperRestClientTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        RetryingClientHttpRequestInterceptor retryingInterceptor =
-                retryConfiguration.retryingClientHttpRequestInterceptor(
+        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
+        ResilientClientHttpRequestInterceptor resilienceInterceptor =
+                resilienceConfiguration.resilientClientHttpRequestInterceptor(
                         retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
 
-        return scrapperRestClient(url, readTimeout, retryingInterceptor);
+        return scrapperRestClient(url, readTimeout, resilienceInterceptor);
     }
 
     private static ScrapperRestClient scrapperRestClient(
-            String url, Duration readTimeout, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            String url, Duration readTimeout, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         ScrapperRestProperties properties = new ScrapperRestProperties();
         properties.setUrl(url);
         properties.setConnectTimeout(Duration.ofSeconds(1));
@@ -333,7 +335,7 @@ class ScrapperRestClientTest {
 
         ScrapperRestConfiguration configuration = new ScrapperRestConfiguration();
         return new ScrapperRestClient(
-                configuration.scrapperApi(configuration.scrapperRestClient(properties, retryingInterceptor)),
+                configuration.scrapperApi(configuration.scrapperRestClient(properties, resilienceInterceptor)),
                 new ObjectMapper());
     }
 
