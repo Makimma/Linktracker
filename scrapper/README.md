@@ -20,6 +20,8 @@
 - scheduler для проверки ссылок
 - REST-клиент и gRPC-клиент для отправки обновлений в `bot`
 - отправка уведомлений в `bot` через Kafka
+- fallback отправки уведомлений: HTTP -> Kafka
+- timeout, retry и circuit breaker для внешних REST-вызовов
 - Transactional Outbox для отправки уведомлений
 - кэширование ответа `GET /links` в Valkey Cluster
 - gRPC-сервер для операций `bot -> scrapper`
@@ -68,17 +70,21 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `spring.kafka.bootstrap-servers` - адрес Kafka
 - `spring.kafka.properties.schema.registry.url` - адрес Schema Registry
 - `app.kafka.update-topic` - топик исходящих обновлений
-- `app.notifications.transport` - транспорт уведомлений: `kafka` или `http`
+- `app.notifications.transport` - транспорт уведомлений: `http`, `kafka` или `fallback`
+- `app.outbox.enabled` - включает Transactional Outbox
 - `spring.data.redis.password` - пароль подключения к Valkey
 - `spring.data.redis.cluster.nodes` - список нод Valkey Cluster
 - `spring.data.redis.timeout` - timeout подключения к Valkey
 - `app.links-cache.enabled` - включает кэширование ответа `GET /links`
 - `app.links-cache.ttl` - TTL записей кэша ссылок, например `5m`
 - `app.bot.url` - REST URL `bot`
+- `app.bot.connect-timeout` / `app.bot.read-timeout` - timeout для REST-вызовов в `bot`
 - `app.bot-grpc.host` / `app.bot-grpc.port` - gRPC адрес `bot`
 - `app.scheduler.delay` - период проверки ссылок
 - `app.github.*` - настройки GitHub API
 - `app.stackoverflow.*` - настройки StackOverflow API
+- `app.http-retry.*` - настройки retry для исходящих REST-вызовов
+- `app.circuit-breaker.*` - настройки circuit breaker для исходящих REST-вызовов
 - `app.scheduler.delay` - интервал между запусками проверки ссылок
 - `app.scheduler.link-batch-size` - размер батча ссылок для обработки
 - `app.scheduler.chat-batch-size` - размер батча чатов для обработки
@@ -86,6 +92,26 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `app.scheduler.stackoverflow-page-size` - размер страницы при запросе обновлений из StackOverflow API
 - `app.scheduler.preview-limit` - максимальная длина превью текста обновления
 - `app.scheduler.thread-count` - количество потоков для параллельной обработки ссылок внутри одного батча
+
+## Reliability
+
+Retryable HTTP-статусы задаются в `app.http-retry.retryable-statuses`.
+
+Для каждого внешнего сервиса создается отдельный resilience instance:
+
+- `github`
+- `stackoverflow`
+- `bot`
+
+Настройка fallback уведомлений:
+
+```yaml
+app:
+  notifications:
+    transport: fallback
+```
+
+В режиме `fallback` `scrapper` сначала отправляет уведомление в `bot` по HTTP. Если HTTP-транспорт недоступен или вернул ошибку, уведомление отправляется через Kafka.
 
 ## Миграции
 
