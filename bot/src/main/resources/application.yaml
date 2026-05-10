@@ -61,6 +61,11 @@ app:
     failure-rate-threshold: 100
     permitted-calls-in-half-open-state: 5
     wait-duration-in-open-state: 1s
+  rate-limiting:
+    enabled: true
+    capacity: 100
+    refill-tokens: 100
+    refill-period: 1m
   scrapper-client:
     transport: rest
   scrapper:
