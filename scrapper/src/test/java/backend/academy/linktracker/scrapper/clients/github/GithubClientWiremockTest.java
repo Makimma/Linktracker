@@ -141,7 +141,7 @@ class GithubClientWiremockTest {
     }
 
     @Test
-    void getRepositoryIssues_whenRetryableStatusEventuallySucceeds_thenRetriesWithConstantBackoff() {
+    void getRepositoryIssues_whenRetryableStatusEventuallySucceeds_thenRetriesWithExponentialBackoff() {
         String scenario = "github-retry";
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .inScenario(scenario)
@@ -166,7 +166,7 @@ class GithubClientWiremockTest {
                 retryClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
 
         assertThat(result).isEmpty();
-        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isGreaterThanOrEqualTo(Duration.ofMillis(180));
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isGreaterThanOrEqualTo(Duration.ofMillis(280));
         verify(3, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
     }
 

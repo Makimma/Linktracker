@@ -3,6 +3,8 @@ app:
     enabled: true
     max-attempts: 3
     wait-duration: 500ms
+    backoff-multiplier: 2.0
+    max-wait-duration: 5s
     retryable-statuses:
       - 500
       - 502
