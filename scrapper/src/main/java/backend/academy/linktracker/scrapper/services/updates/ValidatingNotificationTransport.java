@@ -8,7 +8,7 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-abstract class ValidatingUpdateSender implements UpdateSender {
+abstract class ValidatingNotificationTransport implements NotificationTransport {
 
     @Override
     public final boolean send(UpdateNotification notification) {
