@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.properties;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
@@ -27,6 +28,12 @@ public class HttpRetryProperties {
 
     @DurationUnit(ChronoUnit.MILLIS)
     private Duration waitDuration = Duration.ofMillis(500);
+
+    @DecimalMin("1.0")
+    private double backoffMultiplier = 2.0;
+
+    @DurationUnit(ChronoUnit.MILLIS)
+    private Duration maxWaitDuration = Duration.ofSeconds(5);
 
     private List<Integer> retryableStatuses = List.of(500, 502, 503, 504);
 }
