@@ -12,8 +12,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.scrapper.configurations.BotRestConfiguration;
+import backend.academy.linktracker.scrapper.configurations.HttpResilienceConfiguration;
 import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
-import backend.academy.linktracker.scrapper.configurations.RetryingClientHttpRequestInterceptor;
+import backend.academy.linktracker.scrapper.configurations.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.properties.BotRestProperties;
 import backend.academy.linktracker.scrapper.properties.HttpRetryProperties;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
@@ -167,22 +168,23 @@ class BotRestClientTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        RetryingClientHttpRequestInterceptor retryingInterceptor =
-                retryConfiguration.retryingClientHttpRequestInterceptor(
+        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
+        ResilientClientHttpRequestInterceptor resilienceInterceptor =
+                resilienceConfiguration.resilientClientHttpRequestInterceptor(
                         retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
 
-        return botRestClient(url, readTimeout, retryingInterceptor);
+        return botRestClient(url, readTimeout, resilienceInterceptor);
     }
 
     private static BotRestClient botRestClient(
-            String url, Duration readTimeout, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            String url, Duration readTimeout, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         BotRestProperties properties = new BotRestProperties();
         properties.setUrl(url);
         properties.setConnectTimeout(Duration.ofSeconds(1));
         properties.setReadTimeout(readTimeout);
 
         BotRestConfiguration configuration = new BotRestConfiguration();
-        return new BotRestClient(configuration.botApi(configuration.botRestClient(properties, retryingInterceptor)));
+        return new BotRestClient(configuration.botApi(configuration.botRestClient(properties, resilienceInterceptor)));
     }
 
     private static HttpClientErrorException httpClientError(HttpStatus status) {

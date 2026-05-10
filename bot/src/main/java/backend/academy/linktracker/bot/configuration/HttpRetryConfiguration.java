@@ -24,12 +24,6 @@ public class HttpRetryConfiguration {
         return Retry.of("external-http", config);
     }
 
-    @Bean
-    public RetryingClientHttpRequestInterceptor retryingClientHttpRequestInterceptor(
-            Retry externalHttpRetry, HttpRetryProperties properties) {
-        return new RetryingClientHttpRequestInterceptor(externalHttpRetry, properties.isEnabled());
-    }
-
     private boolean isRetryableStatus(ClientHttpResponse response, HttpRetryProperties properties) {
         try {
             return properties

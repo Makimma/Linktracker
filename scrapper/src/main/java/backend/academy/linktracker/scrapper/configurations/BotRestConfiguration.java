@@ -19,8 +19,8 @@ public class BotRestConfiguration {
     private static final String BOT_REST_HTTP_CLIENT_BEAN = "botRestHttpClient";
 
     @Bean(BOT_REST_HTTP_CLIENT_BEAN)
-    public RestClient botRestClient(BotRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
-        return buildBotRestClient(properties, retryingInterceptor);
+    public RestClient botRestClient(BotRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildBotRestClient(properties, resilienceInterceptor);
     }
 
     public RestClient botRestClient(BotRestProperties properties) {
@@ -28,7 +28,7 @@ public class BotRestConfiguration {
     }
 
     private RestClient buildBotRestClient(
-            BotRestProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            BotRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -41,8 +41,8 @@ public class BotRestConfiguration {
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 .requestFactory(requestFactory);
 
-        if (retryingInterceptor != null) {
-            builder.requestInterceptor(retryingInterceptor);
+        if (resilienceInterceptor != null) {
+            builder.requestInterceptor(resilienceInterceptor);
         }
 
         return builder.build();

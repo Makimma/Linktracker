@@ -20,8 +20,8 @@ public class GithubConfiguration {
 
     @Bean(GITHUB_REST_HTTP_CLIENT_BEAN)
     public RestClient githubRestClient(
-            GithubProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
-        return buildGithubRestClient(properties, retryingInterceptor);
+            GithubProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildGithubRestClient(properties, resilienceInterceptor);
     }
 
     public RestClient githubRestClient(GithubProperties properties) {
@@ -29,7 +29,7 @@ public class GithubConfiguration {
     }
 
     private RestClient buildGithubRestClient(
-            GithubProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            GithubProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -45,8 +45,8 @@ public class GithubConfiguration {
                 .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
                 .requestFactory(requestFactory);
 
-        if (retryingInterceptor != null) {
-            builder.requestInterceptor(retryingInterceptor);
+        if (resilienceInterceptor != null) {
+            builder.requestInterceptor(resilienceInterceptor);
         }
 
         if (!token.isBlank()) {

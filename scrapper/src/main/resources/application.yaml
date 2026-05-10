@@ -53,6 +53,13 @@ app:
       - 502
       - 503
       - 504
+  circuit-breaker:
+    enabled: true
+    sliding-window-size: 10
+    minimum-required-calls: 5
+    failure-rate-threshold: 100
+    permitted-calls-in-half-open-state: 5
+    wait-duration-in-open-state: 1s
   outbox:
     batch-size: 50
     poll-interval: 5s

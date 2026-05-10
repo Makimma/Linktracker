@@ -24,8 +24,8 @@ public class StackoverflowConfiguration {
 
     @Bean(STACKOVERFLOW_REST_HTTP_CLIENT_BEAN)
     public RestClient stackoverflowRestClient(
-            StackoverflowProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
-        return buildStackoverflowRestClient(properties, retryingInterceptor);
+            StackoverflowProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildStackoverflowRestClient(properties, resilienceInterceptor);
     }
 
     public RestClient stackoverflowRestClient(StackoverflowProperties properties) {
@@ -33,7 +33,7 @@ public class StackoverflowConfiguration {
     }
 
     private RestClient buildStackoverflowRestClient(
-            StackoverflowProperties properties, RetryingClientHttpRequestInterceptor retryingInterceptor) {
+            StackoverflowProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -68,8 +68,8 @@ public class StackoverflowConfiguration {
                 })
                 .requestFactory(requestFactory);
 
-        if (retryingInterceptor != null) {
-            builder.requestInterceptor(retryingInterceptor);
+        if (resilienceInterceptor != null) {
+            builder.requestInterceptor(resilienceInterceptor);
         }
 
         return builder.build();
