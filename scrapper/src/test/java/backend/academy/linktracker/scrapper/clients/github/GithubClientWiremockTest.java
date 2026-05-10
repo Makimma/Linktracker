@@ -219,6 +219,31 @@ class GithubClientWiremockTest {
     }
 
     @Test
+    void getRepositoryIssues_whenHalfOpenProbeFails_thenCircuitBreakerReturnsToOpen() {
+        stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(serverError()));
+
+        CircuitBreakerTestClient testClient = githubClientWithCircuitBreaker();
+
+        assertThatThrownBy(() -> testClient.client()
+                        .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class);
+        assertThatThrownBy(() -> testClient.client()
+                        .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class);
+        assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.OPEN);
+
+        await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> assertThatThrownBy(() -> testClient.client()
+                        .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(ExternalApiException.class));
+
+        assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.OPEN);
+        assertThatThrownBy(() -> testClient.client()
+                        .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+                .isInstanceOf(CallNotPermittedException.class);
+        verify(3, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
+    }
+
+    @Test
     void getRepositoryIssues_whenApiRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .withQueryParam("page", equalTo("1"))
