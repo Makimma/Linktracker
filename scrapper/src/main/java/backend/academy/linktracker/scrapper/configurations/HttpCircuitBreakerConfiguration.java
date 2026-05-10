@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.configurations;
 import backend.academy.linktracker.scrapper.properties.HttpCircuitBreakerProperties;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,8 +13,16 @@ import org.springframework.http.client.ClientHttpResponse;
 public class HttpCircuitBreakerConfiguration {
 
     @Bean
+    public CircuitBreakerRegistry externalHttpCircuitBreakerRegistry(HttpCircuitBreakerProperties properties) {
+        return CircuitBreakerRegistry.of(circuitBreakerConfig(properties));
+    }
+
     public CircuitBreaker externalHttpCircuitBreaker(HttpCircuitBreakerProperties properties) {
-        CircuitBreakerConfig config = CircuitBreakerConfig.custom()
+        return externalHttpCircuitBreakerRegistry(properties).circuitBreaker("external-http");
+    }
+
+    private CircuitBreakerConfig circuitBreakerConfig(HttpCircuitBreakerProperties properties) {
+        return CircuitBreakerConfig.custom()
                 .slidingWindowSize(properties.getSlidingWindowSize())
                 .minimumNumberOfCalls(properties.getMinimumRequiredCalls())
                 .failureRateThreshold(properties.getFailureRateThreshold())
@@ -23,8 +32,6 @@ public class HttpCircuitBreakerConfiguration {
                 .recordException(IOException.class::isInstance)
                 .recordResult(this::isServerErrorResponse)
                 .build();
-
-        return CircuitBreaker.of("external-http", config);
     }
 
     private boolean isServerErrorResponse(Object result) {

@@ -12,7 +12,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.bot.configuration.HttpResilienceConfiguration;
 import backend.academy.linktracker.bot.configuration.HttpRetryConfiguration;
 import backend.academy.linktracker.bot.configuration.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.bot.configuration.ScrapperRestConfiguration;
@@ -318,10 +317,8 @@ class ScrapperRestClientTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
-        ResilientClientHttpRequestInterceptor resilienceInterceptor =
-                resilienceConfiguration.resilientClientHttpRequestInterceptor(
-                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+        ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
+                retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
         return scrapperRestClient(url, readTimeout, resilienceInterceptor);
     }

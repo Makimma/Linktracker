@@ -13,7 +13,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import backend.academy.linktracker.scrapper.configurations.HttpResilienceConfiguration;
 import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
 import backend.academy.linktracker.scrapper.configurations.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.configurations.StackoverflowConfiguration;
@@ -249,10 +248,8 @@ class StackoverflowClientWiremockTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
-        ResilientClientHttpRequestInterceptor resilienceInterceptor =
-                resilienceConfiguration.resilientClientHttpRequestInterceptor(
-                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+        ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
+                retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
         return stackoverflowClient(readTimeout, resilienceInterceptor);
     }

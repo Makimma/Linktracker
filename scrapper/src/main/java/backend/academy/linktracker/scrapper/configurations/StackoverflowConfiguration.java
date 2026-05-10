@@ -24,12 +24,17 @@ public class StackoverflowConfiguration {
 
     @Bean(STACKOVERFLOW_REST_HTTP_CLIENT_BEAN)
     public RestClient stackoverflowRestClient(
-            StackoverflowProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
-        return buildStackoverflowRestClient(properties, resilienceInterceptor);
+            StackoverflowProperties properties, HttpResilienceFactory resilienceFactory) {
+        return buildStackoverflowRestClient(properties, resilienceFactory.interceptor("stackoverflow"));
     }
 
     public RestClient stackoverflowRestClient(StackoverflowProperties properties) {
         return buildStackoverflowRestClient(properties, null);
+    }
+
+    public RestClient stackoverflowRestClient(
+            StackoverflowProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildStackoverflowRestClient(properties, resilienceInterceptor);
     }
 
     private RestClient buildStackoverflowRestClient(

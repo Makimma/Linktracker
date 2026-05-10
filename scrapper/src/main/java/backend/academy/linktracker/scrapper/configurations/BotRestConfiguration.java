@@ -19,12 +19,17 @@ public class BotRestConfiguration {
     private static final String BOT_REST_HTTP_CLIENT_BEAN = "botRestHttpClient";
 
     @Bean(BOT_REST_HTTP_CLIENT_BEAN)
-    public RestClient botRestClient(BotRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
-        return buildBotRestClient(properties, resilienceInterceptor);
+    public RestClient botRestClient(BotRestProperties properties, HttpResilienceFactory resilienceFactory) {
+        return buildBotRestClient(properties, resilienceFactory.interceptor("bot"));
     }
 
     public RestClient botRestClient(BotRestProperties properties) {
         return buildBotRestClient(properties, null);
+    }
+
+    public RestClient botRestClient(
+            BotRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildBotRestClient(properties, resilienceInterceptor);
     }
 
     private RestClient buildBotRestClient(

@@ -3,6 +3,7 @@ package backend.academy.linktracker.scrapper.configurations;
 import backend.academy.linktracker.scrapper.properties.HttpRetryProperties;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
+import io.github.resilience4j.retry.RetryRegistry;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,16 +13,22 @@ import org.springframework.http.client.ClientHttpResponse;
 public class HttpRetryConfiguration {
 
     @Bean
+    public RetryRegistry externalHttpRetryRegistry(HttpRetryProperties properties) {
+        return RetryRegistry.of(retryConfig(properties));
+    }
+
     public Retry externalHttpRetry(HttpRetryProperties properties) {
-        RetryConfig config = RetryConfig.<ClientHttpResponse>custom()
+        return externalHttpRetryRegistry(properties).retry("external-http");
+    }
+
+    private RetryConfig retryConfig(HttpRetryProperties properties) {
+        return RetryConfig.<ClientHttpResponse>custom()
                 .maxAttempts(properties.getMaxAttempts())
                 .intervalFunction(attempt -> retryWaitDurationMillis(attempt, properties))
                 .retryOnResult(response -> isRetryableStatus(response, properties))
                 .consumeResultBeforeRetryAttempt((attempt, response) -> response.close())
                 .retryOnException(IOException.class::isInstance)
                 .build();
-
-        return Retry.of("external-http", config);
     }
 
     private long retryWaitDurationMillis(int attempt, HttpRetryProperties properties) {

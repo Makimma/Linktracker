@@ -19,13 +19,17 @@ public class ScrapperRestConfiguration {
     private static final String SCRAPPER_REST_HTTP_CLIENT_BEAN = "scrapperRestHttpClient";
 
     @Bean(SCRAPPER_REST_HTTP_CLIENT_BEAN)
-    public RestClient scrapperRestClient(
-            ScrapperRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
-        return buildScrapperRestClient(properties, resilienceInterceptor);
+    public RestClient scrapperRestClient(ScrapperRestProperties properties, HttpResilienceFactory resilienceFactory) {
+        return buildScrapperRestClient(properties, resilienceFactory.interceptor("scrapper"));
     }
 
     public RestClient scrapperRestClient(ScrapperRestProperties properties) {
         return buildScrapperRestClient(properties, null);
+    }
+
+    public RestClient scrapperRestClient(
+            ScrapperRestProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildScrapperRestClient(properties, resilienceInterceptor);
     }
 
     private RestClient buildScrapperRestClient(

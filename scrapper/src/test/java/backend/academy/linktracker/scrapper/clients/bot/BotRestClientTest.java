@@ -12,7 +12,6 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.scrapper.configurations.BotRestConfiguration;
-import backend.academy.linktracker.scrapper.configurations.HttpResilienceConfiguration;
 import backend.academy.linktracker.scrapper.configurations.HttpRetryConfiguration;
 import backend.academy.linktracker.scrapper.configurations.ResilientClientHttpRequestInterceptor;
 import backend.academy.linktracker.scrapper.properties.BotRestProperties;
@@ -168,10 +167,8 @@ class BotRestClientTest {
         retryProperties.setRetryableStatuses(retryableStatuses);
 
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
-        HttpResilienceConfiguration resilienceConfiguration = new HttpResilienceConfiguration();
-        ResilientClientHttpRequestInterceptor resilienceInterceptor =
-                resilienceConfiguration.resilientClientHttpRequestInterceptor(
-                        retryConfiguration.externalHttpRetry(retryProperties), retryProperties);
+        ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
+                retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
         return botRestClient(url, readTimeout, resilienceInterceptor);
     }
