@@ -14,9 +14,12 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class BotGrpcServiceTest {
+
+    private static final UUID EVENT_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     private final BotUpdatesService botUpdatesService = mock(BotUpdatesService.class);
     private final StreamObserver<Empty> responseObserver = mockObserver();
@@ -28,7 +31,7 @@ class BotGrpcServiceTest {
 
         controller.sendUpdates(update, responseObserver);
 
-        verify(botUpdatesService).sendMessages(1L, "https://example.com", "updated", List.of(10L, 20L));
+        verify(botUpdatesService).sendMessages(EVENT_ID, 1L, "https://example.com", "updated", List.of(10L, 20L));
         verify(responseObserver).onNext(Empty.newBuilder().build());
         verify(responseObserver).onCompleted();
         verify(responseObserver, never()).onError(org.mockito.ArgumentMatchers.any());
@@ -40,7 +43,7 @@ class BotGrpcServiceTest {
         IllegalStateException cause = new IllegalStateException("boom");
         doThrow(cause)
                 .when(botUpdatesService)
-                .sendMessages(eq(1L), eq("https://example.com"), eq("updated"), eq(List.of(10L, 20L)));
+                .sendMessages(eq(EVENT_ID), eq(1L), eq("https://example.com"), eq("updated"), eq(List.of(10L, 20L)));
 
         controller.sendUpdates(update, responseObserver);
 
@@ -56,8 +59,31 @@ class BotGrpcServiceTest {
         assertThat(exception.getCause()).isSameAs(cause);
     }
 
+    @Test
+    void sendUpdates_whenEventIdIsInvalid_thenReturnsInvalidArgumentGrpcError() {
+        LinkUpdate update = validUpdate().toBuilder().setEventId("not-a-uuid").build();
+
+        controller.sendUpdates(update, responseObserver);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Throwable.class);
+        verify(responseObserver).onError(captor.capture());
+        verify(botUpdatesService, never())
+                .sendMessages(
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any());
+
+        assertThat(captor.getValue()).isInstanceOf(StatusRuntimeException.class);
+        StatusRuntimeException exception = (StatusRuntimeException) captor.getValue();
+        assertThat(exception.getStatus().getCode()).isEqualTo(Status.Code.INVALID_ARGUMENT);
+        assertThat(exception.getStatus().getDescription()).isEqualTo("Invalid event id");
+    }
+
     private static LinkUpdate validUpdate() {
         return LinkUpdate.newBuilder()
+                .setEventId(EVENT_ID.toString())
                 .setId(1L)
                 .setUrl("https://example.com")
                 .setDescription("updated")

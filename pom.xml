@@ -26,6 +26,7 @@
 
     <modules>
         <module>ai-agent</module>
+        <module>avro-contract</module>
         <module>bot</module>
         <module>build-report-aggregate</module>
         <module>e2e-tests</module>
@@ -45,6 +46,8 @@
 
         <java.version>25</java.version>
         <maven.version>3.9.12</maven.version>
+        <avro.version>1.12.1</avro.version>
+        <confluent.version>8.1.0</confluent.version>
 
         <awaitility.version>4.3.0</awaitility.version>
         <commons-codec.version>1.21.0</commons-codec.version>
@@ -105,6 +108,16 @@
                 <version>${spring-ai.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.avro</groupId>
+                <artifactId>avro</artifactId>
+                <version>${avro.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.confluent</groupId>
+                <artifactId>kafka-avro-serializer</artifactId>
+                <version>${confluent.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springdoc</groupId>
@@ -212,6 +225,13 @@
             <scope>provided</scope>
         </dependency>
     </dependencies>
+
+    <repositories>
+        <repository>
+            <id>confluent</id>
+            <url>https://packages.confluent.io/maven/</url>
+        </repository>
+    </repositories>
 
     <build>
         <pluginManagement>

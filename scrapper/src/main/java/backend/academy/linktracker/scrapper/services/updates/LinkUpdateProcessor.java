@@ -30,7 +30,7 @@ public class LinkUpdateProcessor {
     private final SubscriptionService subscriptionService;
     private final SchedulerProperties schedulerProperties;
     private final ExecutorService executorService;
-    private final UpdateSender updateSender;
+    private final LinkUpdateOutboxService linkUpdateOutboxService;
 
     public void process() {
         Long lastSeenId = null;
@@ -117,7 +117,7 @@ public class LinkUpdateProcessor {
         UpdateNotification notification =
                 new UpdateNotification(link.getId(), link.getUrl(), buildDescription(updates), chatIds);
 
-        if (!chatIds.isEmpty() && !isValid(notification)) {
+        if (!isValid(notification)) {
             log.atWarn()
                     .addKeyValue("linkId", notification.linkId())
                     .addKeyValue("url", notification.url())
@@ -126,18 +126,7 @@ public class LinkUpdateProcessor {
             return;
         }
 
-        if (chatIds.isEmpty()) {
-            link.setLastUpdatedAt(newUpdatedAt);
-            linkService.save(link);
-            return;
-        }
-
-        if (!updateSender.send(notification)) {
-            return;
-        }
-
-        link.setLastUpdatedAt(newUpdatedAt);
-        linkService.save(link);
+        linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, newUpdatedAt, notification);
     }
 
     private String buildDescription(List<DetectedUpdate> updates) {
@@ -160,6 +149,7 @@ public class LinkUpdateProcessor {
 
     private boolean isValid(UpdateNotification notification) {
         return notification != null
+                && notification.eventId() != null
                 && notification.linkId() != null
                 && notification.linkId() > 0
                 && notification.url() != null
@@ -196,8 +186,8 @@ public class LinkUpdateProcessor {
                 .formatted(link.getUrl())
                 .stripTrailing();
 
-        if (!updateSender.send(
-                new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId())))) {
+        var notification = new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId()));
+        if (!linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, link.getLastUpdatedAt(), notification)) {
             log.atWarn()
                     .addKeyValue("linkId", link.getId())
                     .addKeyValue("url", link.getUrl())

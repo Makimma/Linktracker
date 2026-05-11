@@ -16,6 +16,7 @@ public class BotGrpcClient implements BotClient {
     @Override
     public void sendUpdate(LinkUpdate update) {
         botServiceBlockingStub.sendUpdates(backend.academy.linktracker.grpc.bot.LinkUpdate.newBuilder()
+                .setEventId(update.eventId().toString())
                 .setId(update.id())
                 .setUrl(update.url())
                 .setDescription(update.description())

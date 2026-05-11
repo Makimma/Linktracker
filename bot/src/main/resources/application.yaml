@@ -2,6 +2,25 @@ server:
   port: 8080
 
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+    consumer:
+      group-id: bot-notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        specific.avro.reader: true
+  datasource:
+    url: jdbc:postgresql://localhost:5333/link_tracker_bot
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
   grpc:
     server:
       port: 9090
@@ -16,6 +35,16 @@ logging:
     backend.academy.linktracker.bot: DEBUG
 
 app:
+  kafka:
+    update-topic: link-updates
+    max-attempts: 3
+    retry-backoff-ms: 1000
+    retry-topic:
+      auto-create: true
+      partitions: 3
+      replication-factor: 3
+  notification-delivery:
+    lock-ttl: 1m
   scrapper-client:
     transport: rest
   scrapper:

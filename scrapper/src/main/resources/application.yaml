@@ -2,6 +2,14 @@ server:
   port: 8081
 
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8085}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
   datasource:
     url: jdbc:postgresql://localhost:5332/link_tracker
     username: ${POSTGRES_USER}
@@ -13,10 +21,20 @@ spring:
     name: scrapper
 
 app:
+  kafka:
+    update-topic: link-updates
   database:
     access-type: sql
   bot-client:
     transport: rest
+  notifications:
+    transport: kafka
+  outbox:
+    batch-size: 50
+    poll-interval: 5s
+    max-attempts: 5
+    retry-delay: 10s
+    lock-ttl: 1m
   bot:
     url: http://localhost:8080
     connect-timeout: 5s

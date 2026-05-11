@@ -11,6 +11,7 @@ import backend.academy.linktracker.grpc.common.Empty;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -32,6 +33,7 @@ class BotGrpcClientTest {
         ArgumentCaptor<backend.academy.linktracker.grpc.bot.LinkUpdate> captor =
                 ArgumentCaptor.forClass(backend.academy.linktracker.grpc.bot.LinkUpdate.class);
         verify(botServiceBlockingStub).sendUpdates(captor.capture());
+        assertThat(captor.getValue().getEventId()).isEqualTo(update.eventId().toString());
         assertThat(captor.getValue().getId()).isEqualTo(1L);
         assertThat(captor.getValue().getUrl()).isEqualTo("https://github.com/user/repo");
         assertThat(captor.getValue().getDescription()).isEqualTo("updated");
@@ -56,6 +58,11 @@ class BotGrpcClientTest {
     }
 
     private static LinkUpdate validUpdate() {
-        return new LinkUpdate(1L, "https://github.com/user/repo", "updated", java.util.List.of(1L, 2L));
+        return new LinkUpdate(
+                UUID.fromString("11111111-1111-1111-1111-111111111111"),
+                1L,
+                "https://github.com/user/repo",
+                "updated",
+                java.util.List.of(1L, 2L));
     }
 }
