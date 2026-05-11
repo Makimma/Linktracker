@@ -23,6 +23,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 import org.testcontainers.utility.DockerImageName;
@@ -32,8 +33,11 @@ abstract class BaseE2ETest {
     protected static final int BOT_PORT = 8080;
     protected static final int SCRAPPER_PORT = 8081;
     private static final int TELEGRAM_MOCK_PORT = 8080;
+    private static final int GITHUB_MOCK_PORT = 8080;
     private static final Network NETWORK = Network.newNetwork();
     private static final String POSTGRES_ALIAS = "postgres";
+    private static final String KAFKA_ALIAS = "kafka";
+    private static final String SCHEMA_REGISTRY_ALIAS = "schema-registry";
     private static final String POSTGRES_DB = "link_tracker";
     private static final String POSTGRES_USER = "postgres";
     private static final String POSTGRES_PASSWORD = "postgres";
@@ -51,6 +55,28 @@ abstract class BaseE2ETest {
             .withNetworkAliases("telegram-mock")
             .waitingFor(Wait.forHttp("/__admin").forStatusCode(200));
 
+    protected static final GenericContainer<?> GITHUB_MOCK = new GenericContainer<>("wiremock/wiremock:3.13.1")
+            .withExposedPorts(GITHUB_MOCK_PORT)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("github-mock")
+            .waitingFor(Wait.forHttp("/__admin").forStatusCode(200));
+
+    protected static final KafkaContainer KAFKA = new KafkaContainer(DockerImageName.parse("apache/kafka-native:4.1.1"))
+            .withNetwork(NETWORK)
+            .withNetworkAliases(KAFKA_ALIAS)
+            .withListener(KAFKA_ALIAS + ":19092");
+
+    protected static final GenericContainer<?> SCHEMA_REGISTRY = new GenericContainer<>(
+                    DockerImageName.parse("confluentinc/cp-schema-registry:8.1.0"))
+            .withNetwork(NETWORK)
+            .withNetworkAliases(SCHEMA_REGISTRY_ALIAS)
+            .withExposedPorts(8081)
+            .dependsOn(KAFKA)
+            .withEnv("SCHEMA_REGISTRY_HOST_NAME", SCHEMA_REGISTRY_ALIAS)
+            .withEnv("SCHEMA_REGISTRY_LISTENERS", "http://0.0.0.0:8081")
+            .withEnv("SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS", "PLAINTEXT://" + KAFKA_ALIAS + ":19092")
+            .waitingFor(Wait.forHttp("/subjects").forPort(8081).forStatusCode(200));
+
     protected static final GenericContainer<?> BOT = new GenericContainer<>(
                     DockerImageName.parse("localhost/link-tracker-bot:latest"))
             .withExposedPorts(BOT_PORT)
@@ -59,6 +85,11 @@ abstract class BaseE2ETest {
             .withEnv("APP_TELEGRAM_TOKEN", "dummy-token")
             .withEnv("APP_TELEGRAM_URL", "http://telegram-mock:8080/bot")
             .withEnv("APP_SCRAPPER_URL", "http://scrapper:8081")
+            .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
+            .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
+            .withEnv("SPRING_DATASOURCE_URL", "jdbc:postgresql://" + POSTGRES_ALIAS + ":5432/" + POSTGRES_DB)
+            .withEnv("SPRING_DATASOURCE_USERNAME", POSTGRES_USER)
+            .withEnv("SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD)
             .withEnv("APP_TELEGRAM_POLLING_ENABLED", "true")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
@@ -68,9 +99,14 @@ abstract class BaseE2ETest {
             .withNetwork(NETWORK)
             .withNetworkAliases("scrapper")
             .withEnv("APP_BOT_URL", "http://bot:8080")
+            .withEnv("APP_NOTIFICATIONS_TRANSPORT", "kafka")
+            .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
+            .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
             .withEnv("SPRING_DATASOURCE_URL", "jdbc:postgresql://" + POSTGRES_ALIAS + ":5432/" + POSTGRES_DB)
             .withEnv("SPRING_DATASOURCE_USERNAME", POSTGRES_USER)
             .withEnv("SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD)
+            .withEnv("APP_GITHUB_URL", "http://github-mock:8080")
+            .withEnv("APP_SCHEDULER_DELAY", "1s")
             .withEnv("GITHUB_TOKEN", "dummy-token")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
@@ -80,13 +116,18 @@ abstract class BaseE2ETest {
     @BeforeAll
     static void startEnvironment() {
         POSTGRES.start();
+        KAFKA.start();
+        SCHEMA_REGISTRY.start();
+        createKafkaTopics();
         initializeSchema();
-        Startables.deepStart(TELEGRAM_MOCK, BOT, SCRAPPER).join();
+        initializeBotSchema();
+        Startables.deepStart(TELEGRAM_MOCK, GITHUB_MOCK, BOT, SCRAPPER).join();
     }
 
     @BeforeEach
     void setUpTelegramStubs() throws IOException, InterruptedException {
         resetTelegramMock();
+        resetGithubMock();
         stubTelegramGetUpdatesEmpty();
         stubTelegramSendMessage();
     }
@@ -103,9 +144,53 @@ abstract class BaseE2ETest {
         return "http://" + TELEGRAM_MOCK.getHost() + ":" + TELEGRAM_MOCK.getMappedPort(TELEGRAM_MOCK_PORT);
     }
 
+    protected String githubMockBaseUrl() {
+        return "http://" + GITHUB_MOCK.getHost() + ":" + GITHUB_MOCK.getMappedPort(GITHUB_MOCK_PORT);
+    }
+
     private void resetTelegramMock() throws IOException, InterruptedException {
         HttpResponse<String> response = postWithoutBody(telegramMockBaseUrl() + "/__admin/reset");
         assertThat(response.statusCode()).isEqualTo(200);
+    }
+
+    private void resetGithubMock() throws IOException, InterruptedException {
+        HttpResponse<String> response = postWithoutBody(githubMockBaseUrl() + "/__admin/reset");
+        assertThat(response.statusCode()).isEqualTo(200);
+    }
+
+    protected void stubGithubIssues(String owner, String repo, String updatedAt)
+            throws IOException, InterruptedException {
+        HttpResponse<String> response =
+                postJson(githubMockBaseUrl() + "/__admin/mappings", """
+                {
+                  "request": {
+                    "method": "GET",
+                    "urlPath": "/repos/%s/%s/issues"
+                  },
+                  "response": {
+                    "status": 200,
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "jsonBody": [
+                      {
+                        "id": 1001,
+                        "number": 1,
+                        "title": "Kafka e2e issue",
+                        "body": "Kafka e2e update body",
+                        "html_url": "https://github.com/%s/%s/issues/1",
+                        "created_at": "2026-04-24T00:00:00Z",
+                        "updated_at": "%s",
+                        "user": {
+                          "login": "octocat"
+                        }
+                      }
+                    ]
+                  }
+                }
+                """.formatted(owner, repo, owner, repo, updatedAt));
+
+        assertThat(response.statusCode()).isEqualTo(201);
     }
 
     private void stubTelegramSendMessage() throws IOException, InterruptedException {
@@ -326,6 +411,37 @@ abstract class BaseE2ETest {
         }
     }
 
+    private static void createKafkaTopics() {
+        try {
+            KAFKA.execInContainer(
+                    "/opt/kafka/bin/kafka-topics.sh",
+                    "--bootstrap-server",
+                    "localhost:9092",
+                    "--create",
+                    "--if-not-exists",
+                    "--topic",
+                    "link-updates",
+                    "--partitions",
+                    "1",
+                    "--replication-factor",
+                    "1");
+            KAFKA.execInContainer(
+                    "/opt/kafka/bin/kafka-topics.sh",
+                    "--bootstrap-server",
+                    "localhost:9092",
+                    "--create",
+                    "--if-not-exists",
+                    "--topic",
+                    "link-updates-dlt",
+                    "--partitions",
+                    "1",
+                    "--replication-factor",
+                    "1");
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to initialize Kafka topics for e2e tests", exception);
+        }
+    }
+
     private static Path resolveMasterMigrationPath() {
         Path[] candidates = {Path.of("..", "migrations", "master.xml"), Path.of("migrations", "master.xml")};
 
@@ -336,5 +452,34 @@ abstract class BaseE2ETest {
         }
 
         throw new IllegalStateException("Migration file master.xml was not found");
+    }
+
+    private static void initializeBotSchema() {
+        Path masterMigrationPath = resolveBotMasterMigrationPath();
+
+        try (var connection = POSTGRES.createConnection("")) {
+            var database =
+                    DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            try (var liquibase = new Liquibase(
+                    masterMigrationPath.getFileName().toString(),
+                    new DirectoryResourceAccessor(masterMigrationPath.getParent()),
+                    database)) {
+                liquibase.update(new Contexts(), new LabelExpression());
+            }
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to initialize bot database schema for e2e tests", exception);
+        }
+    }
+
+    private static Path resolveBotMasterMigrationPath() {
+        Path[] candidates = {Path.of("..", "bot-migrations", "master.xml"), Path.of("bot-migrations", "master.xml")};
+
+        for (Path candidate : candidates) {
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+
+        throw new IllegalStateException("Bot migration file master.xml was not found");
     }
 }

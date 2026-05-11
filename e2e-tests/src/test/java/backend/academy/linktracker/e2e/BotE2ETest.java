@@ -20,6 +20,7 @@ class BotE2ETest extends BaseE2ETest {
     void updatesEndpoint_whenRequestIsValid_thenReturnsOk() throws IOException, InterruptedException {
         HttpResponse<String> response = postJson(botBaseUrl() + "/updates", """
                 {
+                  "eventId": "11111111-1111-1111-1111-111111111111",
                   "id": 1,
                   "url": "https://github.com/user/repo",
                   "description": "updated",
@@ -39,6 +40,7 @@ class BotE2ETest extends BaseE2ETest {
     void updatesEndpoint_whenRequestIsInvalid_thenReturnsBadRequest() throws IOException, InterruptedException {
         HttpResponse<String> response = postJson(botBaseUrl() + "/updates", """
                 {
+                  "eventId": "11111111-1111-1111-1111-111111111111",
                   "url": "https://github.com/user/repo",
                   "tgChatIds": [1]
                 }
