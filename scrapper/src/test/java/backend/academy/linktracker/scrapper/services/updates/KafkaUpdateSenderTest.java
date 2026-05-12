@@ -30,7 +30,6 @@ public class KafkaUpdateSenderTest {
     private static KafkaProperties kafkaProperties() {
         KafkaProperties properties = new KafkaProperties();
         properties.setUpdateTopic("link-updates");
-        properties.setDeadLetterTopic("link-updates-dlt");
         return properties;
     }
 

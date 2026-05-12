@@ -30,7 +30,6 @@ public class LinkUpdateProcessor {
     private final SubscriptionService subscriptionService;
     private final SchedulerProperties schedulerProperties;
     private final ExecutorService executorService;
-    private final UpdateSender updateSender;
     private final LinkUpdateOutboxService linkUpdateOutboxService;
 
     public void process() {
@@ -187,8 +186,8 @@ public class LinkUpdateProcessor {
                 .formatted(link.getUrl())
                 .stripTrailing();
 
-        if (!updateSender.send(
-                new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId())))) {
+        var notification = new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId()));
+        if (!linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, link.getLastUpdatedAt(), notification)) {
             log.atWarn()
                     .addKeyValue("linkId", link.getId())
                     .addKeyValue("url", link.getUrl())

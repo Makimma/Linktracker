@@ -45,7 +45,6 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         classes = BotApplication.class,
         properties = {
             "app.kafka.update-topic=link-updates-it",
-            "app.kafka.dead-letter-topic=link-updates-it-dlt",
             "app.kafka.max-attempts=3",
             "app.kafka.retry-backoff-ms=100",
             "app.kafka.retry-topic.auto-create=true",

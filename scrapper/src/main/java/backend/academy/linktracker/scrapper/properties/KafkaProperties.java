@@ -14,7 +14,4 @@ public class KafkaProperties {
 
     @NotEmpty
     private String updateTopic = "link-updates";
-
-    @NotEmpty
-    private String deadLetterTopic = "link-updates-dlt";
 }

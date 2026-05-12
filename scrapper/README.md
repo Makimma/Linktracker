@@ -69,7 +69,6 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `spring.kafka.properties.schema.registry.url` - адрес Schema Registry
 - `app.kafka.update-topic` - топик исходящих обновлений
 - `app.notifications.transport` - транспорт уведомлений: `kafka` или `http`
-- `app.outbox.enabled` - включает Transactional Outbox
 - `spring.data.redis.password` - пароль подключения к Valkey
 - `spring.data.redis.cluster.nodes` - список нод Valkey Cluster
 - `spring.data.redis.timeout` - timeout подключения к Valkey

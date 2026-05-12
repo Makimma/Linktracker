@@ -1,7 +1,7 @@
 image: "${GITLAB_DOCKER_PROXY}/eclipse-temurin:25-jdk"
 
 variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dmaven.artifact.threads=16"
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dmaven.artifact.threads=16 -Xmx4g -XX:+UseG1GC -XX:+TieredCompilation -XX:TieredStopAtLevel=1 -XX:CICompilerCount=2"
   GITLAB_DOCKER_PROXY: "gitlab.education.tbank.ru:443/backend-academy-java-2025/lecture-materials/dependency_proxy/containers"
 
 workflow:
@@ -25,7 +25,7 @@ cache:
 build:
   stage: build
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,e2e-tests -am package -DskipTests=true -Djacoco.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,e2e-tests -am package -DskipTests=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
   artifacts:
     expire_in: 1h
     paths:
@@ -335,7 +335,7 @@ e2e-test:
         sleep $((i * 5))
       done
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
     - docker build -t localhost/link-tracker-bot:latest bot
     - docker build -t localhost/link-tracker-scrapper:latest scrapper
     - ./mvnw -B -ntp -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test

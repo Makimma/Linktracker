@@ -16,7 +16,6 @@ import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.models.DetectedUpdate;
-import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import backend.academy.linktracker.scrapper.services.SubscriptionService;
@@ -46,7 +45,6 @@ class LinkUpdateProcessorTest {
     private final SubscriptionService subscriptionService = Mockito.mock(SubscriptionService.class);
     private final SchedulerProperties schedulerProperties = schedulerProperties();
     private final ExecutorService executorService = Executors.newFixedThreadPool(4);
-    private final UpdateSender updateSender = Mockito.mock(UpdateSender.class);
     private final LinkUpdateOutboxService linkUpdateOutboxService = Mockito.mock(LinkUpdateOutboxService.class);
 
     private final LinkUpdateProcessor processor = new LinkUpdateProcessor(
@@ -55,7 +53,6 @@ class LinkUpdateProcessorTest {
             subscriptionService,
             schedulerProperties,
             executorService,
-            updateSender,
             linkUpdateOutboxService);
 
     @AfterEach
@@ -72,7 +69,6 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender, never()).send(any());
         verify(linkUpdateOutboxService)
                 .saveLinkUpdateAndOutboxMessage(
                         same(link),
@@ -95,13 +91,12 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender, never()).send(any());
         verify(linkService, never()).save(any());
         verify(linkUpdateOutboxService, never()).saveLinkUpdateAndOutboxMessage(any(), any(), any());
     }
 
     @Test
-    void process_whenOutboxSaveFails_thenSendsFailureNotification() {
+    void process_whenOutboxSaveFails_thenSavesFailureNotificationToOutbox() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
@@ -109,15 +104,19 @@ class LinkUpdateProcessorTest {
         doThrow(new IllegalStateException("boom"))
                 .when(linkUpdateOutboxService)
                 .saveLinkUpdateAndOutboxMessage(same(link), eq(NEW_UPDATED_AT), any());
-        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
+        when(linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(same(link), eq(CURRENT_UPDATED_AT), any()))
+                .thenReturn(true);
 
         processor.process();
 
-        verify(updateSender)
-                .send(argThat(notification -> notification.linkId().equals(LINK_ID)
-                        && notification.url().equals(GITHUB_URL)
-                        && notification.chatIds().equals(List.of(CHAT_ID))
-                        && notification.description().contains(GITHUB_URL)));
+        verify(linkUpdateOutboxService)
+                .saveLinkUpdateAndOutboxMessage(
+                        same(link),
+                        eq(CURRENT_UPDATED_AT),
+                        argThat(notification -> notification.linkId().equals(LINK_ID)
+                                && notification.url().equals(GITHUB_URL)
+                                && notification.chatIds().equals(List.of(CHAT_ID))
+                                && notification.description().contains(GITHUB_URL)));
         verify(linkService, never()).save(any());
     }
 
@@ -137,7 +136,8 @@ class LinkUpdateProcessorTest {
         doThrow(new IllegalStateException("boom"))
                 .when(linkUpdateOutboxService)
                 .saveLinkUpdateAndOutboxMessage(same(failedLink), eq(NEW_UPDATED_AT), any());
-        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
+        when(linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(same(failedLink), eq(CURRENT_UPDATED_AT), any()))
+                .thenReturn(true);
 
         processor.process();
 
@@ -158,13 +158,12 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender, never()).send(any());
         verify(linkService, never()).save(any());
         verify(linkUpdateOutboxService, never()).saveLinkUpdateAndOutboxMessage(any(), any(), any());
     }
 
     @Test
-    void process_whenSavingUpdatedLinkFails_thenSendsFailureNotification() {
+    void process_whenSavingUpdatedLinkFails_thenSavesFailureNotificationToOutbox() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         matchingHandlerFindsUpdate(link);
@@ -172,15 +171,19 @@ class LinkUpdateProcessorTest {
         doThrow(new IllegalStateException("boom"))
                 .when(linkUpdateOutboxService)
                 .saveLinkUpdateAndOutboxMessage(same(link), eq(NEW_UPDATED_AT), any());
-        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
+        when(linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(same(link), eq(CURRENT_UPDATED_AT), any()))
+                .thenReturn(true);
 
         processor.process();
 
-        verify(updateSender)
-                .send(argThat(notification -> notification.linkId().equals(LINK_ID)
-                        && notification.url().equals(GITHUB_URL)
-                        && notification.chatIds().equals(List.of(CHAT_ID))
-                        && notification.description().contains(GITHUB_URL)));
+        verify(linkUpdateOutboxService)
+                .saveLinkUpdateAndOutboxMessage(
+                        same(link),
+                        eq(CURRENT_UPDATED_AT),
+                        argThat(notification -> notification.linkId().equals(LINK_ID)
+                                && notification.url().equals(GITHUB_URL)
+                                && notification.chatIds().equals(List.of(CHAT_ID))
+                                && notification.description().contains(GITHUB_URL)));
     }
 
     @Test
@@ -192,7 +195,6 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender, never()).send(any());
         verify(linkService, never()).save(any());
         verify(linkUpdateOutboxService, never()).saveLinkUpdateAndOutboxMessage(any(), any(), any());
     }
@@ -221,7 +223,6 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(updateSender, never()).send(any());
         verify(linkUpdateOutboxService)
                 .saveLinkUpdateAndOutboxMessage(
                         same(link),
@@ -298,17 +299,20 @@ class LinkUpdateProcessorTest {
         when(firstHandler.supports(GITHUB_URL)).thenReturn(true);
         when(firstHandler.fetchUpdates(link)).thenThrow(new IllegalStateException("boom"));
         mockSubscriptions(LINK_ID, List.of(subscription));
-        when(updateSender.send(any(UpdateNotification.class))).thenReturn(true);
+        when(linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(same(link), eq(CURRENT_UPDATED_AT), any()))
+                .thenReturn(true);
 
         processor.process();
 
-        verify(updateSender)
-                .send(argThat(notification -> notification.linkId().equals(LINK_ID)
-                        && notification.url().equals(GITHUB_URL)
-                        && notification.chatIds().equals(List.of(CHAT_ID))
-                        && notification.description().contains(GITHUB_URL)));
+        verify(linkUpdateOutboxService)
+                .saveLinkUpdateAndOutboxMessage(
+                        same(link),
+                        eq(CURRENT_UPDATED_AT),
+                        argThat(notification -> notification.linkId().equals(LINK_ID)
+                                && notification.url().equals(GITHUB_URL)
+                                && notification.chatIds().equals(List.of(CHAT_ID))
+                                && notification.description().contains(GITHUB_URL)));
         verify(linkService, never()).save(any());
-        verify(linkUpdateOutboxService, never()).saveLinkUpdateAndOutboxMessage(any(), any(), any());
     }
 
     private void matchingHandlerFindsUpdate(Link link) {
