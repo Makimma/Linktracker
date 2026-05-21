@@ -27,7 +27,7 @@ services:
       - --cluster-announce-port
       - "${VALKEY_NODE_1_PORT:-6379}"
       - --cluster-announce-bus-port
-      - "16379"
+      - "${VALKEY_NODE_1_BUS_PORT:-16379}"
       - --cluster-preferred-endpoint-type
       - hostname
     healthcheck:
@@ -65,7 +65,7 @@ services:
       - --cluster-announce-port
       - "${VALKEY_NODE_2_PORT:-6380}"
       - --cluster-announce-bus-port
-      - "16379"
+      - "${VALKEY_NODE_2_BUS_PORT:-16380}"
       - --cluster-preferred-endpoint-type
       - hostname
     healthcheck:
@@ -103,7 +103,7 @@ services:
       - --cluster-announce-port
       - "${VALKEY_NODE_3_PORT:-6381}"
       - --cluster-announce-bus-port
-      - "16379"
+      - "${VALKEY_NODE_3_BUS_PORT:-16381}"
       - --cluster-preferred-endpoint-type
       - hostname
     healthcheck:
