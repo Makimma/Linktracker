@@ -33,6 +33,9 @@
   - node 1: `6379`, cluster bus `16379`
   - node 2: `6380`, cluster bus `16380`
   - node 3: `6381`, cluster bus `16381`
+  - node 4: `6382`, cluster bus `16382`
+  - node 5: `6383`, cluster bus `16383`
+  - node 6: `6384`, cluster bus `16384`
 
 ## Конфигурация
 
@@ -111,11 +114,16 @@ app:
     enabled: false
 ```
 
-Локальная compose-топология Valkey состоит из трех master-нод без replicas:
+Локальная compose-топология Valkey состоит из трех master-нод и трех replica-нод:
 
-- `valkey-node-1`
-- `valkey-node-2`
-- `valkey-node-3`
+- `valkey-node-1` - master
+- `valkey-node-2` - master
+- `valkey-node-3` - master
+- `valkey-node-4` - replica
+- `valkey-node-5` - replica
+- `valkey-node-6` - replica
+
+В `spring.data.redis.cluster.nodes` достаточно указать seed-ноды. Остальные ноды кластера, включая replicas, клиент получает из topology Valkey Cluster.
 
 ```yaml
 spring:
@@ -146,7 +154,7 @@ docker compose run --rm liquibase-migrations
 Для работы кэша нужно поднять Valkey Cluster:
 
 ```powershell
-docker compose up -d valkey-node-1 valkey-node-2 valkey-node-3 valkey-init
+docker compose up -d valkey-node-1 valkey-node-2 valkey-node-3 valkey-node-4 valkey-node-5 valkey-node-6 valkey-init
 ```
 
 Проверить состояние кластера можно так:
