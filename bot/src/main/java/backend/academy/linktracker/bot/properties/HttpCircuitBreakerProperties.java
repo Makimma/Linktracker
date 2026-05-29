@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.properties;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
-import jakarta.validation.constraints.Max;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;

@@ -13,7 +13,8 @@ import org.mockito.Mockito;
 class FallbackUpdateSenderTest {
 
     private final HttpNotificationTransport httpNotificationTransport = Mockito.mock(HttpNotificationTransport.class);
-    private final KafkaNotificationTransport kafkaNotificationTransport = Mockito.mock(KafkaNotificationTransport.class);
+    private final KafkaNotificationTransport kafkaNotificationTransport =
+            Mockito.mock(KafkaNotificationTransport.class);
     private final FallbackUpdateSender fallbackUpdateSender =
             new FallbackUpdateSender(httpNotificationTransport, kafkaNotificationTransport);
 

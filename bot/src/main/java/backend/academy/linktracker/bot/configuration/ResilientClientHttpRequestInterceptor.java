@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.configuration;
 
-import io.github.resilience4j.core.functions.CheckedSupplier;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.core.functions.CheckedSupplier;
 import io.github.resilience4j.retry.Retry;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;

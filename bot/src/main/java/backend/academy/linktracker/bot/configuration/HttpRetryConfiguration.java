@@ -32,8 +32,8 @@ public class HttpRetryConfiguration {
     }
 
     private long retryWaitDurationMillis(int attempt, HttpRetryProperties properties) {
-        double waitDuration = properties.getWaitDuration().toMillis()
-                * Math.pow(properties.getBackoffMultiplier(), attempt - 1);
+        double waitDuration =
+                properties.getWaitDuration().toMillis() * Math.pow(properties.getBackoffMultiplier(), attempt - 1);
         return Math.min(properties.getMaxWaitDuration().toMillis(), Math.round(waitDuration));
     }
 

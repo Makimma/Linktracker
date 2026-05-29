@@ -124,8 +124,7 @@ class BotRestClientTest {
 
             retryClient.sendUpdate(validUpdate());
 
-            WireMock.verify(
-                    2, postRequestedFor(urlPathEqualTo("/updates")));
+            WireMock.verify(2, postRequestedFor(urlPathEqualTo("/updates")));
         } finally {
             wireMockServer.stop();
         }
@@ -144,8 +143,7 @@ class BotRestClientTest {
 
             assertThatThrownBy(() -> retryClient.sendUpdate(validUpdate()))
                     .isInstanceOf(HttpClientErrorException.class);
-            WireMock.verify(
-                    1, postRequestedFor(urlPathEqualTo("/updates")));
+            WireMock.verify(1, postRequestedFor(urlPathEqualTo("/updates")));
         } finally {
             wireMockServer.stop();
         }

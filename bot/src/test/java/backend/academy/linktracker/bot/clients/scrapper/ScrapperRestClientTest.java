@@ -237,7 +237,8 @@ class ScrapperRestClientTest {
         wireMockServer.start();
         try {
             configureFor("localhost", wireMockServer.port());
-            stubFor(get(urlPathEqualTo("/tg-chat/1/exists")).willReturn(aResponse().withFixedDelay(1_000)));
+            stubFor(get(urlPathEqualTo("/tg-chat/1/exists"))
+                    .willReturn(aResponse().withFixedDelay(1_000)));
 
             ScrapperRestClient timeoutClient = scrapperRestClient(wireMockServer.baseUrl(), Duration.ofMillis(100));
             long startedAt = System.nanoTime();
@@ -279,8 +280,7 @@ class ScrapperRestClientTest {
             boolean result = retryClient.chatExists(1L);
 
             assertThat(result).isTrue();
-            WireMock.verify(
-                    2, getRequestedFor(urlPathEqualTo("/tg-chat/1/exists")));
+            WireMock.verify(2, getRequestedFor(urlPathEqualTo("/tg-chat/1/exists")));
         } finally {
             wireMockServer.stop();
         }
@@ -292,14 +292,14 @@ class ScrapperRestClientTest {
         wireMockServer.start();
         try {
             configureFor("localhost", wireMockServer.port());
-            stubFor(get(urlPathEqualTo("/tg-chat/1/exists")).willReturn(aResponse().withStatus(400)));
+            stubFor(get(urlPathEqualTo("/tg-chat/1/exists"))
+                    .willReturn(aResponse().withStatus(400)));
 
             ScrapperRestClient retryClient = scrapperRestClient(
                     wireMockServer.baseUrl(), Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
 
             assertThatThrownBy(() -> retryClient.chatExists(1L)).isInstanceOf(BadRequestException.class);
-            WireMock.verify(
-                    1, getRequestedFor(urlPathEqualTo("/tg-chat/1/exists")));
+            WireMock.verify(1, getRequestedFor(urlPathEqualTo("/tg-chat/1/exists")));
         } finally {
             wireMockServer.stop();
         }

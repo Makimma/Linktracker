@@ -24,8 +24,8 @@ import backend.academy.linktracker.scrapper.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.properties.HttpCircuitBreakerProperties;
 import backend.academy.linktracker.scrapper.properties.HttpRetryProperties;
 import backend.academy.linktracker.scrapper.responses.github.GithubIssueResponse;
-import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.retry.Retry;
@@ -157,8 +157,7 @@ class GithubClientWiremockTest {
                 .whenScenarioStateIs("success")
                 .willReturn(okJson("[]")));
 
-        GithubClient retryClient =
-                githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(100), List.of(500));
+        GithubClient retryClient = githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(100), List.of(500));
         long startedAt = System.nanoTime();
 
         List<GithubIssueResponse> result =
@@ -175,11 +174,10 @@ class GithubClientWiremockTest {
                 .withQueryParam("page", equalTo("1"))
                 .willReturn(aResponse().withStatus(400)));
 
-        GithubClient retryClient =
-                githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
+        GithubClient retryClient = githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
 
-        assertThatThrownBy(() -> retryClient.getRepositoryIssues(
-                        "user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+        assertThatThrownBy(() ->
+                        retryClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("error status 400");
 
@@ -192,15 +190,18 @@ class GithubClientWiremockTest {
 
         CircuitBreakerTestClient testClient = githubClientWithCircuitBreaker();
 
-        assertThatThrownBy(() -> testClient.client()
+        assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class);
-        assertThatThrownBy(() -> testClient.client()
+        assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class);
 
         assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.OPEN);
-        assertThatThrownBy(() -> testClient.client()
+        assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(CallNotPermittedException.class);
         verify(2, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
@@ -209,8 +210,8 @@ class GithubClientWiremockTest {
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(okJson("[]")));
 
         await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> {
-            List<GithubIssueResponse> result = testClient.client()
-                    .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
+            List<GithubIssueResponse> result =
+                    testClient.client().getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
             assertThat(result).isEmpty();
         });
         assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.CLOSED);
@@ -223,20 +224,24 @@ class GithubClientWiremockTest {
 
         CircuitBreakerTestClient testClient = githubClientWithCircuitBreaker();
 
-        assertThatThrownBy(() -> testClient.client()
+        assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class);
-        assertThatThrownBy(() -> testClient.client()
+        assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class);
         assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.OPEN);
 
-        await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> assertThatThrownBy(() -> testClient.client()
+        await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class));
 
         assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.OPEN);
-        assertThatThrownBy(() -> testClient.client()
+        assertThatThrownBy(() -> testClient
+                        .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(CallNotPermittedException.class);
         verify(3, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
@@ -254,8 +259,8 @@ class GithubClientWiremockTest {
         GithubClient timeoutClient = githubClient(Duration.ofMillis(100));
         long startedAt = System.nanoTime();
 
-        assertThatThrownBy(() -> timeoutClient.getRepositoryIssues(
-                        "user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
+        assertThatThrownBy(() ->
+                        timeoutClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("request failed");
 
@@ -289,7 +294,8 @@ class GithubClientWiremockTest {
         properties.setReadTimeout(readTimeout);
 
         GithubConfiguration configuration = new GithubConfiguration();
-        return new GithubClient(configuration.githubApi(configuration.githubRestClient(properties, resilienceInterceptor)));
+        return new GithubClient(
+                configuration.githubApi(configuration.githubRestClient(properties, resilienceInterceptor)));
     }
 
     private CircuitBreakerTestClient githubClientWithCircuitBreaker() {

@@ -14,8 +14,8 @@ class HttpResilienceFactoryTest {
     @Test
     void interceptor_whenCreatedForDifferentServices_thenUsesIndependentCircuitBreakers() {
         RetryRegistry retryRegistry = new HttpRetryConfiguration().externalHttpRetryRegistry(new HttpRetryProperties());
-        CircuitBreakerRegistry circuitBreakerRegistry =
-                new HttpCircuitBreakerConfiguration().externalHttpCircuitBreakerRegistry(new HttpCircuitBreakerProperties());
+        CircuitBreakerRegistry circuitBreakerRegistry = new HttpCircuitBreakerConfiguration()
+                .externalHttpCircuitBreakerRegistry(new HttpCircuitBreakerProperties());
         HttpResilienceFactory factory = new HttpResilienceFactory(
                 retryRegistry, circuitBreakerRegistry, new HttpRetryProperties(), new HttpCircuitBreakerProperties());
 

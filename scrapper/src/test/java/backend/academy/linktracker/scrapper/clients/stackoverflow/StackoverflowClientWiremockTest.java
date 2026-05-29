@@ -263,7 +263,7 @@ class StackoverflowClientWiremockTest {
         properties.setReadTimeout(readTimeout);
 
         StackoverflowConfiguration configuration = new StackoverflowConfiguration();
-        return new StackoverflowClient(
-                configuration.stackoverflowApi(configuration.stackoverflowRestClient(properties, resilienceInterceptor)));
+        return new StackoverflowClient(configuration.stackoverflowApi(
+                configuration.stackoverflowRestClient(properties, resilienceInterceptor)));
     }
 }

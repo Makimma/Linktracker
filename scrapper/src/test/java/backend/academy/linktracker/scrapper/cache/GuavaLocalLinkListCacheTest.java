@@ -46,8 +46,7 @@ class GuavaLocalLinkListCacheTest {
 
         shortLivedCache.put("links:list:1", "{\"size\":0}");
 
-        await().atMost(Duration.ofSeconds(1))
-                .untilAsserted(() -> assertThat(shortLivedCache.get("links:list:1"))
-                        .isEmpty());
+        await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> assertThat(shortLivedCache.get("links:list:1"))
+                .isEmpty());
     }
 }

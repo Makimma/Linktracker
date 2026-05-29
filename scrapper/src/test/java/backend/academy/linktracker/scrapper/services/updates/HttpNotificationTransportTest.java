@@ -22,9 +22,8 @@ class HttpNotificationTransportTest {
 
     @Test
     void send_whenChatIdsAreEmpty_thenReturnsTrueWithoutBotCall() {
-        boolean sent =
-                notificationTransport.send(
-                        new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
+        boolean sent = notificationTransport.send(
+                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
 
         assertThat(sent).isTrue();
         verify(botClient, never()).sendUpdate(any());

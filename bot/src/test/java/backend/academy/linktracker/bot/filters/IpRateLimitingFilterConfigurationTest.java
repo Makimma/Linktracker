@@ -16,16 +16,14 @@ class IpRateLimitingFilterConfigurationTest {
 
     @Test
     void context_whenRateLimitingIsEnabled_thenCreatesFilter() {
-        contextRunner
-                .withPropertyValues("app.rate-limiting.enabled=true")
-                .run(context -> assertThat(context).hasSingleBean(IpRateLimitingFilter.class));
+        contextRunner.withPropertyValues("app.rate-limiting.enabled=true").run(context -> assertThat(context)
+                .hasSingleBean(IpRateLimitingFilter.class));
     }
 
     @Test
     void context_whenRateLimitingIsDisabled_thenDoesNotCreateFilter() {
-        contextRunner
-                .withPropertyValues("app.rate-limiting.enabled=false")
-                .run(context -> assertThat(context).doesNotHaveBean(IpRateLimitingFilter.class));
+        contextRunner.withPropertyValues("app.rate-limiting.enabled=false").run(context -> assertThat(context)
+                .doesNotHaveBean(IpRateLimitingFilter.class));
     }
 
     @Configuration
