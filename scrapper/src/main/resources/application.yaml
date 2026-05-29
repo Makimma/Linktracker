@@ -2,6 +2,15 @@ server:
   port: 8081
 
 spring:
+  data:
+    redis:
+      password: ${VALKEY_PASSWORD:valkey}
+      cluster:
+        nodes:
+          - ${VALKEY_NODE_1:localhost:6379}
+          - ${VALKEY_NODE_2:localhost:6380}
+          - ${VALKEY_NODE_3:localhost:6381}
+      timeout: ${VALKEY_TIMEOUT:2s}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     properties:
@@ -21,6 +30,12 @@ spring:
     name: scrapper
 
 app:
+  links-cache:
+    enabled: ${LINKS_CACHE_ENABLED:true}
+    ttl: ${LINKS_CACHE_TTL:5m}
+    client-side:
+      enabled: ${LINKS_CACHE_CLIENT_SIDE_ENABLED:true}
+      max-size: ${LINKS_CACHE_CLIENT_SIDE_MAX_SIZE:10000}
   kafka:
     update-topic: link-updates
   database:
@@ -43,6 +58,7 @@ app:
     host: localhost
     port: 9090
   scheduler:
+    enabled: ${SCHEDULER_ENABLED:true}
     delay: 60s
     link-batch-size: 500
     chat-batch-size: 500

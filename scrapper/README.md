@@ -21,6 +21,7 @@
 - REST-клиент и gRPC-клиент для отправки обновлений в `bot`
 - отправка уведомлений в `bot` через Kafka
 - Transactional Outbox для отправки уведомлений
+- кэширование ответа `GET /links` в Valkey Cluster
 - gRPC-сервер для операций `bot -> scrapper`
 - unit, integration и e2e тесты
 
@@ -28,17 +29,30 @@
 
 - HTTP: `8081`
 - gRPC: `9091`
+- Valkey Cluster:
+  - node 1: `6379`, cluster bus `16379`
+  - node 2: `6380`, cluster bus `16380`
+  - node 3: `6381`, cluster bus `16381`
+  - node 4: `6382`, cluster bus `16382`
+  - node 5: `6383`, cluster bus `16383`
+  - node 6: `6384`, cluster bus `16384`
 
 ## Конфигурация
 
 Основные настройки лежат в `src/main/resources/application.yaml`.
 
-Переменные для PostgreSQL задаются через корневой `.env`.
+Переменные для PostgreSQL и Valkey задаются через корневой `.env`.
 
 Для локального запуска должны быть заданы:
 
 - `POSTGRES_USER`
 - `POSTGRES_PASSWORD`
+- `VALKEY_PASSWORD`
+- `VALKEY_NODE_1`
+- `VALKEY_NODE_2`
+- `VALKEY_NODE_3`
+- `LINKS_CACHE_ENABLED`
+- `LINKS_CACHE_TTL`
 
 Токены внешних API хранятся в `API-tokens.env`.
 
@@ -58,6 +72,11 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `spring.kafka.properties.schema.registry.url` - адрес Schema Registry
 - `app.kafka.update-topic` - топик исходящих обновлений
 - `app.notifications.transport` - транспорт уведомлений: `kafka` или `http`
+- `spring.data.redis.password` - пароль подключения к Valkey
+- `spring.data.redis.cluster.nodes` - список нод Valkey Cluster
+- `spring.data.redis.timeout` - timeout подключения к Valkey
+- `app.links-cache.enabled` - включает кэширование ответа `GET /links`
+- `app.links-cache.ttl` - TTL записей кэша ссылок, например `5m`
 - `app.bot.url` - REST URL `bot`
 - `app.bot-grpc.host` / `app.bot-grpc.port` - gRPC адрес `bot`
 - `app.scheduler.delay` - период проверки ссылок
@@ -77,6 +96,52 @@ Liquibase migrations лежат в корневом каталоге `migrations
 
 При локальном запуске через Compose миграции выполняются отдельным шагом сервисом `liquibase-migrations`.
 
+## Valkey Cache
+
+`scrapper` кэширует ответ `GET /links` в Valkey. Ключом является значение HTTP-заголовка `Tg-Chat-Id`, значением - JSON ответа `ListLinksResponse`.
+
+Кэш инвалидируется при изменении списка ссылок:
+
+- `POST /links` удаляет кэш текущего чата
+- `DELETE /links` удаляет кэш текущего чата
+- `DELETE /tg-chat/{id}` удаляет кэш удаляемого чата
+
+Кэш можно отключить через конфигурацию:
+
+```yaml
+app:
+  links-cache:
+    enabled: false
+```
+
+Локальная compose-топология Valkey состоит из трех master-нод и трех replica-нод:
+
+- `valkey-node-1` - master
+- `valkey-node-2` - master
+- `valkey-node-3` - master
+- `valkey-node-4` - replica
+- `valkey-node-5` - replica
+- `valkey-node-6` - replica
+
+В `spring.data.redis.cluster.nodes` достаточно указать seed-ноды. Остальные ноды кластера, включая replicas, клиент получает из topology Valkey Cluster.
+
+```yaml
+spring:
+  data:
+    redis:
+      password: ${VALKEY_PASSWORD:valkey}
+      cluster:
+        nodes:
+          - ${VALKEY_NODE_1:localhost:6379}
+          - ${VALKEY_NODE_2:localhost:6380}
+          - ${VALKEY_NODE_3:localhost:6381}
+
+app:
+  links-cache:
+    enabled: ${LINKS_CACHE_ENABLED:true}
+    ttl: ${LINKS_CACHE_TTL:5m}
+```
+
 ## Локальный запуск
 
 Сначала нужно поднять БД и применить миграции:
@@ -85,6 +150,20 @@ Liquibase migrations лежат в корневом каталоге `migrations
 docker compose up -d db
 docker compose run --rm liquibase-migrations
 ```
+
+Для работы кэша нужно поднять Valkey Cluster:
+
+```powershell
+docker compose up -d valkey-node-1 valkey-node-2 valkey-node-3 valkey-node-4 valkey-node-5 valkey-node-6 valkey-init
+```
+
+Проверить состояние кластера можно так:
+
+```powershell
+docker compose exec valkey-node-1 valkey-cli -a valkey cluster info
+```
+
+В рабочем состоянии команда должна вернуть `cluster_state:ok` и `cluster_slots_assigned:16384`.
 
 Для работы Kafka-транспорта нужно поднять Kafka и Schema Registry:
 
