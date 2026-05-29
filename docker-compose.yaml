@@ -1,4 +1,258 @@
 services:
+  valkey-node-1:
+    image: valkey/valkey:9.0-alpine
+    ports:
+      - "${VALKEY_NODE_1_PORT:-6379}:6379"
+      - "${VALKEY_NODE_1_BUS_PORT:-16379}:16379"
+    volumes:
+      - valkey-cluster_data-1:/data
+    command:
+      - valkey-server
+      - --port
+      - "6379"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --masterauth
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --cluster-announce-hostname
+      - "${VALKEY_CLUSTER_ANNOUNCE_HOST:-host.docker.internal}"
+      - --cluster-announce-port
+      - "${VALKEY_NODE_1_PORT:-6379}"
+      - --cluster-announce-bus-port
+      - "${VALKEY_NODE_1_BUS_PORT:-16379}"
+      - --cluster-preferred-endpoint-type
+      - hostname
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  valkey-node-2:
+    image: valkey/valkey:9.0-alpine
+    ports:
+      - "${VALKEY_NODE_2_PORT:-6380}:6379"
+      - "${VALKEY_NODE_2_BUS_PORT:-16380}:16379"
+    volumes:
+      - valkey-cluster_data-2:/data
+    command:
+      - valkey-server
+      - --port
+      - "6379"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --masterauth
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --cluster-announce-hostname
+      - "${VALKEY_CLUSTER_ANNOUNCE_HOST:-host.docker.internal}"
+      - --cluster-announce-port
+      - "${VALKEY_NODE_2_PORT:-6380}"
+      - --cluster-announce-bus-port
+      - "${VALKEY_NODE_2_BUS_PORT:-16380}"
+      - --cluster-preferred-endpoint-type
+      - hostname
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  valkey-node-3:
+    image: valkey/valkey:9.0-alpine
+    ports:
+      - "${VALKEY_NODE_3_PORT:-6381}:6379"
+      - "${VALKEY_NODE_3_BUS_PORT:-16381}:16379"
+    volumes:
+      - valkey-cluster_data-3:/data
+    command:
+      - valkey-server
+      - --port
+      - "6379"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --masterauth
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --cluster-announce-hostname
+      - "${VALKEY_CLUSTER_ANNOUNCE_HOST:-host.docker.internal}"
+      - --cluster-announce-port
+      - "${VALKEY_NODE_3_PORT:-6381}"
+      - --cluster-announce-bus-port
+      - "${VALKEY_NODE_3_BUS_PORT:-16381}"
+      - --cluster-preferred-endpoint-type
+      - hostname
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  valkey-node-4:
+    image: valkey/valkey:9.0-alpine
+    ports:
+      - "${VALKEY_NODE_4_PORT:-6382}:6379"
+      - "${VALKEY_NODE_4_BUS_PORT:-16382}:16379"
+    volumes:
+      - valkey-cluster_data-4:/data
+    command:
+      - valkey-server
+      - --port
+      - "6379"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --masterauth
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --cluster-announce-hostname
+      - "${VALKEY_CLUSTER_ANNOUNCE_HOST:-host.docker.internal}"
+      - --cluster-announce-port
+      - "${VALKEY_NODE_4_PORT:-6382}"
+      - --cluster-announce-bus-port
+      - "${VALKEY_NODE_4_BUS_PORT:-16382}"
+      - --cluster-preferred-endpoint-type
+      - hostname
+    healthcheck:
+      test: [ "CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  valkey-node-5:
+    image: valkey/valkey:9.0-alpine
+    ports:
+      - "${VALKEY_NODE_5_PORT:-6383}:6379"
+      - "${VALKEY_NODE_5_BUS_PORT:-16383}:16379"
+    volumes:
+      - valkey-cluster_data-5:/data
+    command:
+      - valkey-server
+      - --port
+      - "6379"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --masterauth
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --cluster-announce-hostname
+      - "${VALKEY_CLUSTER_ANNOUNCE_HOST:-host.docker.internal}"
+      - --cluster-announce-port
+      - "${VALKEY_NODE_5_PORT:-6383}"
+      - --cluster-announce-bus-port
+      - "${VALKEY_NODE_5_BUS_PORT:-16383}"
+      - --cluster-preferred-endpoint-type
+      - hostname
+    healthcheck:
+      test: [ "CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  valkey-node-6:
+    image: valkey/valkey:9.0-alpine
+    ports:
+      - "${VALKEY_NODE_6_PORT:-6384}:6379"
+      - "${VALKEY_NODE_6_BUS_PORT:-16384}:16379"
+    volumes:
+      - valkey-cluster_data-6:/data
+    command:
+      - valkey-server
+      - --port
+      - "6379"
+      - --cluster-enabled
+      - "yes"
+      - --cluster-config-file
+      - nodes.conf
+      - --cluster-node-timeout
+      - "5000"
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --masterauth
+      - "${VALKEY_PASSWORD:-valkey}"
+      - --cluster-announce-hostname
+      - "${VALKEY_CLUSTER_ANNOUNCE_HOST:-host.docker.internal}"
+      - --cluster-announce-port
+      - "${VALKEY_NODE_6_PORT:-6384}"
+      - --cluster-announce-bus-port
+      - "${VALKEY_NODE_6_BUS_PORT:-16384}"
+      - --cluster-preferred-endpoint-type
+      - hostname
+    healthcheck:
+      test: [ "CMD-SHELL", "valkey-cli -h 127.0.0.1 -p 6379 -a \"${VALKEY_PASSWORD:-valkey}\" ping | grep -q PONG" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  valkey-init:
+    image: valkey/valkey:9.0-alpine
+    depends_on:
+      valkey-node-1:
+        condition: service_healthy
+      valkey-node-2:
+        condition: service_healthy
+      valkey-node-3:
+        condition: service_healthy
+      valkey-node-4:
+        condition: service_healthy
+      valkey-node-5:
+        condition: service_healthy
+      valkey-node-6:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "
+      for node in valkey-node-1 valkey-node-2 valkey-node-3 valkey-node-4 valkey-node-5 valkey-node-6; do
+        until valkey-cli -h $$node -a ${VALKEY_PASSWORD:-valkey} ping; do
+          sleep 2;
+        done;
+      done;
+      valkey-cli -a ${VALKEY_PASSWORD:-valkey} --cluster create valkey-node-1:6379 valkey-node-2:6379 valkey-node-3:6379 valkey-node-4:6379 valkey-node-5:6379 valkey-node-6:6379 --cluster-replicas 1 --cluster-yes
+      "
+
   kafka-ui:
     container_name: kafka-ui
     image: provectuslabs/kafka-ui:latest
@@ -163,3 +417,15 @@ services:
 volumes:
   postgres-data:
   bot-postgres-data:
+  valkey-cluster_data-1:
+    driver: local
+  valkey-cluster_data-2:
+    driver: local
+  valkey-cluster_data-3:
+    driver: local
+  valkey-cluster_data-4:
+    driver: local
+  valkey-cluster_data-5:
+    driver: local
+  valkey-cluster_data-6:
+    driver: local

@@ -106,6 +106,8 @@ abstract class BaseE2ETest {
             .withEnv("SPRING_DATASOURCE_USERNAME", POSTGRES_USER)
             .withEnv("SPRING_DATASOURCE_PASSWORD", POSTGRES_PASSWORD)
             .withEnv("APP_GITHUB_URL", "http://github-mock:8080")
+            .withEnv("APP_LINKS_CACHE_ENABLED", "false")
+            .withEnv("MANAGEMENT_HEALTH_REDIS_ENABLED", "false")
             .withEnv("APP_SCHEDULER_DELAY", "1s")
             .withEnv("GITHUB_TOKEN", "dummy-token")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
