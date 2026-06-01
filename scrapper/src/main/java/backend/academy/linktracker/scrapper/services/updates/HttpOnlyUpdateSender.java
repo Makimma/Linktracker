@@ -14,6 +14,7 @@ public class HttpOnlyUpdateSender implements UpdateSender {
 
     @Override
     public boolean send(UpdateNotification notification) {
-        return httpNotificationTransport.send(notification);
+        NotificationDeliveryResult result = httpNotificationTransport.send(notification);
+        return result == NotificationDeliveryResult.SENT || result == NotificationDeliveryResult.SKIPPED;
     }
 }

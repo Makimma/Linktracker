@@ -48,9 +48,9 @@ public class KafkaNotificationTransportTest {
         UpdateNotification notification =
                 new UpdateNotification(eventId, 1L, "https://github.com/user/repo", "description", List.of(10L, 20L));
 
-        boolean sent = notificationTransport.send(notification);
+        NotificationDeliveryResult result = notificationTransport.send(notification);
 
-        assertThat(sent).isTrue();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.SENT);
 
         ArgumentCaptor<LinkUpdateEvent> eventCaptor = ArgumentCaptor.forClass(LinkUpdateEvent.class);
         verify(kafkaTemplate).send(eq("link-updates"), eq("1"), eventCaptor.capture());
@@ -65,35 +65,35 @@ public class KafkaNotificationTransportTest {
 
     @Test
     void send_whenChatIdsAreEmpty_thenReturnsTrueWithoutKafkaCall() {
-        boolean sent = notificationTransport.send(
+        NotificationDeliveryResult result = notificationTransport.send(
                 new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
 
-        assertThat(sent).isTrue();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.SKIPPED);
         verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
     void send_whenPayloadIsInvalid_thenReturnsFalseWithoutKafkaCall() {
-        boolean sent = notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
+        NotificationDeliveryResult result = notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
 
-        assertThat(sent).isFalse();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.INVALID);
         verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
     void send_whenNotificationIsNull_thenReturnsFalseWithoutKafkaCall() {
-        boolean sent = notificationTransport.send(null);
+        NotificationDeliveryResult result = notificationTransport.send(null);
 
-        assertThat(sent).isFalse();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.INVALID);
         verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
     @Test
     void send_whenChatIdsAreNull_thenReturnsFalseWithoutKafkaCall() {
-        boolean sent = notificationTransport.send(
+        NotificationDeliveryResult result = notificationTransport.send(
                 new UpdateNotification(1L, "https://github.com/user/repo", "description", null));
 
-        assertThat(sent).isFalse();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.INVALID);
         verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));
     }
 
@@ -105,10 +105,10 @@ public class KafkaNotificationTransportTest {
         when(kafkaTemplate.send(anyString(), anyString(), any(LinkUpdateEvent.class)))
                 .thenReturn(future);
 
-        boolean sent = notificationTransport.send(
+        NotificationDeliveryResult result = notificationTransport.send(
                 new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
 
-        assertThat(sent).isFalse();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.FAILED);
         verify(kafkaTemplate).send(eq("link-updates"), eq("1"), any(LinkUpdateEvent.class));
     }
 }

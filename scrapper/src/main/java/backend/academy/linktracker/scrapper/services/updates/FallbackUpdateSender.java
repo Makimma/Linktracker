@@ -18,18 +18,24 @@ public class FallbackUpdateSender implements UpdateSender {
     @Override
     public boolean send(UpdateNotification notification) {
         try {
-            if (httpNotificationTransport.send(notification)) {
-                return true;
-            }
+            NotificationDeliveryResult httpResult = httpNotificationTransport.send(notification);
+            return switch (httpResult) {
+                case SENT, SKIPPED -> true;
+                case INVALID -> false;
+                case FAILED -> sendViaKafka(notification);
+            };
         } catch (Exception ex) {
             log.atWarn()
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("HTTP notification transport failed with exception; falling back to Kafka");
-            return kafkaNotificationTransport.send(notification);
+            return sendViaKafka(notification);
         }
+    }
 
+    private boolean sendViaKafka(UpdateNotification notification) {
         log.atWarn().log("HTTP notification transport failed; falling back to Kafka");
-        return kafkaNotificationTransport.send(notification);
+        NotificationDeliveryResult kafkaResult = kafkaNotificationTransport.send(notification);
+        return kafkaResult == NotificationDeliveryResult.SENT || kafkaResult == NotificationDeliveryResult.SKIPPED;
     }
 }

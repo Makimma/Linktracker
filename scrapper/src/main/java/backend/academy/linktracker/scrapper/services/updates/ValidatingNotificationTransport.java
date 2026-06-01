@@ -11,13 +11,13 @@ import lombok.extern.slf4j.Slf4j;
 abstract class ValidatingNotificationTransport implements NotificationTransport {
 
     @Override
-    public final boolean send(UpdateNotification notification) {
+    public final NotificationDeliveryResult send(UpdateNotification notification) {
         if (notification == null || notification.chatIds() == null) {
-            return false;
+            return NotificationDeliveryResult.INVALID;
         }
 
         if (notification.chatIds().isEmpty()) {
-            return true;
+            return NotificationDeliveryResult.SKIPPED;
         }
 
         LinkUpdate update = LinkUpdateMapper.toLinkUpdate(notification);
@@ -28,11 +28,11 @@ abstract class ValidatingNotificationTransport implements NotificationTransport 
                     .addKeyValue("url", update.url())
                     .addKeyValue("chatCount", update.tgChatIds().size())
                     .log("Skip bot notification: invalid update payload");
-            return false;
+            return NotificationDeliveryResult.INVALID;
         }
 
         return sendValid(update);
     }
 
-    protected abstract boolean sendValid(LinkUpdate update);
+    protected abstract NotificationDeliveryResult sendValid(LinkUpdate update);
 }

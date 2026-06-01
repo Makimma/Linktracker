@@ -83,9 +83,9 @@ class KafkaNotificationTransportIntegrationTest {
                 "description",
                 List.of(10L, 20L));
 
-        boolean sent = transport.send(notification);
+        NotificationDeliveryResult result = transport.send(notification);
 
-        assertThat(sent).isTrue();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.SENT);
 
         try (KafkaConsumer<String, byte[]> consumer = kafkaConsumer()) {
             consumer.subscribe(List.of(TOPIC));
@@ -106,10 +106,10 @@ class KafkaNotificationTransportIntegrationTest {
         KafkaNotificationTransport transport =
                 new KafkaNotificationTransport(kafkaTemplate(), kafkaProperties(EMPTY_CHAT_IDS_TOPIC));
 
-        boolean sent =
+        NotificationDeliveryResult result =
                 transport.send(new UpdateNotification(2L, "https://github.com/user/repo", "description", List.of()));
 
-        assertThat(sent).isTrue();
+        assertThat(result).isEqualTo(NotificationDeliveryResult.SKIPPED);
 
         try (KafkaConsumer<String, byte[]> consumer = kafkaConsumer()) {
             consumer.subscribe(List.of(EMPTY_CHAT_IDS_TOPIC));

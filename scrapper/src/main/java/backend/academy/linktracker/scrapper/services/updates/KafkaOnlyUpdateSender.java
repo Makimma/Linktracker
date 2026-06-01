@@ -14,6 +14,7 @@ public class KafkaOnlyUpdateSender implements UpdateSender {
 
     @Override
     public boolean send(UpdateNotification notification) {
-        return kafkaNotificationTransport.send(notification);
+        NotificationDeliveryResult result = kafkaNotificationTransport.send(notification);
+        return result == NotificationDeliveryResult.SENT || result == NotificationDeliveryResult.SKIPPED;
     }
 }

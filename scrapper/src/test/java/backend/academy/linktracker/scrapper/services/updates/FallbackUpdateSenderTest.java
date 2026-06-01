@@ -21,7 +21,7 @@ class FallbackUpdateSenderTest {
     @Test
     void send_whenHttpSucceeds_thenDoesNotUseKafka() {
         UpdateNotification notification = notification();
-        when(httpNotificationTransport.send(notification)).thenReturn(true);
+        when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.SENT);
 
         boolean sent = fallbackUpdateSender.send(notification);
 
@@ -33,8 +33,8 @@ class FallbackUpdateSenderTest {
     @Test
     void send_whenHttpFailsAndKafkaSucceeds_thenReturnsTrue() {
         UpdateNotification notification = notification();
-        when(httpNotificationTransport.send(notification)).thenReturn(false);
-        when(kafkaNotificationTransport.send(notification)).thenReturn(true);
+        when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.FAILED);
+        when(kafkaNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.SENT);
 
         boolean sent = fallbackUpdateSender.send(notification);
 
@@ -47,7 +47,7 @@ class FallbackUpdateSenderTest {
     void send_whenHttpThrowsAndKafkaSucceeds_thenReturnsTrue() {
         UpdateNotification notification = notification();
         when(httpNotificationTransport.send(notification)).thenThrow(new IllegalStateException("http unavailable"));
-        when(kafkaNotificationTransport.send(notification)).thenReturn(true);
+        when(kafkaNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.SENT);
 
         boolean sent = fallbackUpdateSender.send(notification);
 
@@ -59,14 +59,38 @@ class FallbackUpdateSenderTest {
     @Test
     void send_whenBothTransportsFail_thenReturnsFalse() {
         UpdateNotification notification = notification();
-        when(httpNotificationTransport.send(notification)).thenReturn(false);
-        when(kafkaNotificationTransport.send(notification)).thenReturn(false);
+        when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.FAILED);
+        when(kafkaNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.FAILED);
 
         boolean sent = fallbackUpdateSender.send(notification);
 
         assertThat(sent).isFalse();
         verify(httpNotificationTransport).send(notification);
         verify(kafkaNotificationTransport).send(notification);
+    }
+
+    @Test
+    void send_whenHttpResultIsInvalid_thenDoesNotUseKafka() {
+        UpdateNotification notification = new UpdateNotification(null, "", "", List.of(1L));
+        when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.INVALID);
+
+        boolean sent = fallbackUpdateSender.send(notification);
+
+        assertThat(sent).isFalse();
+        verify(httpNotificationTransport).send(notification);
+        verify(kafkaNotificationTransport, never()).send(notification);
+    }
+
+    @Test
+    void send_whenHttpResultIsSkipped_thenReturnsTrueWithoutKafka() {
+        UpdateNotification notification = new UpdateNotification(10L, "https://example.com", "updated", List.of());
+        when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.SKIPPED);
+
+        boolean sent = fallbackUpdateSender.send(notification);
+
+        assertThat(sent).isTrue();
+        verify(httpNotificationTransport).send(notification);
+        verify(kafkaNotificationTransport, never()).send(notification);
     }
 
     private UpdateNotification notification() {

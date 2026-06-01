@@ -14,10 +14,10 @@ public class HttpNotificationTransport extends ValidatingNotificationTransport {
     private final BotClient botClient;
 
     @Override
-    protected boolean sendValid(LinkUpdate update) {
+    protected NotificationDeliveryResult sendValid(LinkUpdate update) {
         try {
             botClient.sendUpdate(update);
-            return true;
+            return NotificationDeliveryResult.SENT;
         } catch (Exception ex) {
             log.atWarn()
                     .addKeyValue("linkId", update.id())
@@ -26,7 +26,7 @@ public class HttpNotificationTransport extends ValidatingNotificationTransport {
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("Bot notification failed");
-            return false;
+            return NotificationDeliveryResult.FAILED;
         }
     }
 }

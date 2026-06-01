@@ -17,7 +17,7 @@ public class KafkaNotificationTransport extends ValidatingNotificationTransport 
     private final KafkaProperties kafkaProperties;
 
     @Override
-    protected boolean sendValid(LinkUpdate update) {
+    protected NotificationDeliveryResult sendValid(LinkUpdate update) {
         try {
             kafkaTemplate
                     .send(
@@ -30,7 +30,7 @@ public class KafkaNotificationTransport extends ValidatingNotificationTransport 
                                     update.description(),
                                     update.tgChatIds()))
                     .get();
-            return true;
+            return NotificationDeliveryResult.SENT;
         } catch (Exception ex) {
             log.atWarn()
                     .addKeyValue("topic", kafkaProperties.getUpdateTopic())
@@ -40,7 +40,7 @@ public class KafkaNotificationTransport extends ValidatingNotificationTransport 
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("Kafka notification failed");
-            return false;
+            return NotificationDeliveryResult.FAILED;
         }
     }
 }
