@@ -26,37 +26,64 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.support.RestClientAdapter;
-import org.springframework.web.service.invoker.HttpServiceProxyFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+@SpringJUnitConfig(StackoverflowClientWiremockTest.TestConfig.class)
+@TestPropertySource(
+        properties = {
+            "app.stackoverflow.site=stackoverflow",
+            "app.stackoverflow.connect-timeout=1s",
+            "app.stackoverflow.read-timeout=1s",
+            "app.http-retry.max-attempts=3",
+            "app.http-retry.wait-duration=10ms",
+            "app.http-retry.retryable-statuses=500"
+        })
 class StackoverflowClientWiremockTest {
 
-    private WireMockServer wireMockServer;
+    private static final WireMockServer wireMockServer = new WireMockServer(0);
+
+    static {
+        wireMockServer.start();
+    }
+
     private StackoverflowClient stackoverflowClient;
+
+    @Autowired
+    private StackoverflowProperties properties;
+
+    @Autowired
+    private HttpRetryProperties retryProperties;
+
+    @AfterAll
+    static void stopWireMock() {
+        wireMockServer.stop();
+    }
+
+    @DynamicPropertySource
+    static void stackoverflowProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.stackoverflow.url", wireMockServer::baseUrl);
+    }
 
     @BeforeEach
     void setUp() {
-        wireMockServer = new WireMockServer(0);
-        wireMockServer.start();
         configureFor("localhost", wireMockServer.port());
-
-        RestClient restClient =
-                RestClient.builder().baseUrl(wireMockServer.baseUrl()).build();
-
-        StackoverflowApi stackoverflowApi = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
-                .build()
-                .createClient(StackoverflowApi.class);
-
-        stackoverflowClient = new StackoverflowClient(stackoverflowApi);
+        wireMockServer.resetAll();
+        stackoverflowClient = stackoverflowClient();
     }
 
     @AfterEach
     void tearDown() {
-        wireMockServer.stop();
+        wireMockServer.resetAll();
     }
 
     @Test
@@ -205,7 +232,7 @@ class StackoverflowClientWiremockTest {
                         """)));
 
         StackoverflowClient retryClient =
-                stackoverflowClient(Duration.ofSeconds(1), 2, Duration.ofMillis(10), List.of(500));
+                stackoverflowClientWithRetry();
 
         List<QuestionItem> result = retryClient.getQuestions(List.of(123L));
 
@@ -217,7 +244,7 @@ class StackoverflowClientWiremockTest {
     void getQuestions_whenApiRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
         stubFor(get(urlPathEqualTo("/questions/123"))
                 .willReturn(aResponse()
-                        .withFixedDelay(1_000)
+                        .withFixedDelay(2_000)
                         .withHeader("Content-Type", "application/json")
                         .withBody("""
                                 {
@@ -226,44 +253,35 @@ class StackoverflowClientWiremockTest {
                                 }
                                 """)));
 
-        StackoverflowClient timeoutClient = stackoverflowClient(Duration.ofMillis(100));
+        StackoverflowClient timeoutClient = stackoverflowClient();
         long startedAt = System.nanoTime();
 
         assertThatThrownBy(() -> timeoutClient.getQuestions(List.of(123L)))
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("request failed");
 
-        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(900));
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(1_900));
     }
 
-    private StackoverflowClient stackoverflowClient(Duration readTimeout) {
-        return stackoverflowClient(readTimeout, null);
-    }
-
-    private StackoverflowClient stackoverflowClient(
-            Duration readTimeout, int maxAttempts, Duration waitDuration, List<Integer> retryableStatuses) {
-        HttpRetryProperties retryProperties = new HttpRetryProperties();
-        retryProperties.setMaxAttempts(maxAttempts);
-        retryProperties.setWaitDuration(waitDuration);
-        retryProperties.setRetryableStatuses(retryableStatuses);
-
+    private StackoverflowClient stackoverflowClientWithRetry() {
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
         ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
                 retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
-        return stackoverflowClient(readTimeout, resilienceInterceptor);
+        return stackoverflowClient(resilienceInterceptor);
     }
 
-    private StackoverflowClient stackoverflowClient(
-            Duration readTimeout, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
-        StackoverflowProperties properties = new StackoverflowProperties();
-        properties.setUrl(wireMockServer.baseUrl());
-        properties.setSite("stackoverflow");
-        properties.setConnectTimeout(Duration.ofSeconds(1));
-        properties.setReadTimeout(readTimeout);
+    private StackoverflowClient stackoverflowClient() {
+        return stackoverflowClient(null);
+    }
 
+    private StackoverflowClient stackoverflowClient(ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         StackoverflowConfiguration configuration = new StackoverflowConfiguration();
         return new StackoverflowClient(configuration.stackoverflowApi(
                 configuration.stackoverflowRestClient(properties, resilienceInterceptor)));
     }
+
+    @TestConfiguration
+    @EnableConfigurationProperties({StackoverflowProperties.class, HttpRetryProperties.class})
+    static class TestConfig {}
 }

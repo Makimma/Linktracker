@@ -32,37 +32,72 @@ import io.github.resilience4j.retry.Retry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.support.RestClientAdapter;
-import org.springframework.web.service.invoker.HttpServiceProxyFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+@SpringJUnitConfig(GithubClientWiremockTest.TestConfig.class)
+@TestPropertySource(
+        properties = {
+            "app.github.token=test-token",
+            "app.github.connect-timeout=1s",
+            "app.github.read-timeout=1s",
+            "app.http-retry.max-attempts=3",
+            "app.http-retry.wait-duration=100ms",
+            "app.http-retry.retryable-statuses=500",
+            "app.circuit-breaker.sliding-window-size=2",
+            "app.circuit-breaker.minimum-required-calls=2",
+            "app.circuit-breaker.failure-rate-threshold=100",
+            "app.circuit-breaker.permitted-calls-in-half-open-state=1",
+            "app.circuit-breaker.wait-duration-in-open-state=1s"
+        })
 class GithubClientWiremockTest {
 
-    private WireMockServer wireMockServer;
+    private static final WireMockServer wireMockServer = new WireMockServer(0);
+
+    static {
+        wireMockServer.start();
+    }
+
     private GithubClient githubClient;
+
+    @Autowired
+    private GithubProperties properties;
+
+    @Autowired
+    private HttpRetryProperties retryProperties;
+
+    @Autowired
+    private HttpCircuitBreakerProperties circuitBreakerProperties;
+
+    @AfterAll
+    static void stopWireMock() {
+        wireMockServer.stop();
+    }
+
+    @DynamicPropertySource
+    static void githubProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.github.url", wireMockServer::baseUrl);
+    }
 
     @BeforeEach
     void setUp() {
-        wireMockServer = new WireMockServer(0);
-        wireMockServer.start();
         configureFor("localhost", wireMockServer.port());
-
-        RestClient restClient =
-                RestClient.builder().baseUrl(wireMockServer.baseUrl()).build();
-
-        GithubApi githubApi = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient))
-                .build()
-                .createClient(GithubApi.class);
-
-        githubClient = new GithubClient(githubApi);
+        wireMockServer.resetAll();
+        githubClient = githubClient();
     }
 
     @AfterEach
     void tearDown() {
-        wireMockServer.stop();
+        wireMockServer.resetAll();
     }
 
     @Test
@@ -157,7 +192,7 @@ class GithubClientWiremockTest {
                 .whenScenarioStateIs("success")
                 .willReturn(okJson("[]")));
 
-        GithubClient retryClient = githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(100), List.of(500));
+        GithubClient retryClient = githubClientWithRetry();
         long startedAt = System.nanoTime();
 
         List<GithubIssueResponse> result =
@@ -174,7 +209,7 @@ class GithubClientWiremockTest {
                 .withQueryParam("page", equalTo("1"))
                 .willReturn(aResponse().withStatus(400)));
 
-        GithubClient retryClient = githubClient(Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
+        GithubClient retryClient = githubClientWithRetry();
 
         assertThatThrownBy(() ->
                         retryClient.getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
@@ -209,11 +244,14 @@ class GithubClientWiremockTest {
         wireMockServer.resetAll();
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues")).willReturn(okJson("[]")));
 
-        await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> {
-            List<GithubIssueResponse> result =
-                    testClient.client().getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
-            assertThat(result).isEmpty();
-        });
+        await().ignoreExceptionsInstanceOf(CallNotPermittedException.class)
+                .atMost(Duration.ofSeconds(3))
+                .untilAsserted(() -> {
+                    List<GithubIssueResponse> result = testClient
+                            .client()
+                            .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100);
+                    assertThat(result).isEmpty();
+                });
         assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.CLOSED);
         verify(1, getRequestedFor(urlPathEqualTo("/repos/user/repo/issues")));
     }
@@ -234,7 +272,7 @@ class GithubClientWiremockTest {
                 .isInstanceOf(ExternalApiException.class);
         assertThat(testClient.circuitBreaker().getState()).isEqualTo(CircuitBreaker.State.OPEN);
 
-        await().atMost(Duration.ofSeconds(1)).untilAsserted(() -> assertThatThrownBy(() -> testClient
+        await().atMost(Duration.ofSeconds(3)).untilAsserted(() -> assertThatThrownBy(() -> testClient
                         .client()
                         .getRepositoryIssues("user", "repo", Instant.parse("2026-03-10T09:00:00Z"), 100))
                 .isInstanceOf(ExternalApiException.class));
@@ -252,11 +290,11 @@ class GithubClientWiremockTest {
         stubFor(get(urlPathEqualTo("/repos/user/repo/issues"))
                 .withQueryParam("page", equalTo("1"))
                 .willReturn(aResponse()
-                        .withFixedDelay(1_000)
+                        .withFixedDelay(2_000)
                         .withHeader("Content-Type", "application/json")
                         .withBody("[]")));
 
-        GithubClient timeoutClient = githubClient(Duration.ofMillis(100));
+        GithubClient timeoutClient = githubClient();
         long startedAt = System.nanoTime();
 
         assertThatThrownBy(() ->
@@ -264,56 +302,40 @@ class GithubClientWiremockTest {
                 .isInstanceOf(ExternalApiException.class)
                 .hasMessageContaining("request failed");
 
-        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(900));
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(1_900));
     }
 
-    private GithubClient githubClient(Duration readTimeout) {
-        return githubClient(readTimeout, null);
-    }
-
-    private GithubClient githubClient(
-            Duration readTimeout, int maxAttempts, Duration waitDuration, List<Integer> retryableStatuses) {
-        HttpRetryProperties retryProperties = new HttpRetryProperties();
-        retryProperties.setMaxAttempts(maxAttempts);
-        retryProperties.setWaitDuration(waitDuration);
-        retryProperties.setRetryableStatuses(retryableStatuses);
-
+    private GithubClient githubClientWithRetry() {
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
         ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
                 retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
-        return githubClient(readTimeout, resilienceInterceptor);
+        return githubClient(resilienceInterceptor);
     }
 
-    private GithubClient githubClient(
-            Duration readTimeout, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
-        GithubProperties properties = new GithubProperties();
-        properties.setUrl(wireMockServer.baseUrl());
-        properties.setToken("test-token");
-        properties.setConnectTimeout(Duration.ofSeconds(1));
-        properties.setReadTimeout(readTimeout);
+    private GithubClient githubClient() {
+        return githubClient(null);
+    }
 
+    private GithubClient githubClient(ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         GithubConfiguration configuration = new GithubConfiguration();
         return new GithubClient(
                 configuration.githubApi(configuration.githubRestClient(properties, resilienceInterceptor)));
     }
 
     private CircuitBreakerTestClient githubClientWithCircuitBreaker() {
-        HttpCircuitBreakerProperties circuitBreakerProperties = new HttpCircuitBreakerProperties();
-        circuitBreakerProperties.setSlidingWindowSize(2);
-        circuitBreakerProperties.setMinimumRequiredCalls(2);
-        circuitBreakerProperties.setFailureRateThreshold(100);
-        circuitBreakerProperties.setPermittedCallsInHalfOpenState(1);
-        circuitBreakerProperties.setWaitDurationInOpenState(Duration.ofMillis(100));
-
         CircuitBreaker circuitBreaker =
                 new HttpCircuitBreakerConfiguration().externalHttpCircuitBreaker(circuitBreakerProperties);
 
         ResilientClientHttpRequestInterceptor interceptor = new ResilientClientHttpRequestInterceptor(
                 Retry.ofDefaults("disabled-retry"), circuitBreaker, false, true);
 
-        return new CircuitBreakerTestClient(githubClient(Duration.ofSeconds(1), interceptor), circuitBreaker);
+        return new CircuitBreakerTestClient(githubClient(interceptor), circuitBreaker);
     }
 
     private record CircuitBreakerTestClient(GithubClient client, CircuitBreaker circuitBreaker) {}
+
+    @TestConfiguration
+    @EnableConfigurationProperties({GithubProperties.class, HttpRetryProperties.class, HttpCircuitBreakerProperties.class})
+    static class TestConfig {}
 }

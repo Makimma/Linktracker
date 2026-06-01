@@ -4,6 +4,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.reset;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,18 +24,64 @@ import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClientException;
 
+@SpringJUnitConfig(BotRestClientTest.TestConfig.class)
+@TestPropertySource(
+        properties = {
+            "app.bot.connect-timeout=1s",
+            "app.bot.read-timeout=1s",
+            "app.http-retry.max-attempts=3",
+            "app.http-retry.wait-duration=10ms",
+            "app.http-retry.retryable-statuses=500"
+        })
 class BotRestClientTest {
+
+    private static final WireMockServer wireMockServer = new WireMockServer(0);
+
+    static {
+        wireMockServer.start();
+    }
 
     private final BotRestApi botRestApi = Mockito.mock(BotRestApi.class);
     private final BotRestClient client = new BotRestClient(botRestApi);
+
+    @Autowired
+    private BotRestProperties properties;
+
+    @Autowired
+    private HttpRetryProperties retryProperties;
+
+    @AfterAll
+    static void stopWireMock() {
+        wireMockServer.stop();
+    }
+
+    @DynamicPropertySource
+    static void botProperties(DynamicPropertyRegistry registry) {
+        registry.add("app.bot.url", wireMockServer::baseUrl);
+    }
+
+    @BeforeEach
+    void setUp() {
+        configureFor("localhost", wireMockServer.port());
+        reset();
+    }
 
     @Test
     void sendUpdate_whenPayloadIsValid_thenDelegatesToRestApi() {
@@ -86,98 +133,62 @@ class BotRestClientTest {
 
     @Test
     void sendUpdate_whenBotRespondsLongerThanReadTimeout_thenThrowsTimeoutError() {
-        WireMockServer wireMockServer = new WireMockServer(0);
-        wireMockServer.start();
-        try {
-            configureFor("localhost", wireMockServer.port());
-            stubFor(post(urlPathEqualTo("/updates")).willReturn(aResponse().withFixedDelay(1_000)));
+        stubFor(post(urlPathEqualTo("/updates")).willReturn(aResponse().withFixedDelay(2_000)));
 
-            BotRestClient timeoutClient = botRestClient(wireMockServer.baseUrl(), Duration.ofMillis(100));
-            long startedAt = System.nanoTime();
+        BotRestClient timeoutClient = botRestClient();
+        long startedAt = System.nanoTime();
 
-            assertThatThrownBy(() -> timeoutClient.sendUpdate(validUpdate())).isInstanceOf(RestClientException.class);
-            assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(900));
-        } finally {
-            wireMockServer.stop();
-        }
+        assertThatThrownBy(() -> timeoutClient.sendUpdate(validUpdate())).isInstanceOf(RestClientException.class);
+        assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(1_900));
     }
 
     @Test
     void sendUpdate_whenRetryableStatusEventuallySucceeds_thenRetries() {
-        WireMockServer wireMockServer = new WireMockServer(0);
-        wireMockServer.start();
-        try {
-            configureFor("localhost", wireMockServer.port());
-            String scenario = "bot-update-retry";
-            stubFor(post(urlPathEqualTo("/updates"))
-                    .inScenario(scenario)
-                    .whenScenarioStateIs(Scenario.STARTED)
-                    .willReturn(aResponse().withStatus(500))
-                    .willSetStateTo("success"));
-            stubFor(post(urlPathEqualTo("/updates"))
-                    .inScenario(scenario)
-                    .whenScenarioStateIs("success")
-                    .willReturn(aResponse().withStatus(200)));
+        String scenario = "bot-update-retry";
+        stubFor(post(urlPathEqualTo("/updates"))
+                .inScenario(scenario)
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(aResponse().withStatus(500))
+                .willSetStateTo("success"));
+        stubFor(post(urlPathEqualTo("/updates"))
+                .inScenario(scenario)
+                .whenScenarioStateIs("success")
+                .willReturn(aResponse().withStatus(200)));
 
-            BotRestClient retryClient = botRestClient(
-                    wireMockServer.baseUrl(), Duration.ofSeconds(1), 2, Duration.ofMillis(10), List.of(500));
+        BotRestClient retryClient = botRestClientWithRetry();
 
-            retryClient.sendUpdate(validUpdate());
+        retryClient.sendUpdate(validUpdate());
 
-            WireMock.verify(2, postRequestedFor(urlPathEqualTo("/updates")));
-        } finally {
-            wireMockServer.stop();
-        }
+        WireMock.verify(2, postRequestedFor(urlPathEqualTo("/updates")));
     }
 
     @Test
     void sendUpdate_whenStatusIsNotRetryable_thenDoesNotRetry() {
-        WireMockServer wireMockServer = new WireMockServer(0);
-        wireMockServer.start();
-        try {
-            configureFor("localhost", wireMockServer.port());
-            stubFor(post(urlPathEqualTo("/updates")).willReturn(aResponse().withStatus(400)));
+        stubFor(post(urlPathEqualTo("/updates")).willReturn(aResponse().withStatus(400)));
 
-            BotRestClient retryClient = botRestClient(
-                    wireMockServer.baseUrl(), Duration.ofSeconds(1), 3, Duration.ofMillis(10), List.of(500));
+        BotRestClient retryClient = botRestClientWithRetry();
 
-            assertThatThrownBy(() -> retryClient.sendUpdate(validUpdate()))
-                    .isInstanceOf(HttpClientErrorException.class);
-            WireMock.verify(1, postRequestedFor(urlPathEqualTo("/updates")));
-        } finally {
-            wireMockServer.stop();
-        }
+        assertThatThrownBy(() -> retryClient.sendUpdate(validUpdate())).isInstanceOf(HttpClientErrorException.class);
+        WireMock.verify(1, postRequestedFor(urlPathEqualTo("/updates")));
     }
 
     private static LinkUpdate validUpdate() {
         return new LinkUpdate(1L, "https://github.com/user/repo", "updated", List.of(1L, 2L));
     }
 
-    private static BotRestClient botRestClient(String url, Duration readTimeout) {
-        return botRestClient(url, readTimeout, null);
-    }
-
-    private static BotRestClient botRestClient(
-            String url, Duration readTimeout, int maxAttempts, Duration waitDuration, List<Integer> retryableStatuses) {
-        HttpRetryProperties retryProperties = new HttpRetryProperties();
-        retryProperties.setMaxAttempts(maxAttempts);
-        retryProperties.setWaitDuration(waitDuration);
-        retryProperties.setRetryableStatuses(retryableStatuses);
-
+    private BotRestClient botRestClientWithRetry() {
         HttpRetryConfiguration retryConfiguration = new HttpRetryConfiguration();
         ResilientClientHttpRequestInterceptor resilienceInterceptor = new ResilientClientHttpRequestInterceptor(
                 retryConfiguration.externalHttpRetry(retryProperties), retryProperties.isEnabled());
 
-        return botRestClient(url, readTimeout, resilienceInterceptor);
+        return botRestClient(resilienceInterceptor);
     }
 
-    private static BotRestClient botRestClient(
-            String url, Duration readTimeout, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
-        BotRestProperties properties = new BotRestProperties();
-        properties.setUrl(url);
-        properties.setConnectTimeout(Duration.ofSeconds(1));
-        properties.setReadTimeout(readTimeout);
+    private BotRestClient botRestClient() {
+        return botRestClient(null);
+    }
 
+    private BotRestClient botRestClient(ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         BotRestConfiguration configuration = new BotRestConfiguration();
         return new BotRestClient(configuration.botApi(configuration.botRestClient(properties, resilienceInterceptor)));
     }
@@ -186,4 +197,8 @@ class BotRestClientTest {
         return HttpClientErrorException.create(
                 status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8);
     }
+
+    @TestConfiguration
+    @EnableConfigurationProperties({BotRestProperties.class, HttpRetryProperties.class})
+    static class TestConfig {}
 }
