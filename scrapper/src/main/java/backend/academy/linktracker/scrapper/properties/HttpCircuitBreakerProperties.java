@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min;
 import java.time.Duration;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -29,6 +30,6 @@ public class HttpCircuitBreakerProperties {
     @Min(1)
     int permittedCallsInHalfOpenState = 5;
 
-    @Min(1)
+    @DurationMin(seconds = 1)
     Duration waitDurationInOpenState = Duration.ofSeconds(1);
 }

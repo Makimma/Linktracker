@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.validator.constraints.URL;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.convert.DurationUnit;
 import org.springframework.validation.annotation.Validated;
@@ -29,12 +30,15 @@ public class TelegramProperties {
     @NotEmpty
     private String token;
 
+    @DurationMin(seconds = 1)
     @DurationUnit(ChronoUnit.SECONDS)
     private Duration connectTimeout = Duration.ofSeconds(5);
 
+    @DurationMin(seconds = 1)
     @DurationUnit(ChronoUnit.SECONDS)
     private Duration readTimeout = Duration.ofSeconds(30);
 
+    @DurationMin(millis = 1)
     @DurationUnit(ChronoUnit.MILLIS)
     private Duration updateListenerSleep = Duration.ofSeconds(1);
 
@@ -46,6 +50,7 @@ public class TelegramProperties {
     @Max(100)
     private int updatesLimit = 100;
 
+    @DurationMin(seconds = 1)
     @DurationUnit(ChronoUnit.SECONDS)
     private Duration updatesTimeout = Duration.ofSeconds(20);
 }
