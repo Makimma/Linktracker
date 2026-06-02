@@ -21,6 +21,16 @@ class IpRateLimitingFilterConfigurationTest {
     }
 
     @Test
+    void context_whenExcludedPathsConfigured_thenBindsProperties() {
+        contextRunner
+                .withPropertyValues(
+                        "app.rate-limiting.enabled=true",
+                        "app.rate-limiting.excluded-paths[0]=/actuator/**")
+                .run(context -> assertThat(context.getBean(RateLimitingProperties.class).getExcludedPaths())
+                        .containsExactly("/actuator/**"));
+    }
+
+    @Test
     void context_whenRateLimitingIsDisabled_thenDoesNotCreateFilter() {
         contextRunner.withPropertyValues("app.rate-limiting.enabled=false").run(context -> assertThat(context)
                 .doesNotHaveBean(IpRateLimitingFilter.class));

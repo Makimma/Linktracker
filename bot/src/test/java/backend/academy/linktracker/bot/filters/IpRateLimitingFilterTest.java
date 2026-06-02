@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import backend.academy.linktracker.bot.properties.RateLimitingProperties;
 import jakarta.servlet.FilterChain;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.http.HttpStatus;
@@ -56,17 +57,36 @@ class IpRateLimitingFilterTest {
         assertThat(secondResponse.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
     }
 
+    @Test
+    void doFilter_whenRequestPathIsExcluded_thenSkipsRateLimiting() throws Exception {
+        IpRateLimitingFilter filter = new IpRateLimitingFilter(properties(1));
+
+        MockHttpServletResponse firstResponse = filter(filter, request("127.0.0.1", "/actuator/health"));
+        MockHttpServletResponse secondResponse = filter(filter, request("127.0.0.1", "/actuator/health"));
+        MockHttpServletResponse protectedResponse = filter(filter, request("127.0.0.1", "/updates"));
+
+        assertThat(firstResponse.getStatus()).isEqualTo(HttpStatus.OK.value());
+        assertThat(secondResponse.getStatus()).isEqualTo(HttpStatus.OK.value());
+        assertThat(protectedResponse.getStatus()).isEqualTo(HttpStatus.OK.value());
+    }
+
     private static RateLimitingProperties properties(long capacity) {
         RateLimitingProperties properties = new RateLimitingProperties();
         properties.setCapacity(capacity);
         properties.setRefillTokens(capacity);
         properties.setRefillPeriod(Duration.ofMinutes(1));
+        properties.setExcludedPaths(List.of("/actuator/**"));
         return properties;
     }
 
     private static MockHttpServletRequest request(String remoteAddress) {
+        return request(remoteAddress, "/");
+    }
+
+    private static MockHttpServletRequest request(String remoteAddress, String requestUri) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(remoteAddress);
+        request.setRequestURI(requestUri);
         return request;
     }
 

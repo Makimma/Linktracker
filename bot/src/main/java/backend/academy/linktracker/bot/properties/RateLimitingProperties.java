@@ -2,6 +2,7 @@ package backend.academy.linktracker.bot.properties;
 
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
+import java.util.List;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,4 +29,6 @@ public class RateLimitingProperties {
 
     @DurationMin(seconds = 1)
     private Duration refillPeriod = Duration.ofMinutes(1);
+
+    private List<String> excludedPaths = List.of("/actuator/**");
 }
