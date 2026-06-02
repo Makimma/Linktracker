@@ -14,6 +14,7 @@ import org.springframework.validation.annotation.Validated;
 public class LinksCacheProperties {
     @DurationMin(seconds = 1)
     private Duration ttl = Duration.ofMinutes(5);
+
     private ClientSide clientSide = new ClientSide();
 
     @Getter

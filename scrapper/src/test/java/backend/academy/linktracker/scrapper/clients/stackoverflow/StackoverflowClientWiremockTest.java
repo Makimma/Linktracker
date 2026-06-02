@@ -231,8 +231,7 @@ class StackoverflowClientWiremockTest {
                         }
                         """)));
 
-        StackoverflowClient retryClient =
-                stackoverflowClientWithRetry();
+        StackoverflowClient retryClient = stackoverflowClientWithRetry();
 
         List<QuestionItem> result = retryClient.getQuestions(List.of(123L));
 

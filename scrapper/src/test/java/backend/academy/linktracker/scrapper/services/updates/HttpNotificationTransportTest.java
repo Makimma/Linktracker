@@ -46,7 +46,8 @@ class HttpNotificationTransportTest {
 
     @Test
     void send_whenPayloadIsInvalid_thenReturnsFalse() {
-        NotificationDeliveryResult result = notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
+        NotificationDeliveryResult result =
+                notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.INVALID);
         verify(botClient, never()).sendUpdate(any());

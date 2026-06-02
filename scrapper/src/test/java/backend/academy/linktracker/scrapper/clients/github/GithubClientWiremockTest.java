@@ -336,6 +336,10 @@ class GithubClientWiremockTest {
     private record CircuitBreakerTestClient(GithubClient client, CircuitBreaker circuitBreaker) {}
 
     @TestConfiguration
-    @EnableConfigurationProperties({GithubProperties.class, HttpRetryProperties.class, HttpCircuitBreakerProperties.class})
+    @EnableConfigurationProperties({
+        GithubProperties.class,
+        HttpRetryProperties.class,
+        HttpCircuitBreakerProperties.class
+    })
     static class TestConfig {}
 }

@@ -74,7 +74,8 @@ public class KafkaNotificationTransportTest {
 
     @Test
     void send_whenPayloadIsInvalid_thenReturnsFalseWithoutKafkaCall() {
-        NotificationDeliveryResult result = notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
+        NotificationDeliveryResult result =
+                notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.INVALID);
         verify(kafkaTemplate, never()).send(anyString(), anyString(), any(LinkUpdateEvent.class));

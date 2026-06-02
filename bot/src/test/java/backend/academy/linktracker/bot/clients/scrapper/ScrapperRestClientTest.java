@@ -280,8 +280,7 @@ class ScrapperRestClientTest {
 
     @Test
     void chatExists_whenScrapperRespondsLongerThanReadTimeout_thenThrowsUnavailableException() {
-        stubFor(get(urlPathEqualTo("/tg-chat/1/exists"))
-                .willReturn(aResponse().withFixedDelay(2_000)));
+        stubFor(get(urlPathEqualTo("/tg-chat/1/exists")).willReturn(aResponse().withFixedDelay(2_000)));
 
         ScrapperRestClient timeoutClient = scrapperRestClient();
         long startedAt = System.nanoTime();
@@ -320,8 +319,7 @@ class ScrapperRestClientTest {
 
     @Test
     void chatExists_whenStatusIsNotRetryable_thenDoesNotRetry() {
-        stubFor(get(urlPathEqualTo("/tg-chat/1/exists"))
-                .willReturn(aResponse().withStatus(400)));
+        stubFor(get(urlPathEqualTo("/tg-chat/1/exists")).willReturn(aResponse().withStatus(400)));
 
         ScrapperRestClient retryClient = scrapperRestClientWithRetry();
 

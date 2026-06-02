@@ -18,13 +18,13 @@ import com.pengrad.telegrambot.response.SendResponse;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
 
 @SpringJUnitConfig(TelegramClientTest.TestConfig.class)
 @TestPropertySource(
