@@ -91,8 +91,7 @@ public class ValkeyClientSideTrackingListener {
             try {
                 connection.sync().upstream().commands().clientTracking(enabled(false));
 
-                TrackingArgs trackingArgs =
-                        enabled().bcast().prefixes(LinksCacheKeyFactory.LINKS_LIST_PREFIX);
+                TrackingArgs trackingArgs = enabled().bcast().prefixes(LinksCacheKeyFactory.LINKS_LIST_PREFIX);
                 connection.sync().upstream().commands().clientTracking(trackingArgs);
                 log.info(
                         "Enabled Valkey client-side cache tracking for prefix {}",
@@ -107,7 +106,8 @@ public class ValkeyClientSideTrackingListener {
     private List<RedisURI> clusterNodes() {
         DataRedisProperties.Cluster cluster = redisProperties.getCluster();
         if (cluster == null || cluster.getNodes() == null || cluster.getNodes().isEmpty()) {
-            throw new IllegalStateException("Valkey client-side cache tracking requires spring.data.redis.cluster.nodes");
+            throw new IllegalStateException(
+                    "Valkey client-side cache tracking requires spring.data.redis.cluster.nodes");
         }
 
         return cluster.getNodes().stream().map(this::toRedisUri).toList();

@@ -8,10 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(
-        prefix = "app.links-cache.client-side",
-        name = "enabled",
-        havingValue = "true")
+@ConditionalOnProperty(prefix = "app.links-cache.client-side", name = "enabled", havingValue = "true")
 public class GuavaLocalLinkListCache implements LocalLinkListCache {
 
     private final Cache<String, String> cache;

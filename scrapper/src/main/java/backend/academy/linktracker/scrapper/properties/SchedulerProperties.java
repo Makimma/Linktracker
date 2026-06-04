@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.convert.DurationUnit;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
 public class SchedulerProperties {
 
     @NotNull
+    @DurationMin(seconds = 1)
     @DurationUnit(ChronoUnit.SECONDS)
     private Duration delay = Duration.ofMinutes(1);
 

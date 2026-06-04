@@ -43,7 +43,25 @@ app:
   bot-client:
     transport: rest
   notifications:
-    transport: kafka
+    transport: fallback
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    backoff-multiplier: 2.0
+    max-wait-duration: 5s
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
+  circuit-breaker:
+    enabled: true
+    sliding-window-size: 10
+    minimum-required-calls: 5
+    failure-rate-threshold: 100
+    permitted-calls-in-half-open-state: 5
+    wait-duration-in-open-state: 1s
   outbox:
     batch-size: 50
     poll-interval: 5s

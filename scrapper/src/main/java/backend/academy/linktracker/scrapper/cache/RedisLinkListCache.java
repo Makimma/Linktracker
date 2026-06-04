@@ -28,8 +28,8 @@ public class RedisLinkListCache implements LinkListCache {
         String key = keyFactory.linksListKey(chatId);
 
         Optional<ListLinksResponse> localResponse = localCache
-            .get(key)
-            .flatMap(json -> deserialize(chatId, json, () -> localCache.evict(key), "local links cache"));
+                .get(key)
+                .flatMap(json -> deserialize(chatId, json, () -> localCache.evict(key), "local links cache"));
         if (localResponse.isPresent()) {
             return localResponse;
         }
@@ -58,10 +58,10 @@ public class RedisLinkListCache implements LinkListCache {
             localCache.put(key, json);
         } catch (Exception ex) {
             log.atWarn()
-                .addKeyValue("chatId", chatId)
-                .addKeyValue("payload", response)
-                .setCause(ex)
-                .log("Failed to write links cache");
+                    .addKeyValue("chatId", chatId)
+                    .addKeyValue("payload", response)
+                    .setCause(ex)
+                    .log("Failed to write links cache");
         }
     }
 
@@ -78,14 +78,11 @@ public class RedisLinkListCache implements LinkListCache {
     }
 
     private Optional<ListLinksResponse> deserialize(
-        Long chatId, String json, Runnable onFailure, String cacheDescription) {
+            Long chatId, String json, Runnable onFailure, String cacheDescription) {
         try {
             return Optional.of(objectMapper.readValue(json, ListLinksResponse.class));
         } catch (JsonProcessingException ex) {
-            log.atWarn()
-                .addKeyValue("chatId", chatId)
-                .setCause(ex)
-                .log("Failed to deserialize " + cacheDescription);
+            log.atWarn().addKeyValue("chatId", chatId).setCause(ex).log("Failed to deserialize " + cacheDescription);
             onFailure.run();
             return Optional.empty();
         }

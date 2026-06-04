@@ -1,9 +1,22 @@
 app:
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    backoff-multiplier: 2.0
+    max-wait-duration: 5s
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
   scrapper:
     url: ${wiremock.server.baseUrl}
   telegram:
     url: ${wiremock.server.baseUrl}/bot
     token: test-token
+    connect-timeout: 5s
+    read-timeout: 30s
     update-listener-sleep: 1s
     debug: false
 

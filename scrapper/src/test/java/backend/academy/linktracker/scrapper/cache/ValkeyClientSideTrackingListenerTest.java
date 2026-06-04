@@ -64,9 +64,7 @@ class ValkeyClientSideTrackingListenerTest {
         }
 
         private static List<Object> decode(List<Object> values, Function<ByteBuffer, Object> decodeFunction) {
-            return values.stream()
-                    .map(value -> decode(value, decodeFunction))
-                    .toList();
+            return values.stream().map(value -> decode(value, decodeFunction)).toList();
         }
 
         private static Object decode(Object value, Function<ByteBuffer, Object> decodeFunction) {

@@ -23,7 +23,22 @@ public class StackoverflowConfiguration {
     private static final String STACKOVERFLOW_REST_HTTP_CLIENT_BEAN = "stackoverflowRestHttpClient";
 
     @Bean(STACKOVERFLOW_REST_HTTP_CLIENT_BEAN)
+    public RestClient stackoverflowRestClient(
+            StackoverflowProperties properties, HttpResilienceFactory resilienceFactory) {
+        return buildStackoverflowRestClient(properties, resilienceFactory.interceptor("stackoverflow"));
+    }
+
     public RestClient stackoverflowRestClient(StackoverflowProperties properties) {
+        return buildStackoverflowRestClient(properties, null);
+    }
+
+    public RestClient stackoverflowRestClient(
+            StackoverflowProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
+        return buildStackoverflowRestClient(properties, resilienceInterceptor);
+    }
+
+    private RestClient buildStackoverflowRestClient(
+            StackoverflowProperties properties, ResilientClientHttpRequestInterceptor resilienceInterceptor) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .build();
@@ -31,7 +46,7 @@ public class StackoverflowConfiguration {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(properties.getReadTimeout());
 
-        return RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(properties.getUrl())
                 .requestInterceptor((request, body, execution) -> {
                     var uriBuilder = UriComponentsBuilder.fromUri(request.getURI());
@@ -56,8 +71,13 @@ public class StackoverflowConfiguration {
 
                     return execution.execute(newRequest, body);
                 })
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+
+        if (resilienceInterceptor != null) {
+            builder.requestInterceptor(resilienceInterceptor);
+        }
+
+        return builder.build();
     }
 
     @Bean
