@@ -15,24 +15,35 @@ import com.pengrad.telegrambot.request.SendMessage;
 import com.pengrad.telegrambot.response.BaseResponse;
 import com.pengrad.telegrambot.response.GetUpdatesResponse;
 import com.pengrad.telegrambot.response.SendResponse;
-import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+@SpringJUnitConfig(TelegramClientTest.TestConfig.class)
+@TestPropertySource(
+        properties = {
+            "app.telegram.url=https://api.telegram.org/bot",
+            "app.telegram.token=test-token",
+            "app.telegram.updates-limit=50",
+            "app.telegram.updates-timeout=7s"
+        })
 class TelegramClientTest {
 
     private TelegramBot telegramBot;
     private TelegramClient telegramClient;
 
+    @Autowired
+    private TelegramProperties properties;
+
     @BeforeEach
     void setUp() {
-        TelegramProperties properties = new TelegramProperties();
-        properties.setUpdatesLimit(50);
-        properties.setUpdatesTimeout(Duration.ofSeconds(7));
-
         telegramBot = Mockito.mock(TelegramBot.class);
         telegramClient = new TelegramClient(telegramBot, properties);
     }
@@ -96,4 +107,8 @@ class TelegramClientTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Bad Request");
     }
+
+    @TestConfiguration
+    @EnableConfigurationProperties(TelegramProperties.class)
+    static class TestConfig {}
 }

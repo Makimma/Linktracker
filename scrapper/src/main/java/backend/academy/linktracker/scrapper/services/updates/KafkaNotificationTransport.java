@@ -5,21 +5,19 @@ import backend.academy.linktracker.scrapper.requests.LinkUpdate;
 import com.example.notification.LinkUpdateEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app.notifications", name = "transport", havingValue = "kafka", matchIfMissing = true)
-public class KafkaUpdateSender extends ValidatingUpdateSender {
+public class KafkaNotificationTransport extends ValidatingNotificationTransport {
 
     private final KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate;
     private final KafkaProperties kafkaProperties;
 
     @Override
-    protected boolean sendValid(LinkUpdate update) {
+    protected NotificationDeliveryResult sendValid(LinkUpdate update) {
         try {
             kafkaTemplate
                     .send(
@@ -32,7 +30,7 @@ public class KafkaUpdateSender extends ValidatingUpdateSender {
                                     update.description(),
                                     update.tgChatIds()))
                     .get();
-            return true;
+            return NotificationDeliveryResult.SENT;
         } catch (Exception ex) {
             log.atWarn()
                     .addKeyValue("topic", kafkaProperties.getUpdateTopic())
@@ -42,7 +40,7 @@ public class KafkaUpdateSender extends ValidatingUpdateSender {
                     .addKeyValue("errorMessage", ex.getMessage())
                     .setCause(ex)
                     .log("Kafka notification failed");
-            return false;
+            return NotificationDeliveryResult.FAILED;
         }
     }
 }

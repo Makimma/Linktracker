@@ -13,6 +13,8 @@
 - gRPC сервер для приема обновлений от `scrapper`
 - REST и gRPC клиенты для вызова `scrapper`
 - retry, DLQ и идемпотентная обработка уведомлений
+- timeout, retry и circuit breaker для REST-вызовов в `scrapper`
+- rate limiting входящих HTTP-запросов по IP
 - unit, contract, blackbox и e2e тесты
 
 ## Порты
@@ -38,7 +40,26 @@ $env:APP_TELEGRAM_TOKEN="<telegram-bot-token>"
 - `app.kafka.update-topic` — топик входящих обновлений
 - `app.kafka.max-attempts` — количество попыток обработки сообщения
 - `app.scrapper.url` — REST URL `scrapper`
+- `app.scrapper.connect-timeout` / `app.scrapper.read-timeout` — timeout для REST-вызовов в `scrapper`
 - `app.scrapper-grpc.host` / `app.scrapper-grpc.port` — gRPC адрес `scrapper`
+- `app.http-retry.*` — настройки retry для исходящих REST-вызовов
+- `app.circuit-breaker.*` — настройки circuit breaker для исходящих REST-вызовов
+- `app.rate-limiting.*` — настройки ограничения входящих HTTP-запросов по IP
+
+## Reliability
+
+Rate limiting включается через:
+
+```yaml
+app:
+  rate-limiting:
+    enabled: true
+    capacity: 100
+    refill-tokens: 100
+    refill-period: 1m
+```
+
+При превышении лимита `bot` возвращает `429 Too Many Requests`.
 
 ## Запуск
 

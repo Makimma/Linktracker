@@ -31,8 +31,8 @@
         <module>build-report-aggregate</module>
         <module>e2e-tests</module>
         <module>grpc-contract</module>
-        <module>scrapper</module>
         <module>load-tests</module>
+        <module>scrapper</module>
     </modules>
 
     <scm>

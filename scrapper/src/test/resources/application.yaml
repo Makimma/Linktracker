@@ -12,6 +12,17 @@ app:
     transport: rest
   notifications:
     transport: http
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    backoff-multiplier: 2.0
+    max-wait-duration: 5s
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
   bot:
     url: http://localhost:8080
     connect-timeout: 5s

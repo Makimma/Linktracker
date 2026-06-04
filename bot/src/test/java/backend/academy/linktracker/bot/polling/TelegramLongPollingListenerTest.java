@@ -15,31 +15,44 @@ import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.UpdatesListener;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.GetUpdates;
-import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+@SpringJUnitConfig(TelegramLongPollingListenerTest.TestConfig.class)
+@TestPropertySource(
+        properties = {
+            "app.telegram.url=https://api.telegram.org/bot",
+            "app.telegram.token=test-token",
+            "app.telegram.update-listener-sleep=1ms",
+            "app.telegram.updates-limit=50",
+            "app.telegram.updates-timeout=15s"
+        })
 class TelegramLongPollingListenerTest {
 
     private TelegramBot telegramBot;
     private TelegramUpdateDispatcher dispatcher;
     private TelegramLongPollingListener listener;
 
+    @Autowired
+    private TelegramProperties properties;
+
     @BeforeEach
     void setUp() {
         telegramBot = mock(TelegramBot.class);
         dispatcher = mock(TelegramUpdateDispatcher.class);
-        listener = newListener(properties(Duration.ofMillis(1), 100, Duration.ofSeconds(20)));
+        listener = newListener(properties);
     }
 
     @Test
     void start_whenCalled_thenRegistersUpdatesListenerWithConfiguredRequest() {
-        TelegramLongPollingListener customListener =
-                newListener(properties(Duration.ofMillis(1), 50, Duration.ofSeconds(15)));
-
-        customListener.start();
+        listener.start();
 
         ArgumentCaptor<UpdatesListener> updatesListenerCaptor = ArgumentCaptor.forClass(UpdatesListener.class);
         ArgumentCaptor<ExceptionHandler> exceptionHandlerCaptor = ArgumentCaptor.forClass(ExceptionHandler.class);
@@ -120,11 +133,7 @@ class TelegramLongPollingListenerTest {
         return new TelegramLongPollingListener(telegramBot, dispatcher, properties);
     }
 
-    private static TelegramProperties properties(Duration sleepDuration, int updatesLimit, Duration updatesTimeout) {
-        TelegramProperties properties = new TelegramProperties();
-        properties.setUpdateListenerSleep(sleepDuration);
-        properties.setUpdatesLimit(updatesLimit);
-        properties.setUpdatesTimeout(updatesTimeout);
-        return properties;
-    }
+    @TestConfiguration
+    @EnableConfigurationProperties(TelegramProperties.class)
+    static class TestConfig {}
 }

@@ -45,6 +45,31 @@ app:
       replication-factor: 3
   notification-delivery:
     lock-ttl: 1m
+  http-retry:
+    enabled: true
+    max-attempts: 3
+    wait-duration: 500ms
+    backoff-multiplier: 2.0
+    max-wait-duration: 5s
+    retryable-statuses:
+      - 500
+      - 502
+      - 503
+      - 504
+  circuit-breaker:
+    enabled: true
+    sliding-window-size: 10
+    minimum-required-calls: 5
+    failure-rate-threshold: 100
+    permitted-calls-in-half-open-state: 5
+    wait-duration-in-open-state: 1s
+  rate-limiting:
+    enabled: true
+    capacity: 100
+    refill-tokens: 100
+    refill-period: 1m
+    excluded-paths:
+      - /actuator/**
   scrapper-client:
     transport: rest
   scrapper:
@@ -57,6 +82,8 @@ app:
   telegram:
     url: https://api.telegram.org/bot
     token: ${APP_TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    connect-timeout: 5s
+    read-timeout: 30s
     polling-enabled: true
     update-listener-sleep: 1s
     updates-limit: 100
