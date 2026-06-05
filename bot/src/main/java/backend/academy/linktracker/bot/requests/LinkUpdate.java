@@ -13,4 +13,5 @@ public record LinkUpdate(
         @NotNull @Positive Long id,
         @NotBlank @URL String url,
         @NotBlank String description,
+        @NotBlank String author,
         @NotEmpty List<@NotNull Long> tgChatIds) {}

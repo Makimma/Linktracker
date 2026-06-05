@@ -9,7 +9,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,26 +28,9 @@ public class LinkUpdateOutboxService {
         linkRepository.save(link);
 
         Instant now = clock.instant();
-        UpdateNotification notificationWithEventId = ensureEventId(notification);
         outboxMessageRepository.save(OutboxMessage.linkUpdate(
-                notificationWithEventId.eventId(),
-                notificationWithEventId.linkId().toString(),
-                serialize(notificationWithEventId),
-                now));
+                notification.eventId(), notification.linkId().toString(), serialize(notification), now));
         return true;
-    }
-
-    private UpdateNotification ensureEventId(UpdateNotification notification) {
-        if (notification.eventId() != null) {
-            return notification;
-        }
-
-        return new UpdateNotification(
-                UUID.randomUUID(),
-                notification.linkId(),
-                notification.url(),
-                notification.description(),
-                notification.chatIds());
     }
 
     private String serialize(UpdateNotification notification) {

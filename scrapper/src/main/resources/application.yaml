@@ -37,7 +37,7 @@ app:
       enabled: ${LINKS_CACHE_CLIENT_SIDE_ENABLED:true}
       max-size: ${LINKS_CACHE_CLIENT_SIDE_MAX_SIZE:10000}
   kafka:
-    update-topic: link-updates
+    update-topic: link.raw-updates
   database:
     access-type: sql
   bot-client:

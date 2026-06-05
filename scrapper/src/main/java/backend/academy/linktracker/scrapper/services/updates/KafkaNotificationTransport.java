@@ -2,7 +2,7 @@ package backend.academy.linktracker.scrapper.services.updates;
 
 import backend.academy.linktracker.scrapper.properties.KafkaProperties;
 import backend.academy.linktracker.scrapper.requests.LinkUpdate;
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.RawLinkUpdateEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class KafkaNotificationTransport extends ValidatingNotificationTransport {
 
-    private final KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate;
+    private final KafkaTemplate<String, RawLinkUpdateEvent> kafkaTemplate;
     private final KafkaProperties kafkaProperties;
 
     @Override
@@ -23,11 +23,12 @@ public class KafkaNotificationTransport extends ValidatingNotificationTransport 
                     .send(
                             kafkaProperties.getUpdateTopic(),
                             update.id().toString(),
-                            new LinkUpdateEvent(
+                            new RawLinkUpdateEvent(
                                     update.eventId().toString(),
                                     update.id(),
                                     update.url(),
                                     update.description(),
+                                    update.author(),
                                     update.tgChatIds()))
                     .get();
             return NotificationDeliveryResult.SENT;

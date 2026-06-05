@@ -63,6 +63,7 @@ class BotGrpcClientTest {
                 1L,
                 "https://github.com/user/repo",
                 "updated",
+                "octocat",
                 java.util.List.of(1L, 2L));
     }
 }

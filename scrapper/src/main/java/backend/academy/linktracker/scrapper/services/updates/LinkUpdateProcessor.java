@@ -15,7 +15,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -114,23 +113,21 @@ public class LinkUpdateProcessor {
                 .max(Comparator.naturalOrder())
                 .orElseThrow();
         List<Long> chatIds = loadChatIds(link.getId());
-        UpdateNotification notification =
-                new UpdateNotification(link.getId(), link.getUrl(), buildDescription(updates), chatIds);
+        for (DetectedUpdate update : updates) {
+            UpdateNotification notification =
+                    new UpdateNotification(link.getId(), link.getUrl(), formatUpdate(update), update.author(), chatIds);
 
-        if (!isValid(notification)) {
-            log.atWarn()
-                    .addKeyValue("linkId", notification.linkId())
-                    .addKeyValue("url", notification.url())
-                    .addKeyValue("chatCount", notification.chatIds().size())
-                    .log("Skip bot notification: invalid update payload");
-            return;
+            if (!isValid(notification)) {
+                log.atWarn()
+                        .addKeyValue("linkId", notification.linkId())
+                        .addKeyValue("url", notification.url())
+                        .addKeyValue("chatCount", notification.chatIds().size())
+                        .log("Skip bot notification: invalid update payload");
+                continue;
+            }
+
+            linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, newUpdatedAt, notification);
         }
-
-        linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, newUpdatedAt, notification);
-    }
-
-    private String buildDescription(List<DetectedUpdate> updates) {
-        return updates.stream().map(this::formatUpdate).collect(Collectors.joining("\n\n"));
     }
 
     private String formatUpdate(DetectedUpdate update) {
@@ -156,6 +153,8 @@ public class LinkUpdateProcessor {
                 && !notification.url().isBlank()
                 && notification.description() != null
                 && !notification.description().isBlank()
+                && notification.author() != null
+                && !notification.author().isBlank()
                 && notification.chatIds() != null
                 && !notification.chatIds().isEmpty();
     }
@@ -186,7 +185,8 @@ public class LinkUpdateProcessor {
                 .formatted(link.getUrl())
                 .stripTrailing();
 
-        var notification = new UpdateNotification(link.getId(), link.getUrl(), description, loadChatIds(link.getId()));
+        var notification =
+                new UpdateNotification(link.getId(), link.getUrl(), description, "scrapper", loadChatIds(link.getId()));
         if (!linkUpdateOutboxService.saveLinkUpdateAndOutboxMessage(link, link.getLastUpdatedAt(), notification)) {
             log.atWarn()
                     .addKeyValue("linkId", link.getId())

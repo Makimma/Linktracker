@@ -13,6 +13,7 @@ public class LinkUpdateMapper {
                 notification.linkId(),
                 notification.url(),
                 notification.description(),
+                notification.author(),
                 notification.chatIds());
     }
 
@@ -25,6 +26,8 @@ public class LinkUpdateMapper {
                 && !update.url().isBlank()
                 && update.description() != null
                 && !update.description().isBlank()
+                && update.author() != null
+                && !update.author().isBlank()
                 && update.tgChatIds() != null
                 && !update.tgChatIds().isEmpty();
     }

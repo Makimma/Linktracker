@@ -94,7 +94,7 @@ class OutboxPublisherTest {
     }
 
     private UpdateNotification notification() {
-        return new UpdateNotification(10L, "https://example.com", "updated", List.of(1L, 2L));
+        return new UpdateNotification(UUID.randomUUID(), 10L, "https://example.com", "updated", null, List.of(1L, 2L));
     }
 
     private OutboxProperties outboxProperties() {
