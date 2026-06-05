@@ -78,13 +78,8 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
 
     @Test
     void consume_whenRawKafkaMessageIsValid_thenPublishesProcessedMessage() throws Exception {
-        RawLinkUpdateEvent payload = new RawLinkUpdateEvent(
-                "11111111-1111-1111-1111-111111111111",
-                1L,
-                "https://github.com/user/repo",
-                "Long enough description for summarization",
-                "octocat",
-                List.of(10L, 20L));
+        RawLinkUpdateEvent payload = event(
+                "11111111-1111-1111-1111-111111111111", 1L, "Long enough description for summarization", "octocat");
 
         rawKafkaTemplate().send(RAW_TOPIC, "1", payload).get();
 
@@ -99,6 +94,54 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
         assertThat(event.getAuthor()).isEqualTo("octocat");
         assertThat(event.getTgChatIds()).containsExactly(10L, 20L);
         assertThat(event.getPriority()).isEqualTo("HIGH");
+    }
+
+    @Test
+    void consume_whenDescriptionContainsStopWord_thenDoesNotPublishProcessedMessage() throws Exception {
+        rawKafkaTemplate()
+                .send(
+                        RAW_TOPIC,
+                        "filtered-stop-word",
+                        event("33333333-3333-3333-3333-333333333333", 3L, "Long enough spam description", "octocat"))
+                .get();
+
+        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-stop-word");
+    }
+
+    @Test
+    void consume_whenAuthorIsExcluded_thenDoesNotPublishProcessedMessage() throws Exception {
+        rawKafkaTemplate()
+                .send(
+                        RAW_TOPIC,
+                        "filtered-author",
+                        event("44444444-4444-4444-4444-444444444444", 4L, "Long enough description", "bot-user"))
+                .get();
+
+        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-author");
+    }
+
+    @Test
+    void consume_whenAuthorIsBlank_thenDoesNotPublishProcessedMessage() throws Exception {
+        rawKafkaTemplate()
+                .send(
+                        RAW_TOPIC,
+                        "filtered-blank-author",
+                        event("66666666-6666-6666-6666-666666666666", 6L, "Long enough description", " "))
+                .get();
+
+        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-blank-author");
+    }
+
+    @Test
+    void consume_whenDescriptionIsShorterThanMinimum_thenDoesNotPublishProcessedMessage() throws Exception {
+        rawKafkaTemplate()
+                .send(
+                        RAW_TOPIC,
+                        "filtered-short",
+                        event("55555555-5555-5555-5555-555555555555", 5L, "short", "octocat"))
+                .get();
+
+        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-short");
     }
 
     @Test
@@ -159,6 +202,20 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
         throw new AssertionError("Kafka record with key " + key + " was not received from topic " + topic);
     }
 
+    private static void assertNoRecordByKey(String topic, String key) {
+        try (KafkaConsumer<String, byte[]> consumer = kafkaConsumer()) {
+            consumer.subscribe(List.of(topic));
+
+            long deadline = System.nanoTime() + Duration.ofSeconds(3).toNanos();
+            while (System.nanoTime() < deadline) {
+                var records = consumer.poll(Duration.ofMillis(250));
+                for (ConsumerRecord<String, byte[]> record : records) {
+                    assertThat(record.key()).isNotEqualTo(key);
+                }
+            }
+        }
+    }
+
     private static KafkaConsumer<String, byte[]> kafkaConsumer() {
         Map<String, Object> properties = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
@@ -189,6 +246,11 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
 
     private static String schemaRegistryUrl() {
         return KafkaIntegrationTestEnvironment.schemaRegistryUrl();
+    }
+
+    private static RawLinkUpdateEvent event(String eventId, Long id, String description, String author) {
+        return new RawLinkUpdateEvent(
+                eventId, id, "https://github.com/user/repo", description, author, List.of(10L, 20L));
     }
 
     @TestConfiguration(proxyBeanMethods = false)

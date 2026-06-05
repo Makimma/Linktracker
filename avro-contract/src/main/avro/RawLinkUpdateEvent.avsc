@@ -25,12 +25,8 @@
     },
     {
       "name": "author",
-      "type": [
-        "null",
-        "string"
-      ],
-      "default": null,
-      "doc": "Update author, if provided by the source"
+      "type": "string",
+      "doc": "Update author"
     },
     {
       "name": "tgChatIds",
