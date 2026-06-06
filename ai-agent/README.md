@@ -61,3 +61,4 @@ docker compose up -d kafka-1 kafka-2 kafka-3 kafka-init schema-registry
 .\mvnw.cmd -pl ai-agent -am package -DskipTests
 docker build -t localhost/link-tracker-ai-agent:latest ai-agent
 ```
+

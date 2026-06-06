@@ -25,7 +25,7 @@ cache:
 build:
   stage: build
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,e2e-tests -am package -DskipTests=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,ai-agent,e2e-tests -am package -DskipTests=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
   artifacts:
     expire_in: 1h
     paths:
@@ -37,6 +37,8 @@ build:
       - bot/target/test-classes/
       - scrapper/target/classes/
       - scrapper/target/test-classes/
+      - ai-agent/target/classes/
+      - ai-agent/target/test-classes/
       - e2e-tests/target/test-classes/
 
 lint:
@@ -134,8 +136,9 @@ test:
         sleep $((i * 5))
       done
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am test
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper -am package -Dmaven.test.skip=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,ai-agent -am test
+    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,ai-agent -am package -Dmaven.test.skip=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
     - docker build -t localhost/link-tracker-bot:latest bot
     - docker build -t localhost/link-tracker-scrapper:latest scrapper
+    - docker build -t localhost/link-tracker-ai-agent:latest ai-agent
     - ./mvnw -B -ntp -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
