@@ -136,9 +136,17 @@ test:
         sleep $((i * 5))
       done
   script:
-    - ./mvnw -B -ntp -T 1C -pl bot,scrapper,ai-agent -am test
+    - ./mvnw -B -ntp -pl bot,scrapper,ai-agent -am test
     - ./mvnw -B -ntp -T 1C -pl bot,scrapper,ai-agent -am package -Dmaven.test.skip=true -Djacoco.skip=true -Denforcer.skip=true -Dflatten.skip=true -Dmodernizer.skip=true -Dspotbugs.skip=true -Dpmd.skip=true
     - docker build -t localhost/link-tracker-bot:latest bot
     - docker build -t localhost/link-tracker-scrapper:latest scrapper
     - docker build -t localhost/link-tracker-ai-agent:latest ai-agent
     - ./mvnw -B -ntp -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - bot/target/surefire-reports/TEST-*.xml
+        - scrapper/target/surefire-reports/TEST-*.xml
+        - ai-agent/target/surefire-reports/TEST-*.xml
+        - e2e-tests/target/surefire-reports/TEST-*.xml
