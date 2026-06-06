@@ -101,6 +101,8 @@ abstract class BaseE2ETest {
             .withNetworkAliases("ai-agent")
             .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
             .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
+            .withEnv("YANDEX_API_KEY", "e2e-unused-api-key")
+            .withEnv("YANDEX_FOLDER_ID", "e2e-unused-folder")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
     protected static final GenericContainer<?> SCRAPPER = new GenericContainer<>(

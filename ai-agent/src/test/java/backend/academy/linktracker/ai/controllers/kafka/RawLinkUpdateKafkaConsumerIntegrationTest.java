@@ -3,6 +3,8 @@ package backend.academy.linktracker.ai.controllers.kafka;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import backend.academy.linktracker.ai.AiAgentApplication;
+import backend.academy.linktracker.ai.clients.SummarizationClient;
+import backend.academy.linktracker.ai.exceptions.SummarizationException;
 import com.example.notification.ProcessedLinkUpdateEvent;
 import com.example.notification.RawLinkUpdateEvent;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
@@ -27,6 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -52,7 +55,9 @@ import org.testcontainers.kafka.KafkaContainer;
             "ai-agent.filtering.stop-words[0]=spam",
             "ai-agent.filtering.excluded-authors[0]=bot-user",
             "ai-agent.filtering.min-length=10",
-            "ai-agent.summarization.threshold=20"
+            "ai-agent.summarization.threshold=20",
+            "ai-agent.summarization.api-key=test-api-key",
+            "ai-agent.summarization.folder-id=test-folder"
         })
 @Import(RawLinkUpdateKafkaConsumerIntegrationTest.KafkaTestConfiguration.class)
 class RawLinkUpdateKafkaConsumerIntegrationTest {
@@ -90,7 +95,7 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
         assertThat(event.getEventId()).isEqualTo(payload.getEventId());
         assertThat(event.getId()).isEqualTo(1L);
         assertThat(event.getUrl()).isEqualTo("https://github.com/user/repo");
-        assertThat(event.getDescription()).isEqualTo("Long enough descript...");
+        assertThat(event.getDescription()).isEqualTo("AI summary");
         assertThat(event.getAuthor()).isEqualTo("octocat");
         assertThat(event.getTgChatIds()).containsExactly(10L, 20L);
         assertThat(event.getPriority()).isEqualTo("HIGH");
@@ -154,6 +159,20 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
 
         assertThat(dltRecord.key()).isEqualTo("malformed");
         assertThat(dltRecord.value()).containsExactly(payload);
+    }
+
+    @Test
+    void consume_whenSummarizationFails_thenRetriesAndSendsMessageToDlt() throws Exception {
+        RawLinkUpdateEvent payload = event(
+                "77777777-7777-7777-7777-777777777777", 7L, "Long description that triggers AI failure", "octocat");
+
+        rawKafkaTemplate().send(RAW_TOPIC, "ai-failure", payload).get();
+
+        ConsumerRecord<String, byte[]> dltRecord = pollRecordByKey(RAW_DLT_TOPIC, "ai-failure");
+
+        assertThat(dltRecord.key()).isEqualTo("ai-failure");
+        assertThat(dltRecord.value()).isNotEmpty();
+        assertNoRecordByKey(PROCESSED_TOPIC, "ai-failure");
     }
 
     private static KafkaTemplate<String, RawLinkUpdateEvent> rawKafkaTemplate() {
@@ -264,6 +283,17 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
         @Bean
         NewTopic processedLinkUpdatesTopic() {
             return new NewTopic(PROCESSED_TOPIC, 1, (short) 1);
+        }
+
+        @Bean
+        @Primary
+        SummarizationClient testSummarizationClient() {
+            return description -> {
+                if (description.contains("triggers AI failure")) {
+                    throw new SummarizationException("AI API unavailable");
+                }
+                return "AI summary";
+            };
         }
     }
 }

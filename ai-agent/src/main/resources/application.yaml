@@ -43,3 +43,12 @@ ai-agent:
     min-length: 20
   summarization:
     threshold: 500
+    api-key: ${YANDEX_API_KEY}
+    folder-id: ${YANDEX_FOLDER_ID}
+    api-url: https://ai.api.cloud.yandex.net
+    model: yandexgpt-lite
+    temperature: 0.2
+    max-tokens: 200
+    connect-timeout: 5s
+    read-timeout: 10s
+    prompt-resource: classpath:prompts/summarization-system.txt
