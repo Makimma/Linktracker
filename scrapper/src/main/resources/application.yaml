@@ -43,7 +43,7 @@ app:
   bot-client:
     transport: rest
   notifications:
-    transport: fallback
+    transport: kafka
   http-retry:
     enabled: true
     max-attempts: 3

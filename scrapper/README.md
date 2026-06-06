@@ -106,12 +106,12 @@ Retryable HTTP-статусы задаются в `app.http-retry.retryable-stat
 - `stackoverflow`
 - `bot`
 
-Настройка fallback уведомлений:
+По умолчанию уведомления отправляются в Kafka для последующей обработки `ai-agent`:
 
 ```yaml
 app:
   notifications:
-    transport: fallback
+    transport: kafka
 ```
 
 В режиме `fallback` `scrapper` сначала отправляет уведомление в `bot` по HTTP. Если HTTP-транспорт недоступен или вернул ошибку, уведомление отправляется через Kafka.

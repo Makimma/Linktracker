@@ -38,7 +38,9 @@ public class RawLinkUpdateKafkaConsumer {
     }
 
     private void publish(ProcessedLinkUpdateEvent event) {
-        kafkaTemplate.send(kafkaProperties.getProcessedTopic(), Long.toString(event.getId()), event);
+        kafkaTemplate
+                .send(kafkaProperties.getProcessedTopic(), Long.toString(event.getId()), event)
+                .join();
         log.atInfo()
                 .addKeyValue("eventId", event.getEventId())
                 .addKeyValue("linkId", event.getId())
