@@ -1,4 +1,4 @@
-package backend.academy.linktracker.ai.clients;
+package backend.academy.linktracker.ai.clients.yandex;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.configureFor;
@@ -12,7 +12,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import backend.academy.linktracker.ai.clients.yandex.YandexGptRequestFactory;
 import backend.academy.linktracker.ai.configuration.YandexGptConfiguration;
 import backend.academy.linktracker.ai.exceptions.SummarizationException;
 import backend.academy.linktracker.ai.properties.AiAgentProperties;

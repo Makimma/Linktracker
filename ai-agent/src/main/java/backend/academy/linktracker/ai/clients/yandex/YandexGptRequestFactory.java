@@ -1,7 +1,8 @@
 package backend.academy.linktracker.ai.clients.yandex;
 
-import backend.academy.linktracker.ai.clients.yandex.YandexGptCompletionRequest.CompletionOptions;
-import backend.academy.linktracker.ai.clients.yandex.YandexGptCompletionRequest.Message;
+import backend.academy.linktracker.ai.dto.YandexGptCompletionRequest;
+import backend.academy.linktracker.ai.dto.YandexGptCompletionRequest.CompletionOptions;
+import backend.academy.linktracker.ai.dto.YandexGptCompletionRequest.Message;
 import backend.academy.linktracker.ai.properties.AiAgentProperties;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

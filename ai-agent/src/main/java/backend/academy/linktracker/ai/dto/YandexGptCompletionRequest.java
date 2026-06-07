@@ -1,4 +1,4 @@
-package backend.academy.linktracker.ai.clients.yandex;
+package backend.academy.linktracker.ai.dto;
 
 import java.util.List;
 

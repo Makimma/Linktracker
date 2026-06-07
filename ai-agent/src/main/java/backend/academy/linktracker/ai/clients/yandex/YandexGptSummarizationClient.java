@@ -1,9 +1,8 @@
-package backend.academy.linktracker.ai.clients;
+package backend.academy.linktracker.ai.clients.yandex;
 
-import backend.academy.linktracker.ai.clients.yandex.YandexGptApi;
-import backend.academy.linktracker.ai.clients.yandex.YandexGptCompletionRequest;
-import backend.academy.linktracker.ai.clients.yandex.YandexGptCompletionResponse;
-import backend.academy.linktracker.ai.clients.yandex.YandexGptRequestFactory;
+import backend.academy.linktracker.ai.clients.SummarizationClient;
+import backend.academy.linktracker.ai.dto.YandexGptCompletionRequest;
+import backend.academy.linktracker.ai.dto.YandexGptCompletionResponse;
 import backend.academy.linktracker.ai.exceptions.SummarizationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
