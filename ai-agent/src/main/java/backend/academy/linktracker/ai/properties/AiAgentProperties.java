@@ -30,9 +30,9 @@ public class AiAgentProperties {
     @Setter
     public static class Filtering {
 
-        private List<String> stopWords = new ArrayList<>();
+        private List<@NotBlank String> stopWords = new ArrayList<>();
 
-        private List<String> excludedAuthors = new ArrayList<>();
+        private List<@NotBlank String> excludedAuthors = new ArrayList<>();
 
         @Min(0)
         private int minLength = 0;

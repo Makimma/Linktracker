@@ -25,6 +25,22 @@ class UpdateFilterTest {
     }
 
     @Test
+    void shouldProcess_whenDescriptionContainsStopWordOnlyAsSubstring_thenReturnsTrue() {
+        properties.getFiltering().setStopWords(List.of("ads"));
+
+        assertThat(updateFilter.shouldProcess(event("Useful mads update text", "octocat")))
+                .isTrue();
+    }
+
+    @Test
+    void shouldProcess_whenStopWordIsFollowedByPunctuation_thenReturnsFalse() {
+        properties.getFiltering().setStopWords(List.of("ads"));
+
+        assertThat(updateFilter.shouldProcess(event("Useful ads, update text", "octocat")))
+                .isFalse();
+    }
+
+    @Test
     void shouldProcess_whenAuthorIsExcluded_thenReturnsFalse() {
         assertThat(updateFilter.shouldProcess(event("Useful update text", "bot-user")))
                 .isFalse();
