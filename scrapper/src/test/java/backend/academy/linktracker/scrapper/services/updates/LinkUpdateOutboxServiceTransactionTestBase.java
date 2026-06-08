@@ -13,6 +13,7 @@ import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.repository.OutboxMessageRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -34,7 +35,8 @@ public abstract class LinkUpdateOutboxServiceTransactionTestBase extends Integra
     @Test
     void saveLinkUpdateAndOutboxMessage_whenOutboxSaveFails_thenRollsBackLinkUpdate() {
         Link link = linkRepository.save(new Link("https://example.com", OLD_UPDATED_AT));
-        UpdateNotification notification = new UpdateNotification(link.getId(), link.getUrl(), "updated", List.of(1L));
+        UpdateNotification notification =
+                new UpdateNotification(UUID.randomUUID(), link.getId(), link.getUrl(), "updated", null, List.of(1L));
         when(outboxMessageRepository.save(any(OutboxMessage.class)))
                 .thenThrow(new IllegalStateException("outbox save failed"));
 

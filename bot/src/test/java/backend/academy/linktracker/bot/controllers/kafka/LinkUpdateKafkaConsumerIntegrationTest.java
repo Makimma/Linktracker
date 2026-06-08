@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import backend.academy.linktracker.bot.BotApplication;
 import backend.academy.linktracker.bot.services.BotUpdatesService;
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.ProcessedLinkUpdateEvent;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
@@ -44,7 +44,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(
         classes = BotApplication.class,
         properties = {
-            "app.kafka.update-topic=link-updates-it",
+            "app.kafka.update-topic=link.processed-updates-it",
             "app.kafka.max-attempts=3",
             "app.kafka.retry-backoff-ms=100",
             "app.kafka.retry-topic.auto-create=true",
@@ -60,7 +60,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Import(LinkUpdateKafkaConsumerIntegrationTest.KafkaTestConfiguration.class)
 class LinkUpdateKafkaConsumerIntegrationTest {
 
-    private static final String TOPIC = "link-updates-it";
+    private static final String TOPIC = "link.processed-updates-it";
     private static final String DLT_TOPIC = TOPIC + "-dlt";
     private static final KafkaContainer KAFKA = KafkaIntegrationTestEnvironment.KAFKA;
     private static final PostgreSQLContainer POSTGRES = KafkaIntegrationTestEnvironment.POSTGRES;
@@ -92,18 +92,20 @@ class LinkUpdateKafkaConsumerIntegrationTest {
 
     @Test
     void consume_whenKafkaMessageIsValid_thenDelegatesToBotUpdatesService() throws Exception {
-        KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
+        KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate = kafkaTemplate();
 
         kafkaTemplate
                 .send(
                         TOPIC,
                         "1",
-                        new LinkUpdateEvent(
+                        new ProcessedLinkUpdateEvent(
                                 "11111111-1111-1111-1111-111111111111",
                                 1L,
                                 "https://example.com",
                                 "updated",
-                                List.of(10L, 20L)))
+                                "author",
+                                List.of(10L, 20L),
+                                "HIGH"))
                 .get();
 
         verify(botUpdatesService, timeout(10_000))
@@ -117,29 +119,33 @@ class LinkUpdateKafkaConsumerIntegrationTest {
 
     @Test
     void consume_whenSeveralKafkaMessagesAreValid_thenDelegatesEachMessage() throws Exception {
-        KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
+        KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate = kafkaTemplate();
 
         kafkaTemplate
                 .send(
                         TOPIC,
                         "2",
-                        new LinkUpdateEvent(
+                        new ProcessedLinkUpdateEvent(
                                 "22222222-2222-2222-2222-222222222222",
                                 2L,
                                 "https://example.com/first",
                                 "first update",
-                                List.of(10L)))
+                                "author",
+                                List.of(10L),
+                                "HIGH"))
                 .get();
         kafkaTemplate
                 .send(
                         TOPIC,
                         "3",
-                        new LinkUpdateEvent(
+                        new ProcessedLinkUpdateEvent(
                                 "33333333-3333-3333-3333-333333333333",
                                 3L,
                                 "https://example.com/second",
                                 "second update",
-                                List.of(20L, 30L)))
+                                "author",
+                                List.of(20L, 30L),
+                                "HIGH"))
                 .get();
 
         verify(botUpdatesService, timeout(10_000))
@@ -160,18 +166,20 @@ class LinkUpdateKafkaConsumerIntegrationTest {
 
     @Test
     void consume_whenTelegramChatIdIsNegative_thenDelegatesMessage() throws Exception {
-        KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
+        KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate = kafkaTemplate();
 
         kafkaTemplate
                 .send(
                         TOPIC,
                         "negative-chat",
-                        new LinkUpdateEvent(
+                        new ProcessedLinkUpdateEvent(
                                 "55555555-5555-5555-5555-555555555555",
                                 5L,
                                 "https://example.com/group",
                                 "group update",
-                                List.of(-100L)))
+                                "author",
+                                List.of(-100L),
+                                "HIGH"))
                 .get();
 
         verify(botUpdatesService, timeout(10_000))
@@ -199,14 +207,14 @@ class LinkUpdateKafkaConsumerIntegrationTest {
 
     @Test
     void consume_whenPayloadIsInvalid_thenSendsMessageDirectlyToDlt() throws Exception {
-        KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
-        LinkUpdateEvent payload =
-                new LinkUpdateEvent("11111111-1111-1111-1111-111111111111", 0L, "example.com", "", List.of());
+        KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate = kafkaTemplate();
+        ProcessedLinkUpdateEvent payload = new ProcessedLinkUpdateEvent(
+                "11111111-1111-1111-1111-111111111111", 0L, "example.com", "", "author", List.of(), "HIGH");
 
         kafkaTemplate.send(TOPIC, "invalid", payload).get();
 
         ConsumerRecord<String, byte[]> dltRecord = pollRecordByKey(DLT_TOPIC, "invalid");
-        LinkUpdateEvent dltEvent = deserializeAvro(dltRecord.value());
+        ProcessedLinkUpdateEvent dltEvent = deserializeAvro(dltRecord.value());
 
         assertThat(dltRecord.key()).isEqualTo("invalid");
         assertThat(dltEvent).isEqualTo(payload);
@@ -215,9 +223,15 @@ class LinkUpdateKafkaConsumerIntegrationTest {
 
     @Test
     void consume_whenBotUpdatesServiceFails_thenRetriesAndSendsMessageToDlt() throws Exception {
-        KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate = kafkaTemplate();
-        LinkUpdateEvent payload = new LinkUpdateEvent(
-                "44444444-4444-4444-4444-444444444444", 4L, "https://example.com/retry", "retry update", List.of(40L));
+        KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate = kafkaTemplate();
+        ProcessedLinkUpdateEvent payload = new ProcessedLinkUpdateEvent(
+                "44444444-4444-4444-4444-444444444444",
+                4L,
+                "https://example.com/retry",
+                "retry update",
+                "author",
+                List.of(40L),
+                "HIGH");
         doThrow(new IllegalStateException("telegram is unavailable"))
                 .when(botUpdatesService)
                 .sendMessages(
@@ -230,7 +244,7 @@ class LinkUpdateKafkaConsumerIntegrationTest {
         kafkaTemplate.send(TOPIC, "retry", payload).get();
 
         ConsumerRecord<String, byte[]> dltRecord = pollRecordByKey(DLT_TOPIC, "retry");
-        LinkUpdateEvent dltEvent = deserializeAvro(dltRecord.value());
+        ProcessedLinkUpdateEvent dltEvent = deserializeAvro(dltRecord.value());
 
         assertThat(dltRecord.key()).isEqualTo("retry");
         assertThat(dltEvent).isEqualTo(payload);
@@ -243,7 +257,7 @@ class LinkUpdateKafkaConsumerIntegrationTest {
                         List.of(40L));
     }
 
-    private static KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate() {
+    private static KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate() {
         Map<String, Object> properties = Map.of(
                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
                 KAFKA.getBootstrapServers(),
@@ -304,7 +318,7 @@ class LinkUpdateKafkaConsumerIntegrationTest {
         return new KafkaConsumer<>(properties);
     }
 
-    private static LinkUpdateEvent deserializeAvro(byte[] payload) {
+    private static ProcessedLinkUpdateEvent deserializeAvro(byte[] payload) {
         try (KafkaAvroDeserializer deserializer = new KafkaAvroDeserializer()) {
             deserializer.configure(
                     Map.of(
@@ -313,7 +327,7 @@ class LinkUpdateKafkaConsumerIntegrationTest {
                             KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG,
                             true),
                     false);
-            return (LinkUpdateEvent) deserializer.deserialize(DLT_TOPIC, payload);
+            return (ProcessedLinkUpdateEvent) deserializer.deserialize(DLT_TOPIC, payload);
         }
     }
 

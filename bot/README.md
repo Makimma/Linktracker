@@ -1,6 +1,6 @@
 # Bot
 
-Сервис `bot` отвечает за взаимодействие с пользователем через Telegram и принимает уведомления от `scrapper`.
+Сервис `bot` отвечает за взаимодействие с пользователем через Telegram и принимает обработанные уведомления от `ai-agent`.
 
 ## Что реализовано
 
@@ -9,7 +9,7 @@
 - отмена диалога через `/cancel`
 - регистрация Telegram-чата в `scrapper`
 - получение обновлений по REST: `POST /updates`
-- получение обновлений через Kafka
+- получение обработанных обновлений через Kafka
 - gRPC сервер для приема обновлений от `scrapper`
 - REST и gRPC клиенты для вызова `scrapper`
 - retry, DLQ и идемпотентная обработка уведомлений
@@ -37,7 +37,7 @@ $env:APP_TELEGRAM_TOKEN="<telegram-bot-token>"
 - `app.telegram.polling-enabled` — включает polling Telegram API
 - `spring.kafka.bootstrap-servers` — адрес Kafka
 - `spring.kafka.properties.schema.registry.url` — адрес Schema Registry
-- `app.kafka.update-topic` — топик входящих обновлений
+- `app.kafka.update-topic` — топик входящих обработанных обновлений, по умолчанию `link.processed-updates`
 - `app.kafka.max-attempts` — количество попыток обработки сообщения
 - `app.scrapper.url` — REST URL `scrapper`
 - `app.scrapper.connect-timeout` / `app.scrapper.read-timeout` — timeout для REST-вызовов в `scrapper`
@@ -82,7 +82,7 @@ $env:APP_TELEGRAM_POLLING_ENABLED="false"
 .\mvnw.cmd -pl bot -am test
 ```
 
-Проверка интеграции `Scrapper -> Kafka -> Bot`:
+Проверка Kafka-интеграции:
 
 ```powershell
 .\mvnw.cmd -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test

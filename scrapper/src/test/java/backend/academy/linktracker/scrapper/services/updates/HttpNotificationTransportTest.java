@@ -22,8 +22,8 @@ class HttpNotificationTransportTest {
 
     @Test
     void send_whenChatIdsAreEmpty_thenReturnsTrueWithoutBotCall() {
-        NotificationDeliveryResult result = notificationTransport.send(
-                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of()));
+        NotificationDeliveryResult result = notificationTransport.send(new UpdateNotification(
+                UUID.randomUUID(), 1L, "https://github.com/user/repo", "description", null, List.of()));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.SKIPPED);
         verify(botClient, never()).sendUpdate(any());
@@ -32,8 +32,8 @@ class HttpNotificationTransportTest {
     @Test
     void send_whenPayloadIsValid_thenDelegatesToBotClient() {
         UUID eventId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-        NotificationDeliveryResult result = notificationTransport.send(
-                new UpdateNotification(eventId, 1L, "https://github.com/user/repo", "description", List.of(10L, 20L)));
+        NotificationDeliveryResult result = notificationTransport.send(new UpdateNotification(
+                eventId, 1L, "https://github.com/user/repo", "description", "octocat", List.of(10L, 20L)));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.SENT);
         verify(botClient)
@@ -41,13 +41,14 @@ class HttpNotificationTransportTest {
                         && update.id().equals(1L)
                         && update.url().equals("https://github.com/user/repo")
                         && update.description().equals("description")
+                        && update.author().equals("octocat")
                         && update.tgChatIds().equals(List.of(10L, 20L))));
     }
 
     @Test
     void send_whenPayloadIsInvalid_thenReturnsFalse() {
         NotificationDeliveryResult result =
-                notificationTransport.send(new UpdateNotification(null, "", "", List.of(10L)));
+                notificationTransport.send(new UpdateNotification(null, null, "", "", null, List.of(10L)));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.INVALID);
         verify(botClient, never()).sendUpdate(any());
@@ -57,8 +58,8 @@ class HttpNotificationTransportTest {
     void send_whenBotClientFails_thenReturnsFalse() {
         doThrow(new IllegalStateException("boom")).when(botClient).sendUpdate(any(LinkUpdate.class));
 
-        NotificationDeliveryResult result = notificationTransport.send(
-                new UpdateNotification(1L, "https://github.com/user/repo", "description", List.of(10L)));
+        NotificationDeliveryResult result = notificationTransport.send(new UpdateNotification(
+                UUID.randomUUID(), 1L, "https://github.com/user/repo", "description", "octocat", List.of(10L)));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.FAILED);
         verify(botClient).sendUpdate(any(LinkUpdate.class));

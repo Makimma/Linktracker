@@ -2,7 +2,7 @@ package backend.academy.linktracker.bot.controllers.kafka;
 
 import backend.academy.linktracker.bot.requests.LinkUpdate;
 import backend.academy.linktracker.bot.services.BotUpdatesService;
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.ProcessedLinkUpdateEvent;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.UUID;
@@ -32,12 +32,13 @@ public class LinkUpdateKafkaConsumer {
             autoStartDltHandler = "false",
             exclude = {ConstraintViolationException.class, IllegalArgumentException.class})
     @KafkaListener(topics = "#{@kafkaProperties.updateTopic}")
-    public void consume(LinkUpdateEvent event) {
+    public void consume(ProcessedLinkUpdateEvent event) {
         LinkUpdate update = new LinkUpdate(
                 parseEventId(event.getEventId()),
                 event.getId(),
                 event.getUrl(),
                 event.getDescription(),
+                event.getAuthor(),
                 event.getTgChatIds());
 
         var violations = validator.validate(update);

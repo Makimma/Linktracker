@@ -13,9 +13,10 @@ public record LinkUpdate(
         @NotNull @Positive Long id,
         @NotBlank @URL String url,
         @NotBlank String description,
+        @NotBlank String author,
         @NotEmpty List<@NotNull Long> tgChatIds) {
 
-    public LinkUpdate(Long id, String url, String description, List<Long> tgChatIds) {
-        this(UUID.randomUUID(), id, url, description, tgChatIds);
+    public LinkUpdate(Long id, String url, String description, String author, List<Long> tgChatIds) {
+        this(UUID.randomUUID(), id, url, description, author, tgChatIds);
     }
 }

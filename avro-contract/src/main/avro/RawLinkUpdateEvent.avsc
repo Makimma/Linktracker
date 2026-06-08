@@ -1,0 +1,40 @@
+{
+  "type": "record",
+  "name": "RawLinkUpdateEvent",
+  "namespace": "com.example.notification",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Stable raw update event id"
+    },
+    {
+      "name": "id",
+      "type": "long",
+      "doc": "Link id"
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "doc": "Link URL"
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "doc": "Raw update description"
+    },
+    {
+      "name": "author",
+      "type": "string",
+      "doc": "Update author"
+    },
+    {
+      "name": "tgChatIds",
+      "type": {
+        "type": "array",
+        "items": "long"
+      },
+      "doc": "Telegram chat ids"
+    }
+  ]
+}

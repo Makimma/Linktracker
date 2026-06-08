@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.KafkaProperties;
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.RawLinkUpdateEvent;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
@@ -37,8 +37,8 @@ import org.testcontainers.utility.DockerImageName;
 @Testcontainers
 class KafkaNotificationTransportIntegrationTest {
 
-    private static final String TOPIC = "link-updates";
-    private static final String EMPTY_CHAT_IDS_TOPIC = "link-updates-empty-chat-ids";
+    private static final String TOPIC = "link.raw-updates";
+    private static final String EMPTY_CHAT_IDS_TOPIC = "link.raw-updates-empty-chat-ids";
     private static final String KAFKA_ALIAS = "kafka";
     private static final String SCHEMA_REGISTRY_ALIAS = "schema-registry";
     private static final int SCHEMA_REGISTRY_PORT = 8081;
@@ -81,6 +81,7 @@ class KafkaNotificationTransportIntegrationTest {
                 1L,
                 "https://github.com/user/repo",
                 "description",
+                "octocat",
                 List.of(10L, 20L));
 
         NotificationDeliveryResult result = transport.send(notification);
@@ -90,13 +91,14 @@ class KafkaNotificationTransportIntegrationTest {
         try (KafkaConsumer<String, byte[]> consumer = kafkaConsumer()) {
             consumer.subscribe(List.of(TOPIC));
             ConsumerRecord<String, byte[]> record = pollSingleRecord(consumer);
-            LinkUpdateEvent event = deserializeAvro(record.value());
+            RawLinkUpdateEvent event = deserializeAvro(record.value());
 
             assertThat(record.key()).isEqualTo("1");
             assertThat(event.getEventId()).isEqualTo(notification.eventId().toString());
             assertThat(event.getId()).isEqualTo(1L);
             assertThat(event.getUrl()).isEqualTo("https://github.com/user/repo");
             assertThat(event.getDescription()).isEqualTo("description");
+            assertThat(event.getAuthor()).isEqualTo("octocat");
             assertThat(event.getTgChatIds()).containsExactly(10L, 20L);
         }
     }
@@ -106,8 +108,8 @@ class KafkaNotificationTransportIntegrationTest {
         KafkaNotificationTransport transport =
                 new KafkaNotificationTransport(kafkaTemplate(), kafkaProperties(EMPTY_CHAT_IDS_TOPIC));
 
-        NotificationDeliveryResult result =
-                transport.send(new UpdateNotification(2L, "https://github.com/user/repo", "description", List.of()));
+        NotificationDeliveryResult result = transport.send(new UpdateNotification(
+                UUID.randomUUID(), 2L, "https://github.com/user/repo", "description", null, List.of()));
 
         assertThat(result).isEqualTo(NotificationDeliveryResult.SKIPPED);
 
@@ -118,7 +120,7 @@ class KafkaNotificationTransportIntegrationTest {
         }
     }
 
-    private static KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate() {
+    private static KafkaTemplate<String, RawLinkUpdateEvent> kafkaTemplate() {
         Map<String, Object> properties = Map.of(
                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
                 KAFKA.getBootstrapServers(),
@@ -170,7 +172,7 @@ class KafkaNotificationTransportIntegrationTest {
         throw new AssertionError("Kafka record was not received");
     }
 
-    private static LinkUpdateEvent deserializeAvro(byte[] payload) {
+    private static RawLinkUpdateEvent deserializeAvro(byte[] payload) {
         try (KafkaAvroDeserializer deserializer = new KafkaAvroDeserializer()) {
             deserializer.configure(
                     Map.of(
@@ -179,7 +181,7 @@ class KafkaNotificationTransportIntegrationTest {
                             KafkaAvroDeserializerConfig.SPECIFIC_AVRO_READER_CONFIG,
                             true),
                     false);
-            return (LinkUpdateEvent) deserializer.deserialize(TOPIC, payload);
+            return (RawLinkUpdateEvent) deserializer.deserialize(TOPIC, payload);
         }
     }
 

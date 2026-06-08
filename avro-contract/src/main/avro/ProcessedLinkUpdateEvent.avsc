@@ -1,12 +1,12 @@
 {
   "type": "record",
-  "name": "LinkUpdateEvent",
+  "name": "ProcessedLinkUpdateEvent",
   "namespace": "com.example.notification",
   "fields": [
     {
       "name": "eventId",
       "type": "string",
-      "doc": "Stable outbox event id"
+      "doc": "Stable processed update event id"
     },
     {
       "name": "id",
@@ -21,7 +21,12 @@
     {
       "name": "description",
       "type": "string",
-      "doc": "Update description"
+      "doc": "Processed update description"
+    },
+    {
+      "name": "author",
+      "type": "string",
+      "doc": "Update author"
     },
     {
       "name": "tgChatIds",
@@ -30,6 +35,12 @@
         "items": "long"
       },
       "doc": "Telegram chat ids"
+    },
+    {
+      "name": "priority",
+      "type": "string",
+      "default": "HIGH",
+      "doc": "Processed update priority"
     }
   ]
 }

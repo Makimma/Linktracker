@@ -32,6 +32,7 @@ abstract class BaseE2ETest {
 
     protected static final int BOT_PORT = 8080;
     protected static final int SCRAPPER_PORT = 8081;
+    protected static final int AI_AGENT_PORT = 8082;
     private static final int TELEGRAM_MOCK_PORT = 8080;
     private static final int GITHUB_MOCK_PORT = 8080;
     private static final Network NETWORK = Network.newNetwork();
@@ -93,6 +94,17 @@ abstract class BaseE2ETest {
             .withEnv("APP_TELEGRAM_POLLING_ENABLED", "true")
             .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
 
+    protected static final GenericContainer<?> AI_AGENT = new GenericContainer<>(
+                    DockerImageName.parse("localhost/link-tracker-ai-agent:latest"))
+            .withExposedPorts(AI_AGENT_PORT)
+            .withNetwork(NETWORK)
+            .withNetworkAliases("ai-agent")
+            .withEnv("KAFKA_BOOTSTRAP_SERVERS", KAFKA_ALIAS + ":19092")
+            .withEnv("SCHEMA_REGISTRY_URL", "http://" + SCHEMA_REGISTRY_ALIAS + ":8081")
+            .withEnv("YANDEX_API_KEY", "e2e-unused-api-key")
+            .withEnv("YANDEX_FOLDER_ID", "e2e-unused-folder")
+            .waitingFor(Wait.forHttp("/actuator/health").forStatusCode(200));
+
     protected static final GenericContainer<?> SCRAPPER = new GenericContainer<>(
                     DockerImageName.parse("localhost/link-tracker-scrapper:latest"))
             .withExposedPorts(SCRAPPER_PORT)
@@ -123,7 +135,8 @@ abstract class BaseE2ETest {
         createKafkaTopics();
         initializeSchema();
         initializeBotSchema();
-        Startables.deepStart(TELEGRAM_MOCK, GITHUB_MOCK, BOT, SCRAPPER).join();
+        Startables.deepStart(TELEGRAM_MOCK, GITHUB_MOCK, AI_AGENT, BOT, SCRAPPER)
+                .join();
     }
 
     @BeforeEach
@@ -422,7 +435,7 @@ abstract class BaseE2ETest {
                     "--create",
                     "--if-not-exists",
                     "--topic",
-                    "link-updates",
+                    "link.raw-updates",
                     "--partitions",
                     "1",
                     "--replication-factor",
@@ -434,7 +447,31 @@ abstract class BaseE2ETest {
                     "--create",
                     "--if-not-exists",
                     "--topic",
-                    "link-updates-dlt",
+                    "link.raw-updates-dlt",
+                    "--partitions",
+                    "1",
+                    "--replication-factor",
+                    "1");
+            KAFKA.execInContainer(
+                    "/opt/kafka/bin/kafka-topics.sh",
+                    "--bootstrap-server",
+                    "localhost:9092",
+                    "--create",
+                    "--if-not-exists",
+                    "--topic",
+                    "link.processed-updates",
+                    "--partitions",
+                    "1",
+                    "--replication-factor",
+                    "1");
+            KAFKA.execInContainer(
+                    "/opt/kafka/bin/kafka-topics.sh",
+                    "--bootstrap-server",
+                    "localhost:9092",
+                    "--create",
+                    "--if-not-exists",
+                    "--topic",
+                    "link.processed-updates-dlt",
                     "--partitions",
                     "1",
                     "--replication-factor",

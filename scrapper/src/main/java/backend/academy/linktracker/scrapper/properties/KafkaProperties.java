@@ -13,5 +13,5 @@ import org.springframework.validation.annotation.Validated;
 public class KafkaProperties {
 
     @NotEmpty
-    private String updateTopic = "link-updates";
+    private String updateTopic = "link.raw-updates";
 }

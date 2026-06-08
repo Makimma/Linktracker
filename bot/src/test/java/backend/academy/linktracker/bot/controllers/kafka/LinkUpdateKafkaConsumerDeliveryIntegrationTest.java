@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.bot.BotApplication;
 import backend.academy.linktracker.bot.clients.TelegramClient;
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.ProcessedLinkUpdateEvent;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import java.nio.file.Files;
@@ -49,7 +49,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @SpringBootTest(
         classes = BotApplication.class,
         properties = {
-            "app.kafka.update-topic=link-updates-delivery-it",
+            "app.kafka.update-topic=link.processed-updates-delivery-it",
             "app.kafka.max-attempts=3",
             "app.kafka.retry-backoff-ms=100",
             "app.kafka.retry-topic.auto-create=true",
@@ -66,7 +66,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Import(LinkUpdateKafkaConsumerDeliveryIntegrationTest.KafkaTestConfiguration.class)
 class LinkUpdateKafkaConsumerDeliveryIntegrationTest {
 
-    private static final String TOPIC = "link-updates-delivery-it";
+    private static final String TOPIC = "link.processed-updates-delivery-it";
     private static final String DLT_TOPIC = TOPIC + "-dlt";
     private static final KafkaContainer KAFKA = KafkaIntegrationTestEnvironment.KAFKA;
     private static final PostgreSQLContainer POSTGRES = KafkaIntegrationTestEnvironment.POSTGRES;
@@ -109,8 +109,14 @@ class LinkUpdateKafkaConsumerDeliveryIntegrationTest {
     @Test
     void consume_whenTelegramDeliveryFails_thenRetriesFailedChatAndSendsMessageToDlt() throws Exception {
         UUID eventId = UUID.fromString("77777777-7777-7777-7777-777777777777");
-        LinkUpdateEvent payload = new LinkUpdateEvent(
-                eventId.toString(), 7L, "https://example.com/retry-delivery", "delivery retry", List.of(10L, 20L));
+        ProcessedLinkUpdateEvent payload = new ProcessedLinkUpdateEvent(
+                eventId.toString(),
+                7L,
+                "https://example.com/retry-delivery",
+                "delivery retry",
+                "author",
+                List.of(10L, 20L),
+                "HIGH");
         doThrow(new IllegalStateException("telegram is unavailable"))
                 .when(telegramClient)
                 .sendMessage(eq(20L), anyString());
@@ -128,7 +134,7 @@ class LinkUpdateKafkaConsumerDeliveryIntegrationTest {
         assertThat(deliveryAttempts(eventId, 20L)).isEqualTo(3);
     }
 
-    private static KafkaTemplate<String, LinkUpdateEvent> kafkaTemplate() {
+    private static KafkaTemplate<String, ProcessedLinkUpdateEvent> kafkaTemplate() {
         Map<String, Object> properties = Map.of(
                 ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
                 KAFKA.getBootstrapServers(),
