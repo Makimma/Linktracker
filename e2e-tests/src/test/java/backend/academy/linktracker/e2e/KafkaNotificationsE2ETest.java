@@ -18,7 +18,7 @@ class KafkaNotificationsE2ETest extends BaseE2ETest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void linkUpdate_whenGithubHasFreshIssue_thenScrapperSendsNotificationThroughKafkaToBot()
+    void linkUpdate_whenGithubHasFreshIssue_thenNotificationPassesThroughAiAgentToBot()
             throws IOException, InterruptedException {
         long chatId = 4001L;
         String owner = "user";

@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,7 @@ import backend.academy.linktracker.scrapper.entities.Tag;
 import backend.academy.linktracker.scrapper.entities.TelegramChat;
 import backend.academy.linktracker.scrapper.handlers.LinkUpdateHandler;
 import backend.academy.linktracker.scrapper.models.DetectedUpdate;
+import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import backend.academy.linktracker.scrapper.properties.SchedulerProperties;
 import backend.academy.linktracker.scrapper.services.LinkService;
 import backend.academy.linktracker.scrapper.services.SubscriptionService;
@@ -29,6 +31,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 class LinkUpdateProcessorTest {
@@ -200,7 +203,7 @@ class LinkUpdateProcessorTest {
     }
 
     @Test
-    void process_whenSeveralFreshUpdatesReturned_thenSavesSingleAggregatedMessage() {
+    void process_whenSeveralFreshUpdatesReturned_thenSavesRawMessageForEachUpdate() {
         Link link = trackedGithubLink();
         Subscription subscription = trackedSubscription();
         mockPages(List.of(link));
@@ -223,13 +226,19 @@ class LinkUpdateProcessorTest {
 
         processor.process();
 
-        verify(linkUpdateOutboxService)
+        ArgumentCaptor<UpdateNotification> notificationCaptor = ArgumentCaptor.forClass(UpdateNotification.class);
+        verify(linkUpdateOutboxService, times(2))
                 .saveLinkUpdateAndOutboxMessage(
-                        same(link),
-                        eq(CURRENT_UPDATED_AT.plusSeconds(120)),
-                        argThat(update -> update.description().contains("Заголовок: first-title")
-                                && update.description().contains("Заголовок: second-title")
-                                && !update.description().contains("old-title")));
+                        same(link), eq(CURRENT_UPDATED_AT.plusSeconds(120)), notificationCaptor.capture());
+
+        assertThat(notificationCaptor.getAllValues())
+                .extracting(UpdateNotification::author)
+                .containsExactly("first-author", "second-author");
+        assertThat(notificationCaptor.getAllValues())
+                .extracting(UpdateNotification::description)
+                .allSatisfy(description -> assertThat(description).doesNotContain("old-title"))
+                .anySatisfy(description -> assertThat(description).contains("Заголовок: first-title"))
+                .anySatisfy(description -> assertThat(description).contains("Заголовок: second-title"));
     }
 
     @Test

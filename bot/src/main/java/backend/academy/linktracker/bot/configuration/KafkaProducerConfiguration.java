@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot.configuration;
 
-import com.example.notification.LinkUpdateEvent;
+import com.example.notification.ProcessedLinkUpdateEvent;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import java.util.LinkedHashMap;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
@@ -22,7 +22,7 @@ public class KafkaProducerConfiguration {
         var producerProperties = kafkaProperties.buildProducerProperties();
         var serializers = new LinkedHashMap<Class<?>, Serializer<?>>();
         serializers.put(byte[].class, new ByteArraySerializer());
-        serializers.put(LinkUpdateEvent.class, new KafkaAvroSerializer());
+        serializers.put(ProcessedLinkUpdateEvent.class, new KafkaAvroSerializer());
 
         return new DefaultKafkaProducerFactory<>(
                 producerProperties, new StringSerializer(), new DelegatingByTypeSerializer(serializers));

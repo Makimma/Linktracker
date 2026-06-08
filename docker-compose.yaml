@@ -333,8 +333,10 @@ services:
         until /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --list; do
           sleep 2;
         done;
-        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --create --if-not-exists --topic link-updates --partitions 3 --replication-factor 3 --config min.insync.replicas=2;
-        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --create --if-not-exists --topic link-updates-dlt --partitions 3 --replication-factor 3 --config min.insync.replicas=2
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --create --if-not-exists --topic link.raw-updates --partitions 3 --replication-factor 3 --config min.insync.replicas=2;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --create --if-not-exists --topic link.raw-updates-dlt --partitions 3 --replication-factor 3 --config min.insync.replicas=2;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --create --if-not-exists --topic link.processed-updates --partitions 3 --replication-factor 3 --config min.insync.replicas=2;
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:19092 --create --if-not-exists --topic link.processed-updates-dlt --partitions 3 --replication-factor 3 --config min.insync.replicas=2
       "
 
   schema-registry:

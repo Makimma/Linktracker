@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -38,7 +39,7 @@ class LinkUpdateOutboxServiceTest {
     void saveLinkUpdateAndOutboxMessage_whenCalled_thenSavesLinkAndOutboxMessage() throws Exception {
         Link link = new Link(10L, "https://example.com", OLD_UPDATED_AT);
         UpdateNotification notification =
-                new UpdateNotification(10L, "https://example.com", "updated", List.of(1L, 2L));
+                new UpdateNotification(UUID.randomUUID(), 10L, "https://example.com", "updated", null, List.of(1L, 2L));
         when(outboxMessageRepository.save(any(OutboxMessage.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

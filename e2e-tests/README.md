@@ -7,15 +7,16 @@
 Тесты ожидают, что локально уже существуют Docker-образы:
 - `localhost/link-tracker-bot:latest`
 - `localhost/link-tracker-scrapper:latest`
+- `localhost/link-tracker-ai-agent:latest`
 
-Также в директориях `bot/target` и `scrapper/target` должны быть собранные jar-файлы, потому что Dockerfile копируют `target/*.jar`.
+Также в директориях `bot/target`, `scrapper/target` и `ai-agent/target` должны быть собранные jar-файлы, потому что Dockerfile копируют `target/*.jar`.
 
 ## Порядок локального запуска
 
 1. Собрать jar-файлы сервисов:
 
 ```powershell
-.\mvnw.cmd -pl bot,scrapper -am package -DskipTests --define=jacoco.skip=true
+.\mvnw.cmd -pl bot,scrapper,ai-agent -am package -DskipTests --define=jacoco.skip=true
 ```
 
 2. Собрать Docker-образы:
@@ -23,6 +24,7 @@
 ```powershell
 docker build -t localhost/link-tracker-bot:latest bot
 docker build -t localhost/link-tracker-scrapper:latest scrapper
+docker build -t localhost/link-tracker-ai-agent:latest ai-agent
 ```
 
 3. Запустить e2e-тесты:

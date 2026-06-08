@@ -173,7 +173,7 @@ class BotRestClientTest {
     }
 
     private static LinkUpdate validUpdate() {
-        return new LinkUpdate(1L, "https://github.com/user/repo", "updated", List.of(1L, 2L));
+        return new LinkUpdate(1L, "https://github.com/user/repo", "updated", "octocat", List.of(1L, 2L));
     }
 
     private BotRestClient botRestClientWithRetry() {

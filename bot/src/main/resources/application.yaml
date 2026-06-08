@@ -36,7 +36,7 @@ logging:
 
 app:
   kafka:
-    update-topic: link-updates
+    update-topic: link.processed-updates
     max-attempts: 3
     retry-backoff-ms: 1000
     retry-topic:

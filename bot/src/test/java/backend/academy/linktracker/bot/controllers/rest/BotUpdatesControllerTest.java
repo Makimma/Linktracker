@@ -20,7 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(BotUpdatesController.class)
+@WebMvcTest(value = BotUpdatesController.class, properties = "app.rate-limiting.enabled=false")
 public class BotUpdatesControllerTest {
 
     private static final UUID EVENT_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -74,6 +74,7 @@ public class BotUpdatesControllerTest {
                   "id": 1,
                   "url": "https://example.com",
                   "description": "upd",
+                  "author": "octocat",
                   "tgChatIds": [10, 20]
                 }
                 """),
@@ -86,6 +87,7 @@ public class BotUpdatesControllerTest {
                   "eventId": "11111111-1111-1111-1111-111111111111",
                   "url": "https://example.com",
                   "description": "upd",
+                  "author": "octocat",
                   "tgChatIds": [10, 20]
                 }
                 """),
@@ -98,9 +100,19 @@ public class BotUpdatesControllerTest {
                   "eventId": "11111111-1111-1111-1111-111111111111",
                   "id": 1,
                   "url": "https://example.com",
-                  "description": "upd"
+                  "description": "upd",
+                  "author": "octocat"
                 }
                 """),
+                Arguments.of("missing author", """
+                        {
+                          "eventId": "11111111-1111-1111-1111-111111111111",
+                          "id": 1,
+                          "url": "https://example.com",
+                          "description": "upd",
+                          "tgChatIds": [10, 20]
+                        }
+                        """),
                 Arguments.of("null chatId", json("1", "\"https://example.com\"", "\"upd\"", "[10,null]")),
                 Arguments.of("malformed json", "{ \"id\": 1, \"url\": }"));
     }
@@ -116,6 +128,7 @@ public class BotUpdatesControllerTest {
               "id": %s,
               "url": %s,
               "description": %s,
+              "author": "octocat",
               "tgChatIds": %s
             }
             """.formatted(eventId, id, url, description, chatIds);

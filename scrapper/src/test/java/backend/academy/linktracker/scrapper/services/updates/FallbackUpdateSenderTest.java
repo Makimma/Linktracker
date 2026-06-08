@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.models.UpdateNotification;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -71,7 +72,7 @@ class FallbackUpdateSenderTest {
 
     @Test
     void send_whenHttpResultIsInvalid_thenDoesNotUseKafka() {
-        UpdateNotification notification = new UpdateNotification(null, "", "", List.of(1L));
+        UpdateNotification notification = new UpdateNotification(null, null, "", "", null, List.of(1L));
         when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.INVALID);
 
         boolean sent = fallbackUpdateSender.send(notification);
@@ -83,7 +84,8 @@ class FallbackUpdateSenderTest {
 
     @Test
     void send_whenHttpResultIsSkipped_thenReturnsTrueWithoutKafka() {
-        UpdateNotification notification = new UpdateNotification(10L, "https://example.com", "updated", List.of());
+        UpdateNotification notification =
+                new UpdateNotification(UUID.randomUUID(), 10L, "https://example.com", "updated", null, List.of());
         when(httpNotificationTransport.send(notification)).thenReturn(NotificationDeliveryResult.SKIPPED);
 
         boolean sent = fallbackUpdateSender.send(notification);
@@ -94,6 +96,7 @@ class FallbackUpdateSenderTest {
     }
 
     private UpdateNotification notification() {
-        return new UpdateNotification(10L, "https://example.com", "updated", List.of(1L, 2L));
+        return new UpdateNotification(
+                UUID.randomUUID(), 10L, "https://example.com", "updated", "octocat", List.of(1L, 2L));
     }
 }

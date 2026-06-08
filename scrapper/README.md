@@ -1,6 +1,6 @@
 # Scrapper
 
-Сервис `scrapper` хранит чаты, ссылки, подписки и теги, периодически проверяет ссылки на обновления и отправляет уведомления в `bot`.
+Сервис `scrapper` хранит чаты, ссылки, подписки и теги, периодически проверяет ссылки на обновления и отправляет сырые уведомления для `ai-agent`.
 
 ## Что реализовано
 
@@ -19,7 +19,7 @@
 - HTTP-клиенты GitHub и StackOverflow
 - scheduler для проверки ссылок
 - REST-клиент и gRPC-клиент для отправки обновлений в `bot`
-- отправка уведомлений в `bot` через Kafka
+- отправка сырых уведомлений в `ai-agent` через Kafka
 - fallback отправки уведомлений: HTTP -> Kafka
 - timeout, retry и circuit breaker для внешних REST-вызовов
 - Transactional Outbox для отправки уведомлений
@@ -72,7 +72,7 @@ $env:STACKOVERFLOW_ACCESS_KEY="<optional-stackoverflow-access-token>"
 - `app.database.access-type` - способ доступа к БД: `sql` или `orm`
 - `spring.kafka.bootstrap-servers` - адрес Kafka
 - `spring.kafka.properties.schema.registry.url` - адрес Schema Registry
-- `app.kafka.update-topic` - топик исходящих обновлений
+- `app.kafka.update-topic` - топик исходящих сырых обновлений, по умолчанию `link.raw-updates`
 - `app.notifications.transport` - транспорт уведомлений: `http`, `kafka` или `fallback`
 - `app.outbox.enabled` - включает Transactional Outbox
 - `spring.data.redis.password` - пароль подключения к Valkey
@@ -106,12 +106,12 @@ Retryable HTTP-статусы задаются в `app.http-retry.retryable-stat
 - `stackoverflow`
 - `bot`
 
-Настройка fallback уведомлений:
+По умолчанию уведомления отправляются в Kafka для последующей обработки `ai-agent`:
 
 ```yaml
 app:
   notifications:
-    transport: fallback
+    transport: kafka
 ```
 
 В режиме `fallback` `scrapper` сначала отправляет уведомление в `bot` по HTTP. Если HTTP-транспорт недоступен или вернул ошибку, уведомление отправляется через Kafka.
@@ -211,7 +211,7 @@ docker compose up -d kafka-1 kafka-2 kafka-3 kafka-init schema-registry
 .\mvnw.cmd -pl scrapper -am test
 ```
 
-Проверка интеграции `Scrapper -> Kafka -> Bot`:
+Проверка Kafka-интеграции:
 
 ```powershell
 .\mvnw.cmd -pl e2e-tests -am -Dtest=KafkaNotificationsE2ETest test
