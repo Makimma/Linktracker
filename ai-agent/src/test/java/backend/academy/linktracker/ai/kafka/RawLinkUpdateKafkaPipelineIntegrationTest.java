@@ -1,4 +1,4 @@
-package backend.academy.linktracker.ai.controllers.kafka;
+package backend.academy.linktracker.ai.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -59,8 +59,8 @@ import org.testcontainers.kafka.KafkaContainer;
             "ai-agent.summarization.api-key=test-api-key",
             "ai-agent.summarization.folder-id=test-folder"
         })
-@Import(RawLinkUpdateKafkaConsumerIntegrationTest.KafkaTestConfiguration.class)
-class RawLinkUpdateKafkaConsumerIntegrationTest {
+@Import(RawLinkUpdateKafkaPipelineIntegrationTest.KafkaTestConfiguration.class)
+class RawLinkUpdateKafkaPipelineIntegrationTest {
 
     private static final String RAW_TOPIC = "link.raw-updates-ai-it";
     private static final String PROCESSED_TOPIC = "link.processed-updates-ai-it";
@@ -72,13 +72,13 @@ class RawLinkUpdateKafkaConsumerIntegrationTest {
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
         registry.add(
                 "spring.kafka.properties.schema.registry.url",
-                RawLinkUpdateKafkaConsumerIntegrationTest::schemaRegistryUrl);
+                RawLinkUpdateKafkaPipelineIntegrationTest::schemaRegistryUrl);
         registry.add(
                 "spring.kafka.producer.properties.schema.registry.url",
-                RawLinkUpdateKafkaConsumerIntegrationTest::schemaRegistryUrl);
+                RawLinkUpdateKafkaPipelineIntegrationTest::schemaRegistryUrl);
         registry.add(
                 "spring.kafka.consumer.properties.schema.registry.url",
-                RawLinkUpdateKafkaConsumerIntegrationTest::schemaRegistryUrl);
+                RawLinkUpdateKafkaPipelineIntegrationTest::schemaRegistryUrl);
     }
 
     @Test

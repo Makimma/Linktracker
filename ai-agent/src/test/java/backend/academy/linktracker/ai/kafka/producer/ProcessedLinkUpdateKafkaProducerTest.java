@@ -1,37 +1,43 @@
-package backend.academy.linktracker.ai.controllers.kafka;
+package backend.academy.linktracker.ai.kafka.producer;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.ai.properties.KafkaProperties;
-import backend.academy.linktracker.ai.services.AiUpdateProcessor;
 import com.example.notification.ProcessedLinkUpdateEvent;
-import com.example.notification.RawLinkUpdateEvent;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.KafkaTemplate;
 
-class RawLinkUpdateKafkaConsumerTest {
+class ProcessedLinkUpdateKafkaProducerTest {
 
-    private final AiUpdateProcessor processor = mock(AiUpdateProcessor.class);
     private final KafkaTemplate<String, Object> kafkaTemplate = mock();
     private final KafkaProperties kafkaProperties = kafkaProperties();
-    private final RawLinkUpdateKafkaConsumer consumer =
-            new RawLinkUpdateKafkaConsumer(processor, kafkaTemplate, kafkaProperties);
+    private final ProcessedLinkUpdateKafkaProducer producer =
+            new ProcessedLinkUpdateKafkaProducer(kafkaProperties, kafkaTemplate);
 
     @Test
-    void consume_whenPublishingFails_thenPropagatesFailure() {
-        RawLinkUpdateEvent rawEvent = mock(RawLinkUpdateEvent.class);
+    void publish_whenKafkaSendSucceeds_thenSendsEventToProcessedTopic() {
         ProcessedLinkUpdateEvent processedEvent = processedEvent();
-        when(processor.process(rawEvent)).thenReturn(Optional.of(processedEvent));
+        when(kafkaTemplate.send("processed-topic", "1", processedEvent))
+                .thenReturn(CompletableFuture.completedFuture(null));
+
+        producer.publish(processedEvent);
+
+        verify(kafkaTemplate).send("processed-topic", "1", processedEvent);
+    }
+
+    @Test
+    void publish_whenKafkaSendFails_thenPropagatesFailure() {
+        ProcessedLinkUpdateEvent processedEvent = processedEvent();
         when(kafkaTemplate.send("processed-topic", "1", processedEvent))
                 .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("Kafka unavailable")));
 
-        assertThatThrownBy(() -> consumer.consume(rawEvent))
+        assertThatThrownBy(() -> producer.publish(processedEvent))
                 .isInstanceOf(CompletionException.class)
                 .hasCauseInstanceOf(IllegalStateException.class);
     }

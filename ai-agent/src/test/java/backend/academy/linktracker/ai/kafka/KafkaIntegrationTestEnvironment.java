@@ -1,4 +1,4 @@
-package backend.academy.linktracker.ai.controllers.kafka;
+package backend.academy.linktracker.ai.kafka;
 
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
