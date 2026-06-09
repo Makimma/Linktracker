@@ -33,6 +33,19 @@ app:
       replication-factor: 3
 
 ai-agent:
+  prioritization:
+    high-keywords:
+      - critical
+      - urgent
+      - breaking
+      - security
+    low-keywords:
+      - minor
+      - typo
+      - chore
+      - docs
+  grouping:
+    window-ms: 30000
   filtering:
     stop-words:
       - spam

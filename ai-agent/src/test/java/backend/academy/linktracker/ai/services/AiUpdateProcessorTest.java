@@ -15,8 +15,10 @@ class AiUpdateProcessorTest {
 
     private final AiAgentProperties properties = properties();
     private final SummarizationClient summarizationClient = mock(SummarizationClient.class);
-    private final AiUpdateProcessor processor =
-            new AiUpdateProcessor(new UpdateFilter(properties), new UpdateSummarizer(properties, summarizationClient));
+    private final AiUpdateProcessor processor = new AiUpdateProcessor(
+            new UpdateFilter(properties),
+            new UpdateSummarizer(properties, summarizationClient),
+            new UpdatePrioritizer(properties));
 
     @Test
     void process_whenEventPassesFiltering_thenReturnsProcessedEvent() {
@@ -44,6 +46,7 @@ class AiUpdateProcessorTest {
         properties.getFiltering().setStopWords(List.of("promo"));
         properties.getFiltering().setMinLength(10);
         properties.getSummarization().setThreshold(11);
+        properties.getPrioritization().setHighKeywords(List.of("long"));
         return properties;
     }
 

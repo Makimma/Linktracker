@@ -30,6 +30,54 @@ class AiAgentPropertiesValidationTest {
                 .run(context -> assertThat(context).hasFailed());
     }
 
+    @Test
+    void context_whenHighPriorityKeywordIsBlank_thenFailsToStart() {
+        contextRunner
+                .withPropertyValues("ai-agent.prioritization.high-keywords[0]= ")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void context_whenLowPriorityKeywordIsBlank_thenFailsToStart() {
+        contextRunner
+                .withPropertyValues("ai-agent.prioritization.low-keywords[0]= ")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void context_whenGroupingWindowIsZero_thenFailsToStart() {
+        contextRunner
+                .withPropertyValues("ai-agent.grouping.window-ms=0")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void context_whenGroupingWindowIsNegative_thenFailsToStart() {
+        contextRunner
+                .withPropertyValues("ai-agent.grouping.window-ms=-1")
+                .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void context_whenPrioritizationAndGroupingPropertiesAreValid_thenBindsProperties() {
+        contextRunner
+                .withPropertyValues(
+                        "ai-agent.prioritization.high-keywords[0]=critical",
+                        "ai-agent.prioritization.high-keywords[1]=security",
+                        "ai-agent.prioritization.low-keywords[0]=docs",
+                        "ai-agent.grouping.window-ms=15000")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+
+                    AiAgentProperties properties = context.getBean(AiAgentProperties.class);
+                    assertThat(properties.getPrioritization().getHighKeywords())
+                            .containsExactly("critical", "security");
+                    assertThat(properties.getPrioritization().getLowKeywords())
+                            .containsExactly("docs");
+                    assertThat(properties.getGrouping().getWindowMs()).isEqualTo(15000);
+                });
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(AiAgentProperties.class)
     static class PropertiesConfiguration {}

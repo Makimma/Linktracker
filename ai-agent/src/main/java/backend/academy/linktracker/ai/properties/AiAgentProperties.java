@@ -6,6 +6,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,29 @@ public class AiAgentProperties {
 
     @Valid
     private Summarization summarization = new Summarization();
+
+    @Valid
+    private Prioritization prioritization = new Prioritization();
+
+    @Valid
+    private Grouping grouping = new Grouping();
+
+    @Getter
+    @Setter
+    public static class Prioritization {
+
+        private List<@NotBlank String> highKeywords = new ArrayList<>();
+
+        private List<@NotBlank String> lowKeywords = new ArrayList<>();
+    }
+
+    @Getter
+    @Setter
+    public static class Grouping {
+
+        @Positive
+        private int windowMs = 30000;
+    }
 
     @Getter
     @Setter

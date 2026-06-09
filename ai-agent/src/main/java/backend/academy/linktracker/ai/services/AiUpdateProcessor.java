@@ -1,5 +1,6 @@
 package backend.academy.linktracker.ai.services;
 
+import backend.academy.linktracker.ai.prioritization.UpdatePriority;
 import com.example.notification.ProcessedLinkUpdateEvent;
 import com.example.notification.RawLinkUpdateEvent;
 import java.util.Optional;
@@ -10,10 +11,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AiUpdateProcessor {
 
-    private static final String DEFAULT_PRIORITY = "HIGH";
-
     private final UpdateFilter updateFilter;
     private final UpdateSummarizer updateSummarizer;
+    private final UpdatePrioritizer updatePrioritizer;
 
     public Optional<ProcessedLinkUpdateEvent> process(RawLinkUpdateEvent event) {
         if (!updateFilter.shouldProcess(event)) {
@@ -21,6 +21,8 @@ public class AiUpdateProcessor {
         }
 
         String description = updateSummarizer.summarize(event.getDescription());
+        UpdatePriority priority = updatePrioritizer.prioritize(event.getDescription());
+
         return Optional.of(new ProcessedLinkUpdateEvent(
                 event.getEventId(),
                 event.getId(),
@@ -28,6 +30,6 @@ public class AiUpdateProcessor {
                 description,
                 event.getAuthor(),
                 event.getTgChatIds(),
-                DEFAULT_PRIORITY));
+                priority.name()));
     }
 }
