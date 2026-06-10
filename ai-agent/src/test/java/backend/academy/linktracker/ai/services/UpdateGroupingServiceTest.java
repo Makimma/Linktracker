@@ -54,7 +54,9 @@ class UpdateGroupingServiceTest {
                 ArgumentCaptor.forClass(ProcessedLinkUpdateEvent.class);
         verify(producer).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getDescription())
-                .isEqualTo("1. First update\n2. Second update");
+                .isEqualTo(
+                        "1. https://github.com/user/repo/1 - First update\n"
+                                + "2. https://github.com/user/repo/2 - Second update");
         assertThat(eventCaptor.getValue().getPriority()).isEqualTo("HIGH");
         assertThat(eventCaptor.getValue().getTgChatIds()).containsExactly(10L);
     }
@@ -86,7 +88,7 @@ class UpdateGroupingServiceTest {
         return new ProcessedLinkUpdateEvent(
                 "11111111-1111-1111-1111-111111111111",
                 id,
-                "https://github.com/user/repo",
+                "https://github.com/user/repo/" + id,
                 description,
                 "octocat",
                 tgChatIds,

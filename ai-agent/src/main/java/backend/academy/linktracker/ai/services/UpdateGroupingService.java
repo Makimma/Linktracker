@@ -69,7 +69,10 @@ public class UpdateGroupingService {
 
         ProcessedLinkUpdateEvent first = events.getFirst();
         String description = IntStream.range(0, events.size())
-                .mapToObj(index -> "%d. %s".formatted(index + 1, events.get(index).getDescription()))
+                .mapToObj(index -> {
+                    ProcessedLinkUpdateEvent event = events.get(index);
+                    return "%d. %s - %s".formatted(index + 1, event.getUrl(), event.getDescription());
+                })
                 .collect(Collectors.joining("\n"));
         String priority = events.stream()
                 .map(ProcessedLinkUpdateEvent::getPriority)
