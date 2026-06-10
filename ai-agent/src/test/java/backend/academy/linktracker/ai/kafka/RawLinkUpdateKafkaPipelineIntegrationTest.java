@@ -104,50 +104,42 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
 
     @Test
     void consume_whenDescriptionContainsStopWord_thenDoesNotPublishProcessedMessage() throws Exception {
-        rawKafkaTemplate()
-                .send(
-                        RAW_TOPIC,
-                        "filtered-stop-word",
-                        event("33333333-3333-3333-3333-333333333333", 3L, "Long enough spam description", "octocat"))
-                .get();
+        RawLinkUpdateEvent payload =
+                event("33333333-3333-3333-3333-333333333333", 3L, "Long enough spam description", "octocat");
 
-        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-stop-word");
+        rawKafkaTemplate().send(RAW_TOPIC, "filtered-stop-word", payload).get();
+
+        assertNoProcessedEvent(payload);
     }
 
     @Test
     void consume_whenAuthorIsExcluded_thenDoesNotPublishProcessedMessage() throws Exception {
-        rawKafkaTemplate()
-                .send(
-                        RAW_TOPIC,
-                        "filtered-author",
-                        event("44444444-4444-4444-4444-444444444444", 4L, "Long enough description", "bot-user"))
-                .get();
+        RawLinkUpdateEvent payload =
+                event("44444444-4444-4444-4444-444444444444", 4L, "Long enough description", "bot-user");
 
-        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-author");
+        rawKafkaTemplate().send(RAW_TOPIC, "filtered-author", payload).get();
+
+        assertNoProcessedEvent(payload);
     }
 
     @Test
     void consume_whenAuthorIsBlank_thenDoesNotPublishProcessedMessage() throws Exception {
-        rawKafkaTemplate()
-                .send(
-                        RAW_TOPIC,
-                        "filtered-blank-author",
-                        event("66666666-6666-6666-6666-666666666666", 6L, "Long enough description", " "))
-                .get();
+        RawLinkUpdateEvent payload =
+                event("66666666-6666-6666-6666-666666666666", 6L, "Long enough description", " ");
 
-        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-blank-author");
+        rawKafkaTemplate().send(RAW_TOPIC, "filtered-blank-author", payload).get();
+
+        assertNoProcessedEvent(payload);
     }
 
     @Test
     void consume_whenDescriptionIsShorterThanMinimum_thenDoesNotPublishProcessedMessage() throws Exception {
-        rawKafkaTemplate()
-                .send(
-                        RAW_TOPIC,
-                        "filtered-short",
-                        event("55555555-5555-5555-5555-555555555555", 5L, "short", "octocat"))
-                .get();
+        RawLinkUpdateEvent payload =
+                event("55555555-5555-5555-5555-555555555555", 5L, "short", "octocat");
 
-        assertNoRecordByKey(PROCESSED_TOPIC, "filtered-short");
+        rawKafkaTemplate().send(RAW_TOPIC, "filtered-short", payload).get();
+
+        assertNoProcessedEvent(payload);
     }
 
     @Test
@@ -173,7 +165,7 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
 
         assertThat(dltRecord.key()).isEqualTo("ai-failure");
         assertThat(dltRecord.value()).isNotEmpty();
-        assertNoRecordByKey(PROCESSED_TOPIC, "ai-failure");
+        assertNoProcessedEvent(payload);
     }
 
     private static KafkaTemplate<String, RawLinkUpdateEvent> rawKafkaTemplate() {
@@ -222,15 +214,17 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
         throw new AssertionError("Kafka record with key " + key + " was not received from topic " + topic);
     }
 
-    private static void assertNoRecordByKey(String topic, String key) {
+    private static void assertNoProcessedEvent(RawLinkUpdateEvent rawEvent) {
         try (KafkaConsumer<String, byte[]> consumer = kafkaConsumer()) {
-            consumer.subscribe(List.of(topic));
+            consumer.subscribe(List.of(PROCESSED_TOPIC));
 
             long deadline = System.nanoTime() + Duration.ofSeconds(3).toNanos();
             while (System.nanoTime() < deadline) {
                 var records = consumer.poll(Duration.ofMillis(250));
                 for (ConsumerRecord<String, byte[]> record : records) {
-                    assertThat(record.key()).isNotEqualTo(key);
+                    ProcessedLinkUpdateEvent processedEvent = deserializeProcessedAvro(record.value());
+                    assertThat(processedEvent.getEventId()).isNotEqualTo(rawEvent.getEventId());
+                    assertThat(processedEvent.getId()).isNotEqualTo(rawEvent.getId());
                 }
             }
         }
