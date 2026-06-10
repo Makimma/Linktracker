@@ -5,7 +5,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.ai.kafka.producer.ProcessedLinkUpdateKafkaProducer;
 import com.example.notification.ProcessedLinkUpdateEvent;
 import com.example.notification.RawLinkUpdateEvent;
 import java.util.Optional;
@@ -14,9 +13,9 @@ import org.junit.jupiter.api.Test;
 class RawLinkUpdateProcessingServiceTest {
 
     private final AiUpdateProcessor aiUpdateProcessor = mock(AiUpdateProcessor.class);
-    private final ProcessedLinkUpdateKafkaProducer producer = mock(ProcessedLinkUpdateKafkaProducer.class);
+    private final UpdateGroupingService groupingService = mock(UpdateGroupingService.class);
     private final RawLinkUpdateProcessingService processingService =
-            new RawLinkUpdateProcessingService(aiUpdateProcessor, producer);
+            new RawLinkUpdateProcessingService(aiUpdateProcessor, groupingService);
 
     @Test
     void process_whenUpdateIsProcessed_thenPublishesResult() {
@@ -26,7 +25,7 @@ class RawLinkUpdateProcessingServiceTest {
 
         processingService.process(rawEvent);
 
-        verify(producer).publish(processedEvent);
+        verify(groupingService).add(processedEvent);
     }
 
     @Test
@@ -36,6 +35,6 @@ class RawLinkUpdateProcessingServiceTest {
 
         processingService.process(rawEvent);
 
-        verifyNoInteractions(producer);
+        verifyNoInteractions(groupingService);
     }
 }

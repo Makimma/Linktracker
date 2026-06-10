@@ -55,6 +55,7 @@ import org.testcontainers.kafka.KafkaContainer;
             "ai-agent.filtering.stop-words[0]=spam",
             "ai-agent.filtering.excluded-authors[0]=bot-user",
             "ai-agent.filtering.min-length=10",
+            "ai-agent.grouping.window-ms=100",
             "ai-agent.summarization.threshold=20",
             "ai-agent.summarization.api-key=test-api-key",
             "ai-agent.summarization.folder-id=test-folder"
@@ -97,8 +98,8 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
         assertThat(event.getUrl()).isEqualTo("https://github.com/user/repo");
         assertThat(event.getDescription()).isEqualTo("AI summary");
         assertThat(event.getAuthor()).isEqualTo("octocat");
-        assertThat(event.getTgChatIds()).containsExactly(10L, 20L);
-        assertThat(event.getPriority()).isEqualTo("HIGH");
+        assertThat(event.getTgChatIds()).containsExactly(10L);
+        assertThat(event.getPriority()).isEqualTo("MEDIUM");
     }
 
     @Test
@@ -269,7 +270,7 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
 
     private static RawLinkUpdateEvent event(String eventId, Long id, String description, String author) {
         return new RawLinkUpdateEvent(
-                eventId, id, "https://github.com/user/repo", description, author, List.of(10L, 20L));
+                eventId, id, "https://github.com/user/repo", description, author, List.of(10L));
     }
 
     @TestConfiguration(proxyBeanMethods = false)

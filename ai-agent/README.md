@@ -1,6 +1,6 @@
 # AI Agent
 
-Сервис читает сырые обновления из `link.raw-updates`, фильтрует их, суммаризирует длинные описания через YandexGPT Lite и публикует результат в `link.processed-updates`.
+Сервис читает сырые обновления из `link.raw-updates`, фильтрует их, суммаризирует длинные описания через YandexGPT Lite, определяет приоритет и группирует обновления по Telegram-чату. Результат публикуется в `link.processed-updates`.
 
 ## YandexGPT
 
@@ -17,6 +17,9 @@ YANDEX_FOLDER_ID=<идентификатор каталога>
 
 Основные настройки находятся в `src/main/resources/application.yaml`:
 
+- `ai-agent.prioritization.high-keywords` - ключевые слова высокого приоритета;
+- `ai-agent.prioritization.low-keywords` - ключевые слова низкого приоритета;
+- `ai-agent.grouping.window-ms` - окно группировки обновлений одного Telegram-чата;
 - `ai-agent.summarization.threshold` - минимальная длина текста для вызова YandexGPT;
 - `ai-agent.summarization.model` - используемая модель;
 - `ai-agent.summarization.temperature` - вариативность ответа;
