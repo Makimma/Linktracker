@@ -49,7 +49,8 @@ public class UpdateGroupingService {
     }
 
     private void scheduleFlush(Long tgChatId, PendingGroup group) {
-        Instant executionTime = Instant.now().plusMillis(properties.getGrouping().getWindowMs());
+        Instant executionTime =
+                Instant.now().plusMillis(properties.getGrouping().getWindowMs());
         taskScheduler.schedule(() -> flush(tgChatId, group), executionTime);
     }
 

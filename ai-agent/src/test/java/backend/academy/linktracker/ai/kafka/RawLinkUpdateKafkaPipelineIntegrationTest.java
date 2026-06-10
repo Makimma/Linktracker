@@ -124,8 +124,7 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
 
     @Test
     void consume_whenAuthorIsBlank_thenDoesNotPublishProcessedMessage() throws Exception {
-        RawLinkUpdateEvent payload =
-                event("66666666-6666-6666-6666-666666666666", 6L, "Long enough description", " ");
+        RawLinkUpdateEvent payload = event("66666666-6666-6666-6666-666666666666", 6L, "Long enough description", " ");
 
         rawKafkaTemplate().send(RAW_TOPIC, "filtered-blank-author", payload).get();
 
@@ -134,8 +133,7 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
 
     @Test
     void consume_whenDescriptionIsShorterThanMinimum_thenDoesNotPublishProcessedMessage() throws Exception {
-        RawLinkUpdateEvent payload =
-                event("55555555-5555-5555-5555-555555555555", 5L, "short", "octocat");
+        RawLinkUpdateEvent payload = event("55555555-5555-5555-5555-555555555555", 5L, "short", "octocat");
 
         rawKafkaTemplate().send(RAW_TOPIC, "filtered-short", payload).get();
 
@@ -263,8 +261,7 @@ class RawLinkUpdateKafkaPipelineIntegrationTest {
     }
 
     private static RawLinkUpdateEvent event(String eventId, Long id, String description, String author) {
-        return new RawLinkUpdateEvent(
-                eventId, id, "https://github.com/user/repo", description, author, List.of(10L));
+        return new RawLinkUpdateEvent(eventId, id, "https://github.com/user/repo", description, author, List.of(10L));
     }
 
     @TestConfiguration(proxyBeanMethods = false)

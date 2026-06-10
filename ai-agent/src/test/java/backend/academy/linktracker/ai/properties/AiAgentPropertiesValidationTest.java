@@ -46,16 +46,14 @@ class AiAgentPropertiesValidationTest {
 
     @Test
     void context_whenGroupingWindowIsZero_thenFailsToStart() {
-        contextRunner
-                .withPropertyValues("ai-agent.grouping.window-ms=0")
-                .run(context -> assertThat(context).hasFailed());
+        contextRunner.withPropertyValues("ai-agent.grouping.window-ms=0").run(context -> assertThat(context)
+                .hasFailed());
     }
 
     @Test
     void context_whenGroupingWindowIsNegative_thenFailsToStart() {
-        contextRunner
-                .withPropertyValues("ai-agent.grouping.window-ms=-1")
-                .run(context -> assertThat(context).hasFailed());
+        contextRunner.withPropertyValues("ai-agent.grouping.window-ms=-1").run(context -> assertThat(context)
+                .hasFailed());
     }
 
     @Test
@@ -72,8 +70,7 @@ class AiAgentPropertiesValidationTest {
                     AiAgentProperties properties = context.getBean(AiAgentProperties.class);
                     assertThat(properties.getPrioritization().getHighKeywords())
                             .containsExactly("critical", "security");
-                    assertThat(properties.getPrioritization().getLowKeywords())
-                            .containsExactly("docs");
+                    assertThat(properties.getPrioritization().getLowKeywords()).containsExactly("docs");
                     assertThat(properties.getGrouping().getWindowMs()).isEqualTo(15000);
                 });
     }

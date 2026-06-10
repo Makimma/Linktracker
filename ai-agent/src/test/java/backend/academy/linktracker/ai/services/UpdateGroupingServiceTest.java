@@ -35,8 +35,7 @@ class UpdateGroupingServiceTest {
         ArgumentCaptor<Runnable> taskCaptor = scheduledTaskCaptor();
         taskCaptor.getValue().run();
 
-        ArgumentCaptor<ProcessedLinkUpdateEvent> eventCaptor =
-                ArgumentCaptor.forClass(ProcessedLinkUpdateEvent.class);
+        ArgumentCaptor<ProcessedLinkUpdateEvent> eventCaptor = ArgumentCaptor.forClass(ProcessedLinkUpdateEvent.class);
         verify(producer).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getDescription()).isEqualTo("Description");
         assertThat(eventCaptor.getValue().getPriority()).isEqualTo("LOW");
@@ -50,13 +49,11 @@ class UpdateGroupingServiceTest {
         ArgumentCaptor<Runnable> taskCaptor = scheduledTaskCaptor();
         taskCaptor.getValue().run();
 
-        ArgumentCaptor<ProcessedLinkUpdateEvent> eventCaptor =
-                ArgumentCaptor.forClass(ProcessedLinkUpdateEvent.class);
+        ArgumentCaptor<ProcessedLinkUpdateEvent> eventCaptor = ArgumentCaptor.forClass(ProcessedLinkUpdateEvent.class);
         verify(producer).publish(eventCaptor.capture());
         assertThat(eventCaptor.getValue().getDescription())
-                .isEqualTo(
-                        "1. https://github.com/user/repo/1 - First update\n"
-                                + "2. https://github.com/user/repo/2 - Second update");
+                .isEqualTo("1. https://github.com/user/repo/1 - First update\n"
+                        + "2. https://github.com/user/repo/2 - Second update");
         assertThat(eventCaptor.getValue().getPriority()).isEqualTo("HIGH");
         assertThat(eventCaptor.getValue().getTgChatIds()).containsExactly(10L);
     }
@@ -83,8 +80,7 @@ class UpdateGroupingServiceTest {
         return properties;
     }
 
-    private static ProcessedLinkUpdateEvent event(
-            long id, String description, String priority, List<Long> tgChatIds) {
+    private static ProcessedLinkUpdateEvent event(long id, String description, String priority, List<Long> tgChatIds) {
         return new ProcessedLinkUpdateEvent(
                 "11111111-1111-1111-1111-111111111111",
                 id,
