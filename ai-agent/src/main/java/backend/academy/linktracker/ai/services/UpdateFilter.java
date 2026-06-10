@@ -1,8 +1,11 @@
 package backend.academy.linktracker.ai.services;
 
+import static backend.academy.linktracker.ai.utils.TextMatcher.containsWholeTerm;
+import static backend.academy.linktracker.ai.utils.TextMatcher.normalize;
+
 import backend.academy.linktracker.ai.properties.AiAgentProperties;
+import backend.academy.linktracker.ai.utils.TextMatcher;
 import com.example.notification.RawLinkUpdateEvent;
-import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -47,31 +50,14 @@ public class UpdateFilter {
     private boolean doesNotContainStopWords(String description, AiAgentProperties.Filtering filtering) {
         String normalizedDescription = normalize(description);
         return filtering.getStopWords().stream()
-                .map(this::normalize)
+                .map(TextMatcher::normalize)
                 .noneMatch(stopWord -> containsWholeTerm(normalizedDescription, stopWord));
     }
 
     private boolean isNotExcludedAuthor(String author, AiAgentProperties.Filtering filtering) {
         String normalizedAuthor = normalize(author);
-        return filtering.getExcludedAuthors().stream().map(this::normalize).noneMatch(normalizedAuthor::equals);
-    }
-
-    private boolean containsWholeTerm(String text, String term) {
-        int fromIndex = 0;
-        int matchIndex;
-        while ((matchIndex = text.indexOf(term, fromIndex)) >= 0) {
-            int matchEnd = matchIndex + term.length();
-            boolean startsAtBoundary = matchIndex == 0 || !Character.isLetterOrDigit(text.charAt(matchIndex - 1));
-            boolean endsAtBoundary = matchEnd == text.length() || !Character.isLetterOrDigit(text.charAt(matchEnd));
-            if (startsAtBoundary && endsAtBoundary) {
-                return true;
-            }
-            fromIndex = matchIndex + 1;
-        }
-        return false;
-    }
-
-    private String normalize(String value) {
-        return value.toLowerCase(Locale.ROOT).trim();
+        return filtering.getExcludedAuthors().stream()
+                .map(TextMatcher::normalize)
+                .noneMatch(normalizedAuthor::equals);
     }
 }
